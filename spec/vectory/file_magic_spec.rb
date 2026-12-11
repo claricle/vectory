@@ -9,6 +9,7 @@ RSpec.describe Vectory::FileMagic do
       "spec/examples/svg2emf/img.svg" => :svg,
       "spec/examples/eps2emf/ref.emf" => :emf,
       "spec/examples/svg2emf/ref.emf" => :emf,
+      "spec/examples/png/rice_image1.png" => :png,
     }
 
     it "returns nil for an empty file" do
@@ -16,6 +17,14 @@ RSpec.describe Vectory::FileMagic do
         path = File.join(dir, "empty.svg")
         File.binwrite(path, "")
         expect(described_class.detect(path)).to be_nil
+      end
+    end
+
+    it "detects PNG bytes regardless of the extension" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "image.svg")
+        File.binwrite(path, File.binread("spec/examples/png/rice_image1.png"))
+        expect(described_class.detect(path)).to eq(:png)
       end
     end
 

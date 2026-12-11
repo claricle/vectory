@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "image_size"
+require "base64"
 
 module Vectory
   class Png < Image
@@ -29,6 +30,18 @@ module Vectory
 
     def height
       dimensions.height
+    end
+
+    def to_svg
+      Svg.from_content(<<~SVG)
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
+          <image width="#{width}" height="#{height}" xlink:href="data:image/png;base64,#{Base64.strict_encode64(content)}"/>
+        </svg>
+      SVG
+    end
+
+    def to_emf
+      to_svg.to_emf
     end
 
     private
