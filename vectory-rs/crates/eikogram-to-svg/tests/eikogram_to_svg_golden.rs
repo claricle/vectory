@@ -58,7 +58,7 @@ fn minimal_drawing_emits_the_reference_skeleton() {
             "width=\"100.0000\" height=\"50.0000\">\n",
             "<g transform=\"translate(0.0000, 0.0000)\">\n",
             "<rect x=\"10.0000\" y=\"20.0000\" width=\"30.5000\" height=\"40.2500\"  ",
-            "fill=\"#123456\" stroke=\"none\"/>\n",
+            "fill=\"#123456\" stroke=\"none\" />\n",
             "</g>\n",
             "</svg>\n"
         )
@@ -103,7 +103,7 @@ fn deferred_path_close_fill_stroke_fallbacks() {
         path_line,
         "<path d=\"M 1.5000,2.5000 L 3.0000,4.0000 Z \"  fill=\"#000000\" \
          stroke=\"#FF0000\" stroke-width=\"2.5000\"  stroke-linecap=\"round\"  \
-         stroke-linejoin=\"miter\"  stroke-miterlimit=\"10.0000\"/>"
+         stroke-linejoin=\"miter\"  stroke-miterlimit=\"10.0000\" />"
     );
 }
 
@@ -144,7 +144,7 @@ fn contour_open_falls_back_to_unfilled() {
     assert_eq!(
         path_line,
         "<path d=\"M 0.0000,0.0000 L 5.0000,5.0000 \" stroke=\"#008000\" \
-         stroke-width=\"1px\" stroke-dasharray=\"5.0000,5.0000\"  fill=\"none\"/>"
+         stroke-width=\"1px\" stroke-dasharray=\"5.0000,5.0000\"  fill=\"none\" />"
     );
 }
 
@@ -195,7 +195,7 @@ fn attr_map_path_carries_geometry_last_without_newline() {
     assert!(
         path_line.starts_with(
             "<path fill=\"#0000FF\" stroke=\"#000000\" stroke-width=\"2\" \
-             stroke-linecap=\"butt\" d=\"M 1.0000 2.0000 L 3.0000 4.0000 \"/>"
+             stroke-linecap=\"butt\" d=\"M 1.0000 2.0000 L 3.0000 4.0000 \" />"
         ),
         "{path_line}"
     );
@@ -239,7 +239,7 @@ fn clip_def_and_reference() {
     // space-before-tag-close quirk is not representable in the SVG model.
     assert!(svg.contains(
         "<defs><clipPath id=\"clip-16807\"><path d=\"M 0.0000,0.0000 L 10.0000,0.0000 \
-         L 10.0000,10.0000 L 0.0000,10.0000 L 0.0000,0.0000 Z Z\"/></clipPath></defs>"
+         L 10.0000,10.0000 L 0.0000,10.0000 L 0.0000,0.0000 Z Z\" /></clipPath></defs>"
     ));
     assert!(svg.contains("clip-path=\"url(#clip-16807)\""));
 }
@@ -280,9 +280,9 @@ fn text_run_carries_the_attribute_sequence() {
     assert_eq!(
         text_line,
         "<text font-family=\"Arial\" fill=\"#000000\" transform=\"rotate(-270, 10.0000, \
-         25.8000) translate(0, 10.8000)\" font-style=\"italic\" style=\"white-space:pre;\" \
+         25.8000) translate(0, 10.8000)\" font-style=\"italic\" style =\"white-space:pre;\" \
          text-decoration=\"line-through\" font-weight=\"700\" text-anchor=\"middle\" \
-         x=\"10.0000\" y=\"25.8000\" font-size=\"12.0000\"><![CDATA[hi]]></text>"
+         x=\"10.0000\" y=\"25.8000\" font-size=\"12.0000\" ><![CDATA[hi]]></text>"
     );
 }
 
@@ -321,8 +321,8 @@ fn raster_pattern_def_and_calibrated_image() {
     assert!(svg.contains("<defs><image id=\"img-1\" x=\"0\" y=\"0\" width=\"4\" height=\"3\" "));
     assert!(svg.contains("xlink:href=\"data:image/png;base64,UE5HIQ==\""));
     assert!(svg.contains("<pattern id=\"img-1-ref\" x=\"0\" y=\"0\" width=\"4\" height=\"3\" "));
-    assert!(svg.contains("patternUnits=\"userSpaceOnUse\">"));
-    assert!(svg.contains("<use id=\"img-1-ign\" xlink:href=\"#img-1\"/></pattern></defs>"));
+    assert!(svg.contains("patternUnits=\"userSpaceOnUse\" >"));
+    assert!(svg.contains("<use id=\"img-1-ign\" xlink:href=\"#img-1\" /></pattern></defs>"));
     let image_line = svg
         .lines()
         .find(|l| l.starts_with("<image"))
@@ -330,7 +330,7 @@ fn raster_pattern_def_and_calibrated_image() {
     assert_eq!(
         image_line,
         "<image width=\"8.0000\" height=\"6.0000\" x=\"1.0000\" y=\"2.0000\" \
-         xlink:href=\"data:image/png;base64,UE5HIQ==\"/>"
+         xlink:href=\"data:image/png;base64,UE5HIQ==\" />"
     );
 }
 
@@ -383,17 +383,17 @@ fn hatch_pattern_and_group_transforms() {
     let svg = drawing_to_svg(&drawing);
     assert!(svg.contains(
         "<defs><pattern id=\"hatch-1\" width=\"8\" height=\"8\" \
-         patternUnits=\"userSpaceOnUse\"><rect width=\"8\" height=\"8\" \
-         fill=\"#FFFFFF\"/><path d=\"M0,4 L8,4\" stroke=\"#000000\" \
-         stroke-width=\"1\"/><path d=\"M4,0 L4,8\" stroke=\"#000000\" \
-         stroke-width=\"1\"/></pattern></defs>"
+         patternUnits=\"userSpaceOnUse\" ><rect width=\"8\" height=\"8\" \
+         fill=\"#FFFFFF\" /><path d=\"M0,4 L8,4\" stroke=\"#000000\" \
+         stroke-width=\"1\" /><path d=\"M4,0 L4,8\" stroke=\"#000000\" \
+         stroke-width=\"1\" /></pattern></defs>"
     ));
     assert!(svg.contains("<g transform=\"matrix(1.0000 0.0000 0.0000 1.0000 5.0000 -6.0000)\">"));
     assert!(
         svg.contains(
             "<rect x=\"0.0000\" y=\"0.0000\" width=\"4.0000\" height=\"4.0000\" \
         rx=\"1.0000\" ry=\"2.0000\" stroke=\"#000000\" stroke-width=\"1.0000\"  \
-        stroke-linejoin=\"bevel\" fill=\"none\"/>"
+        stroke-linejoin=\"bevel\" fill=\"none\" />"
         ),
         "{svg}"
     );
@@ -444,7 +444,7 @@ fn solid_rect_fill_and_bare_shape_continue_in_stream() {
     // a bare `Z` (no trailing space).
     assert!(svg.contains(
         "<path style=\"fill:#abcdef\" d=\"M 0.0000,0.0000 L 4.0000,0.0000 L 4.0000,4.0000 \
-         L 0.0000,4.0000 Z\"/><rect x=\"1\" y=\"2\" width=\"3.5\" height=\"4\" \
-         fill=\"#abcdef\"/>"
+         L 0.0000,4.0000 Z\" /><rect x=\"1\" y=\"2\" width=\"3.5\" height=\"4\" \
+         fill=\"#abcdef\" />"
     ));
 }
