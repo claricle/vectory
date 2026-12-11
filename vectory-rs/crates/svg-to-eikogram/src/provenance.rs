@@ -152,13 +152,45 @@ fn canonical_pending_path(node: &vectory::Element, source_tag: Option<&str>) -> 
     let Some(d) = node.attribute("d") else {
         return false;
     };
-    if !open_mixed_run(d, false, false) {
+    // The open mixed run, or the compound form of two or more closed line
+    // contours.
+    if !open_mixed_run(d, false, false) && !closed_line_contours(d) {
         return false;
     }
     let Some(source) = source_tag else {
         return false;
     };
     source == format!("<path d=\"{d}\" fill=\"none\" stroke=\"none\" />")
+}
+
+/// `(M p( L p)+ Z ){2,}` — two or more closed line contours (the pending
+/// path's compound spelling; cubics are not part of this form).
+fn closed_line_contours(d: &str) -> bool {
+    if !d.starts_with("M ") || !d.ends_with("Z ") {
+        return false;
+    }
+    let mut count = 0;
+    for fragment in d.split("Z ") {
+        if fragment.is_empty() {
+            continue;
+        }
+        count += 1;
+        let tokens: Vec<&str> = fragment.split(' ').filter(|t| !t.is_empty()).collect();
+        if tokens.len() < 3 || tokens[0] != "M" || coordinate(tokens[1]) != Some((true, true)) {
+            return false;
+        }
+        let mut index = 2;
+        while index < tokens.len() {
+            let Some(point) = tokens.get(index + 1) else {
+                return false;
+            };
+            if tokens[index] != "L" || coordinate(point) != Some((true, true)) {
+                return false;
+            }
+            index += 2;
+        }
+    }
+    count >= 2
 }
 
 /// A pure cubic FillPath omits PolyBezier's extra current-position move.
@@ -631,7 +663,8 @@ fn open_mixed_run(d: &str, allow_close: bool, _unused: bool) -> bool {
 /// `M p( C p p p)+ ` — a cubic-only run with trailing space.
 fn curve_only_run(d: &str) -> bool {
     let tokens: Vec<&str> = d.split(' ').filter(|t| !t.is_empty()).collect();
-    if tokens.len() < 11 || tokens[0] != "M" {
+    // The minimum run: `M p C p p p` — one move and one cubic.
+    if tokens.len() < 6 || tokens[0] != "M" {
         return false;
     }
     if coordinate(tokens[1]) != Some((true, true)) {

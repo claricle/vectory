@@ -605,17 +605,40 @@ impl Lowerer {
             PathProgram::Figure {
                 paint,
                 pending,
-                closed_regions: _,
+                closed_regions,
             } => {
                 self.emit(emf_core::RecordData::BeginPath);
-                let mut combined = Vec::new();
-                for contour in &contours {
-                    let points = flat_points(contour);
-                    combined.extend(&points);
-                    self.figure_segments(contour, bounds_of(&points));
+                if closed_regions {
+                    // The pending compound form: the reference lowers the
+                    // whole contour set as one PolyPolygon inside the
+                    // path bracket.
+                    let mut counts = Vec::new();
+                    let mut all = Vec::new();
+                    for contour in &contours {
+                        let points = flat_points(contour);
+                        counts.push(points.len() as u32);
+                        all.extend(points);
+                    }
+                    let bounds = bounds_of(&all);
+                    self.emit(emf_core::RecordData::PolyPolygon {
+                        bounds,
+                        poly_counts: counts,
+                        points: all,
+                    });
+                } else {
+                    for contour in &contours {
+                        let points = flat_points(contour);
+                        self.figure_segments(contour, bounds_of(&points));
+                    }
                 }
                 self.emit(emf_core::RecordData::EndPath);
+                // The closed-region form is the pending branch by
+                // construction, so only the segment walk paints.
                 if !pending {
+                    let mut combined = Vec::new();
+                    for contour in &contours {
+                        combined.extend(flat_points(contour));
+                    }
                     let bounds = bounds_of(&combined);
                     self.emit(match paint {
                         FigurePaint::Fill => emf_core::RecordData::FillPath { bounds },
