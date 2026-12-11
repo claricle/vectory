@@ -635,11 +635,16 @@ impl<'a> Ingest<'a> {
             }
         };
         // The pattern-reference brush is deferred to the body walk (it
-        // selects the defined handle); carry it via the brush slot with a
-        // resolved id reference.
+        // selects the defined handle); carry the definition's id so the
+        // lowering finds the handle.
         let brush = match (&brush_paint, &brush) {
             (Paint::Pattern(reference), _) => Some(DeviceBrush::Pattern {
-                id: reference.clone(),
+                id: self
+                    .pattern_ids
+                    .get(reference)
+                    .copied()
+                    .unwrap_or_default()
+                    .to_string(),
             }),
             (_, brush) => brush.clone(),
         };
