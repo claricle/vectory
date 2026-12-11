@@ -17,7 +17,6 @@ module Vectory
   class ParsingError < Error; end
 
   require_relative "vectory/errors"
-  require_relative "vectory/diagnostics"
   require_relative "vectory/version"
 
   # Lazy load: all other internal Vectory dependencies via autoload
