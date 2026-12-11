@@ -515,14 +515,17 @@ fn text_bytes_impl<T>(
         if is_dx {
             if let Some(values) = &text.dx {
                 out.resize(out.len() + text.dx_padding.len(), 0);
-                out.resize(dx_at.unwrap_or(0), 0);
+                // The layout offsets are record-relative (they include the
+                // eight-byte head); this payload-only buffer scales them
+                // down by eight.
+                out.resize(dx_at.expect("dx present implies an offset") - 8, 0);
                 for value in values {
                     word(out, *value);
                 }
             }
         } else if text.string_present || !text.text.is_empty() {
             out.resize(out.len() + text.string_padding.len(), 0);
-            out.resize(string_at, 0);
+            out.resize(string_at - 8, 0);
             for unit in &text.text {
                 write_unit(out, unit);
             }
@@ -578,7 +581,10 @@ fn bitmap_bytes(out: &mut Vec<u8>, bitmap: &BitmapRecord) -> Result<(), FrameFai
             .as_ref()
             .map_or(0, |b: &BitmapBuffer| b.data.len() as u32)
     };
-    let off = |at: Option<usize>| at.map_or(0, |value| value as u32);
+    // The wire offsets are record-relative (they include the eight-byte
+    // head, as emf-core's parse spans expect); this payload-only cursor is
+    // eight behind, so the field values carry the head.
+    let off = |at: Option<usize>| at.map_or(0, |value| value as u32 + 8);
 
     match bitmap {
         BitmapRecord::CreateDibPatternBrushPt {
