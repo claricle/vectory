@@ -13,13 +13,15 @@ fn emf(content: &str) -> String {
     roundtrip(content, Profile::EmfsvgSvgBuilder).expect("EmfsvgSvgBuilder round-trip")
 }
 
-// R2/R3: double-quoted attributes; self-closing empty form (both profiles).
+// R2/R3: double-quoted attributes; self-closing empty form. RubyXml keeps
+// the bare close; the emfsvg builder reproduces its reference's space
+// (every emitted self-closing fragment carries it).
 #[test]
 fn empty_elements_serialize_self_closing() {
     assert_eq!(ruby("<r><a></a></r>"), "<r><a/></r>");
     assert_eq!(ruby("<r><a/></r>"), "<r><a/></r>");
-    assert_eq!(emf("<r><a></a></r>"), "<r><a/></r>");
-    assert_eq!(emf("<r><a/></r>"), "<r><a/></r>");
+    assert_eq!(emf("<r><a></a></r>"), "<r><a /></r>");
+    assert_eq!(emf("<r><a/></r>"), "<r><a /></r>");
 }
 
 // R4: no invented whitespace; whitespace-only text survives.
@@ -76,7 +78,7 @@ fn comments_and_pis_survive() {
         ruby("<r><t>a</t><!-- c --><t>b</t></r>"),
         "<r><t>a</t><!-- c --><t>b</t></r>"
     );
-    let pi = "<?xml-stylesheet type=\"text/xsl\" href=\"s.xsl\"?><r/>";
+    let pi = "<?xml-stylesheet type=\"text/xsl\" href=\"s.xsl\"?><r />";
     let doc = decode(pi).expect("parse");
     assert_eq!(
         serialize(&doc, Profile::EmfsvgSvgBuilder),
