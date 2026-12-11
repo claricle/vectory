@@ -49,4 +49,20 @@ RSpec.describe Vectory::Png do
 
     expect(png.to_emf).to equal(emf)
   end
+
+  { "garbage" => "garbage", "empty content" => "" }.each do |label, input|
+    context "with #{label}" do
+      let(:bytes) { input }
+
+      it "raises a PNG parsing error when converting to SVG" do
+        expect { png.to_svg }
+          .to raise_error(Vectory::ParsingError, "Could not read PNG dimensions")
+      end
+
+      it "raises a PNG parsing error when converting to EMF" do
+        expect { png.to_emf }
+          .to raise_error(Vectory::ParsingError, "Could not read PNG dimensions")
+      end
+    end
+  end
 end
