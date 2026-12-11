@@ -201,6 +201,7 @@ fn build_element(
                 .into_owned(),
             namespace_uri: None,
             lead: 1,
+            eq_lead: 0,
         });
     }
 
@@ -229,6 +230,7 @@ fn build_element(
         namespace_uri: element_namespace_uri,
         attributes,
         children: Vec::new(),
+        trail: 0,
     })
 }
 

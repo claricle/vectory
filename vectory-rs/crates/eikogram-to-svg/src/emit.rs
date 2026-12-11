@@ -225,6 +225,7 @@ impl<'a> Emitter<'a> {
         pattern.set_attribute("width", &width.to_string());
         pattern.set_attribute("height", &height.to_string());
         pattern.set_attribute("patternUnits", "userSpaceOnUse");
+        pattern.trail = 1;
         pattern.children.push(Node::Text(Text("\n".to_string())));
         let mut use_element = Element::new("use");
         use_element.set_attribute("id", &format!("img-{id}-ign"));
@@ -257,6 +258,7 @@ impl<'a> Emitter<'a> {
         pattern.set_attribute("width", "8");
         pattern.set_attribute("height", "8");
         pattern.set_attribute("patternUnits", "userSpaceOnUse");
+        pattern.trail = 1;
         let mut rect = Element::new("rect");
         rect.set_attribute("width", "8");
         rect.set_attribute("height", "8");
@@ -550,9 +552,14 @@ impl<'a> Emitter<'a> {
         if text.italic {
             element.set_attribute("font-style", "italic");
         }
-        // The reference quirk `style ="..."` collapses to the clean attribute
-        // under the SVG model's representability rules.
+        // The reference quirk `style ="..."` (the space before the
+        // equals sign rides the attribute's eq-lead), and the open tag
+        // closes with a trailing space before `>`.
         element.set_attribute("style", "white-space:pre;");
+        if let Some(style) = element.attributes.iter_mut().find(|a| a.name == "style") {
+            style.eq_lead = 1;
+        }
+        element.trail = 1;
         if text.underline && text.strikeout {
             element.set_attribute("text-decoration", "line-through,underline");
         } else if text.underline {

@@ -282,6 +282,7 @@ fn bind_target(document: &mut Document, prefix: &str, uri: &str) {
         value: uri.to_string(),
         namespace_uri: Some(crate::namespace::XMLNS_NAMESPACE_URI.to_string()),
         lead: 1,
+        eq_lead: 0,
     });
 }
 
@@ -356,6 +357,7 @@ fn remap_element(element: &mut Element, request: &BindingRequest) {
                 value,
                 namespace_uri: None,
                 lead: 1,
+                eq_lead: 0,
             });
         }
     }

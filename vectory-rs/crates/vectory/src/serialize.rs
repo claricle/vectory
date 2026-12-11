@@ -107,9 +107,22 @@ fn write_element(out: &mut String, element: &Element, profile: Profile) {
         }
     }
     if element.children.is_empty() {
-        // R3: self-closing form, no leading space (both profiles).
-        out.push_str("/>");
+        // R3: self-closing form. RubyXml keeps the bare close; the
+        // emfsvg builder reproduces the reference renderer's space
+        // (every emitted self-closing fragment carries it).
+        if profile == Profile::EmfsvgSvgBuilder {
+            out.push_str(" />");
+        } else {
+            out.push_str("/>");
+        }
         return;
+    }
+    // The open-tag close: the emfsvg builder writes the element's trail
+    // quirk before `>` (the reference's text and pattern fragments).
+    if profile == Profile::EmfsvgSvgBuilder {
+        for _ in 0..element.trail {
+            out.push(' ');
+        }
     }
     out.push('>');
     for child in &element.children {
@@ -127,6 +140,13 @@ fn write_attribute(out: &mut String, attribute: &crate::dom::Attribute, profile:
         out.push(' ');
     }
     out.push_str(&attribute.name);
+    // The name-to-`=` whitespace (the reference's `style ="..."` quirk;
+    // parsed documents carry 0).
+    if profile == Profile::EmfsvgSvgBuilder {
+        for _ in 0..attribute.eq_lead {
+            out.push(' ');
+        }
+    }
     out.push_str("=\"");
     escape_attribute(out, &attribute.value, profile);
     out.push('"');
