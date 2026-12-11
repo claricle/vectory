@@ -251,10 +251,6 @@ fn ruby_scientific(value: f64) -> String {
     format!("{mantissa}e{sign}{padded_exponent}")
 }
 
-/// The Ruby integer form of an f64 (integral values only).
-
-/// Standard base64 (no line breaks), the reference `pack("m0")` form.
-
 #[cfg(test)]
 mod tests {
     use super::*;
