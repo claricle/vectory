@@ -731,28 +731,34 @@ fn leading_line_to(d: &str) -> bool {
     d.ends_with(' ')
 }
 
-/// The BitBlt rectangle: `M x,y L xr,y L xr,yb L x,yb Z` (no trailing
-/// space) with the shared corners.
+/// The BitBlt rectangle: `M x,y L xr,y L xr,yb L x,yb Z` with the shared
+/// corners spelled identically (the reference's backreference match).
 fn bitblt_rectangle(d: &str) -> bool {
     let tokens: Vec<&str> = d.split(' ').filter(|t| !t.is_empty()).collect();
     if tokens.len() != 9
         || tokens[0] != "M"
-        || tokens[3] != "L"
+        || tokens[2] != "L"
+        || tokens[4] != "L"
         || tokens[6] != "L"
         || tokens[8] != "Z"
     {
         return false;
     }
-    let (Some((x, y)), Some((right, y2)), Some((right2, bottom)), Some((x2, bottom2))) = (
-        coordinate(tokens[1]),
-        coordinate(tokens[4]),
-        coordinate(tokens[7]),
-        coordinate(if tokens[9].is_empty() { "" } else { tokens[8] }),
+    let (Some((x1, y1)), Some((x2, y2)), Some((x3, y3)), Some((x4, y4))) = (
+        number_pair(tokens[1]),
+        number_pair(tokens[3]),
+        number_pair(tokens[5]),
+        number_pair(tokens[7]),
     ) else {
         return false;
     };
-    let _ = (x, y, right, y2, right2, bottom, x2, bottom2);
-    x && y && right && y2 && right2 && bottom && x2 && bottom2
+    y1 == y2 && x2 == x3 && y3 == y4 && x4 == x1
+}
+
+/// The comma-split halves of a numeric pair.
+fn number_pair(token: &str) -> Option<(&str, &str)> {
+    let (x, y) = token.split_once(',')?;
+    (is_number(x) && is_number(y)).then_some((x, y))
 }
 
 /// The canonical selected clip path: the exact renderer clip spelling

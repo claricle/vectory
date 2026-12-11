@@ -20,14 +20,16 @@ pub fn image_dib(raster: &Raster) -> Result<Vec<u8>, String> {
     match &raster.format {
         RasterFormat::Png => {
             let (width, height) = png_dims(&raster.payload)?;
-            let mut dib = dib_header(width, height, 5, raster.payload.len() as u32);
+            // BI_PNG keeps the original compression; the color format stays
+            // zero (the reference header carries no bit count).
+            let mut dib = dib_header(width, height, 1, 0, 5, raster.payload.len() as u32, 0);
             dib.extend_from_slice(&raster.payload);
             Ok(dib)
         }
         RasterFormat::Jpeg { .. } => {
             let (width, height) =
                 jpeg_dims(&raster.payload).ok_or_else(|| "no JPEG frame".to_string())?;
-            let mut dib = dib_header(width, height, 4, raster.payload.len() as u32);
+            let mut dib = dib_header(width, height, 1, 0, 4, raster.payload.len() as u32, 0);
             dib.extend_from_slice(&raster.payload);
             Ok(dib)
         }
@@ -47,11 +49,15 @@ pub fn pattern_dib(raster: &Raster, width: i64, height: i64) -> Result<Vec<u8>, 
     if i64::from(decoded.0) != width || i64::from(decoded.1) != height {
         return Err("pattern dimensions disagree with the payload".to_string());
     }
+    // The reference's pattern headers carry ~72 DPI (~2835 pels/meter).
     let mut dib = dib_header(
         width as u32,
         height as u32,
+        1,
+        32,
         0,
         width as u32 * height as u32 * 4,
+        2835,
     );
     dib.extend_from_slice(&bgra_bottom_up(width as u32, height as u32, &decoded.2));
     Ok(dib)
@@ -108,19 +114,27 @@ fn split_dib(dib: &[u8]) -> emf_core::BitmapBuffers {
     buffers
 }
 
-fn dib_header(width: u32, height: u32, compression: u32, image_bytes: u32) -> Vec<u8> {
+fn dib_header(
+    width: u32,
+    height: u32,
+    planes: u16,
+    bit_count: u16,
+    compression: u32,
+    image_bytes: u32,
+    pels_per_meter: u32,
+) -> Vec<u8> {
     let mut out = Vec::with_capacity(40);
     let word = |out: &mut Vec<u8>, value: u32| out.extend_from_slice(&value.to_le_bytes());
     let half = |out: &mut Vec<u8>, value: u16| out.extend_from_slice(&value.to_le_bytes());
     word(&mut out, 40); // biSize
     word(&mut out, width); // biWidth
     word(&mut out, height); // biHeight (positive: bottom-up)
-    half(&mut out, 1); // biPlanes
-    half(&mut out, 32); // biBitCount
+    half(&mut out, planes); // biPlanes
+    half(&mut out, bit_count); // biBitCount
     word(&mut out, compression); // biCompression
     word(&mut out, image_bytes); // biSizeImage
-    word(&mut out, 0); // biXPelsPerMeter
-    word(&mut out, 0); // biYPelsPerMeter
+    word(&mut out, pels_per_meter); // biXPelsPerMeter
+    word(&mut out, pels_per_meter); // biYPelsPerMeter
     word(&mut out, 0); // biClrUsed
     word(&mut out, 0); // biClrImportant
     out
