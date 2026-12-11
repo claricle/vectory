@@ -13,6 +13,8 @@ module Vectory
 
     EMF_MAGIC = "\x01\x00\x00\x00".force_encoding("BINARY")
 
+    PNG_MAGIC = "\x89PNG\r\n\x1a\n".b.freeze
+
     def self.detect(path)
       new(path).detect
     end
@@ -32,8 +34,9 @@ module Vectory
       ps_slice = beginning.byteslice(0, PS_MAGIC.size)
       return :ps if ps_slice == PS_MAGIC
 
-      emf_slice = beginning.byteslice(0, EMF_MAGIC.size)
-      return :emf if emf_slice == EMF_MAGIC
+      return :emf if beginning.start_with?(EMF_MAGIC)
+
+      return :png if beginning.start_with?(PNG_MAGIC)
 
       :svg if contain_svg_tag?
     end
