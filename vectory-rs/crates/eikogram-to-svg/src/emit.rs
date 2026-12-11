@@ -401,8 +401,10 @@ impl<'a> Emitter<'a> {
             }
             Arrangement::FormClosed => {
                 // The closed-form family carries its close inside the
-                // geometry ("Z ") and closes the tag with the wide form.
+                // geometry ("Z ") and closes the tag with the wide form
+                // (two spaces before the self-closing `/>`).
                 let mut element = Element::new("path");
+                element.trail = 2;
                 apply_clip_raw(&mut element, paint.clip);
                 element.set_attribute("d", &path_d(geometry));
                 if let Some(stroke) = &paint.stroke {

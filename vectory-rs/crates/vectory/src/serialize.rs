@@ -109,9 +109,13 @@ fn write_element(out: &mut String, element: &Element, profile: Profile) {
     if element.children.is_empty() {
         // R3: self-closing form. RubyXml keeps the bare close; the
         // emfsvg builder reproduces the reference renderer's space
-        // (every emitted self-closing fragment carries it).
+        // (every emitted self-closing fragment carries it; the closed
+        // arc families carry two).
         if profile == Profile::EmfsvgSvgBuilder {
-            out.push_str(" />");
+            for _ in 0..element.trail.max(1) {
+                out.push(' ');
+            }
+            out.push_str("/>");
         } else {
             out.push_str("/>");
         }
