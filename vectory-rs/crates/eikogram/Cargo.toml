@@ -1,8 +1,9 @@
 [package]
 name = "eikogram"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
-publish = false
-description = "The Vector Image Model (VIM): the format-neutral vector drawing super-model (claricle/vectory#102)"
+license = "BSD-2-Clause"
+repository = "https://github.com/claricle/vectory"
+description = "The Eikogram Drawing Model: the format-neutral vector drawing super-model"
 
 [dependencies]

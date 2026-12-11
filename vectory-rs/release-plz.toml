@@ -1,0 +1,36 @@
+# Release-plz configuration for the vectory-rs crates (ported from etassia-rs).
+#
+# Automatic versioning and changelog generation from conventional commits.
+# See: https://release-plz.dev/docs/config
+#
+# Publishable crates: vectory, eikogram, eikogram-to-svg, svg-to-eikogram.
+# emf-to-eikogram and eikogram-to-emf are publish = false until the `emf`
+# crate publishes (they carry a git dependency on claricle/emf); vectory-ffi
+# and eikogram-ffi ship through the rubygems platform gems; emf88-parity and
+# emf90-parity are acceptance harnesses.
+
+[workspace]
+# Enable GitHub releases.
+git_release_enable = true
+
+# Update dependencies with `cargo update`
+dependencies_update = true
+
+[changelog]
+# Include commit body in changelog
+body = """
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | upper_first }}
+{% for commit in commits %}
+- {{ commit.message | upper_first }}\
+{% if commit.breaking %} (BREAKING){% endif %}\
+{% endfor %}
+{% endfor %}
+"""
+
+# Conventional commits configuration
+# See: https://www.conventionalcommits.org/
+# - feat: minor version bump
+# - fix: patch version bump
+# - feat! or fix!: major version bump (breaking change)
+# - docs, chore, refactor, test: no version bump (just changelog)
