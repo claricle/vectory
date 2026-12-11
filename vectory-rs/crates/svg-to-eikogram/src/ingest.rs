@@ -435,14 +435,11 @@ impl<'a> Ingest<'a> {
         if !(selected_now || interval_now) {
             return false;
         }
+        // The reference selects the path and marks it active; the unused
+        // selection reset belongs to the separate preservation branch,
+        // and the selection itself stays until the group finishes it.
         self.emit(Item::ClipFromPath);
-        if self.registry.unused_selected_clip(clip) && self.unused_clip_safe {
-            self.reset_empty_clip();
-        }
-        if selected_now {
-            self.active_selected_clip = Some(clip);
-            self.selected_clip = None;
-        }
+        self.active_selected_clip = Some(clip);
         true
     }
 
