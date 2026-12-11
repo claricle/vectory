@@ -44,8 +44,6 @@ struct Lowerer {
     /// The currently selected shared font handle (adjacent runs with
     /// identical font state reuse it; the deletion lands after the last).
     text_font: Option<u32>,
-    /// The current figure contour's bounds (its cubic runs carry them).
-    figure_bounds: Option<emf_core::Rect>,
 }
 
 /// The record families a provenance comment attaches to.
@@ -97,7 +95,6 @@ pub fn drawing_to_emf(drawing: &Drawing) -> Result<Vec<u8>, LoweringFailure> {
         records: Vec::new(),
         pending_provenance: None,
         text_font: None,
-        figure_bounds: None,
     };
     lowerer.walk(drawing);
     let n_handles = lowerer.next_handle;
@@ -545,8 +542,10 @@ impl Lowerer {
                         continue;
                     };
                     self.emit_drawn(emf_core::RecordData::MoveToEx { origin: first });
+                    // The reference keeps the whole contour's bounds even
+                    // though the record carries only the tail points.
                     let rest = points[1..].to_vec();
-                    let bounds = bounds_of(&rest);
+                    let bounds = bounds_of(&points);
                     self.emit_drawn(emf_core::RecordData::PolyBezierTo {
                         bounds,
                         points: rest,
@@ -564,8 +563,10 @@ impl Lowerer {
                 self.emit_drawn(emf_core::RecordData::MoveToEx {
                     origin: first_point,
                 });
+                // The reference bounds these continuation records by the
+                // whole contour, not the carried tail.
                 let rest = points[1..].to_vec();
-                let bounds = bounds_of(&rest);
+                let bounds = bounds_of(&points);
                 self.emit_drawn(if matches!(program, PathProgram::LineFromCurrent) {
                     emf_core::RecordData::PolylineTo {
                         bounds,
@@ -611,7 +612,7 @@ impl Lowerer {
                 for contour in &contours {
                     let points = flat_points(contour);
                     combined.extend(&points);
-                    self.figure_segments(contour);
+                    self.figure_segments(contour, bounds_of(&points));
                 }
                 self.emit(emf_core::RecordData::EndPath);
                 if !pending {
@@ -627,7 +628,7 @@ impl Lowerer {
             }
             PathProgram::Segments => {
                 for contour in &contours {
-                    self.figure_segments(contour);
+                    self.figure_segments(contour, bounds_of(&flat_points(contour)));
                 }
             }
             PathProgram::Blit { extent } => {
@@ -694,7 +695,13 @@ impl Lowerer {
     }
 
     /// The per-segment figure walk: moves and lines, cubic runs, closes.
-    fn figure_segments(&mut self, contour: &eikogram::PathGeometry) {
+    /// Each cubic run carries its contour's bounds (the reference's
+    /// `PathFlattener::Result#bounds`).
+    fn figure_segments(
+        &mut self,
+        contour: &eikogram::PathGeometry,
+        contour_bounds: emf_core::Rect,
+    ) {
         for segment in &contour.segments {
             match segment {
                 eikogram::Segment::MoveTo { x, y } => {
@@ -736,8 +743,10 @@ impl Lowerer {
                         },
                     ];
                     // The figure's cubic runs carry their contour bounds.
-                    let bounds = self.figure_bounds.unwrap_or_else(|| bounds_of(&points));
-                    self.emit_drawn(emf_core::RecordData::PolyBezierTo { bounds, points });
+                    self.emit_drawn(emf_core::RecordData::PolyBezierTo {
+                        bounds: contour_bounds,
+                        points,
+                    });
                 }
                 eikogram::Segment::ArcTo { .. } => {}
                 eikogram::Segment::Close => self.emit(emf_core::RecordData::CloseFigure),
@@ -917,7 +926,8 @@ fn source_default() -> emf_core::BitmapSource {
 }
 
 /// Parses the carried font identity bytes back into the model's logical
-/// font (the 92-byte LOGFONT payload).
+/// font (the 92-byte LOGFONT payload: five words of metrics, eight flag
+/// bytes, then the 64-byte UTF-16 face field).
 fn font_of(bytes: &[u8]) -> emf_core::Font {
     let word_at = |at: usize| -> i32 {
         if at + 4 > bytes.len() {
@@ -927,7 +937,7 @@ fn font_of(bytes: &[u8]) -> emf_core::Font {
     };
     let mut face_name = [0u16; 32];
     for (index, unit) in face_name.iter_mut().enumerate() {
-        let at = 60 + index * 2;
+        let at = 28 + index * 2;
         if at + 2 <= bytes.len() {
             *unit = u16::from_le_bytes(bytes[at..at + 2].try_into().expect("sliced above"));
         }
