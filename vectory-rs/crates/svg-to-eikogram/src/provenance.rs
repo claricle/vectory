@@ -311,63 +311,48 @@ pub fn canonical_arc_kind(
 /// Parses the arc spelling; returns (sweep, closure) where the closure is
 /// `Some(true)` for the `L … Z` pie form and `Some(false)` for bare `Z`.
 fn parse_arc_spelling(d: &str) -> Option<(bool, Option<bool>)> {
-    let tokens: Vec<&str> = d.split(' ').filter(|t| !t.is_empty()).collect();
-    // M x,y M x,y A rx,ry 0 sweep sweep x,y [closure...]
-    if tokens.len() < 13 || tokens[0] != "M" || tokens[3] != "M" || tokens[6] != "A" {
+    // The reference's exact single-spaced spelling, ending in a space:
+    // `M x,y M x,y A rx,ry 0 s s x,y ` optionally followed by `L x,y Z `
+    // or `Z `.
+    let mut tokens: Vec<&str> = d.split(' ').collect();
+    if tokens.last() != Some(&"") {
         return None;
     }
-    if !tokens[7].contains(',') || !tokens[8].contains(',') {
+    tokens.pop(); // the trailing space
+    if tokens.len() < 10
+        || tokens[0] != "M"
+        || tokens[2] != "M"
+        || tokens[4] != "A"
+        || tokens[6] != "0"
+    {
         return None;
     }
-    if tokens[9] != "0" {
-        return None;
-    }
-    let sweep = match tokens[10] {
-        "0" => false,
-        "1" => true,
+    let (sweep, sweep_text) = match tokens[7] {
+        "0" => (false, "0"),
+        "1" => (true, "1"),
         _ => return None,
     };
-    if tokens[11] != tokens[10] {
+    if tokens[8] != sweep_text {
         return None;
     }
-    if !tokens[12].contains(',') {
-        return None;
-    }
-    let mut cursor = 13;
-    let mut closure = None;
-    if tokens.len() > cursor {
-        if tokens[cursor] == "L" {
-            if cursor + 3 > tokens.len() || !tokens[cursor + 1].contains(',') {
-                return None;
-            }
-            if tokens.get(cursor + 2) != Some(&"Z") {
-                return None;
-            }
-            closure = Some(true);
-            cursor += 3;
-        } else if tokens[cursor] == "Z" {
-            closure = Some(false);
-            cursor += 1;
-        } else {
-            return None;
-        }
-    }
-    if cursor != tokens.len() {
-        return None;
-    }
-    // Validate the numeric shapes.
-    for coordinate in [
-        tokens[1], tokens[2], tokens[4], tokens[5], tokens[7], tokens[8], tokens[12],
-    ] {
+    for coordinate in [tokens[1], tokens[3], tokens[5], tokens[9]] {
         let (x, y) = coordinate.split_once(',')?;
         if !is_number(x) || !is_number(y) {
             return None;
         }
     }
-    let (arc_rx, _) = tokens[7].split_once(',')?;
-    if !is_number(arc_rx) {
-        return None;
-    }
+    let closure = match &tokens[10..] {
+        [] => None,
+        ["Z"] => Some(false),
+        ["L", point, "Z"] => {
+            let (x, y) = point.split_once(',')?;
+            if !is_number(x) || !is_number(y) {
+                return None;
+            }
+            Some(true)
+        }
+        _ => return None,
+    };
     Some((sweep, closure))
 }
 
@@ -672,16 +657,23 @@ fn curve_only_run(d: &str) -> bool {
 
 /// `(M p( L p| C p p p)+ Z )+ ` — one or more closed contours, then a
 /// final `Z` with no trailing space (the filled-contours form).
+/// `(M p( L p | C p p p)+ Z )+` — one or more closed contours, each
+/// ending in the trailing `Z `.
 fn closed_contours(d: &str) -> bool {
-    if !d.starts_with("M ") || !d.ends_with("Z") {
+    if !d.starts_with("M ") || !d.ends_with("Z ") {
         return false;
     }
-    let body = &d[..d.len() - 1];
-    let contours: Vec<&str> = body.split("Z ").filter(|c| !c.is_empty()).collect();
-    !contours.is_empty()
-        && contours
-            .iter()
-            .all(|contour| open_mixed_run(&format!("{contour}Z "), true, false))
+    let mut count = 0;
+    for fragment in d.split("Z ") {
+        if fragment.is_empty() {
+            continue;
+        }
+        count += 1;
+        if !open_mixed_run(&format!("{fragment}Z "), true, false) {
+            return false;
+        }
+    }
+    count > 0
 }
 
 /// `M p( L p)+ Z ` — a single closed contour with the trailing space.
@@ -863,7 +855,8 @@ fn selected_path_shape(d: &str) -> bool {
 }
 
 fn closed_contours_multi(d: &str) -> bool {
-    // `(M p( L p| C p p p)+ Z ){2,}Z`
+    // `(M p( L p| C p p p)+ Z ){2,}` (the final `Z` is stripped by the
+    // caller).
     let mut rest = d;
     let mut count = 0;
     while let Some(position) = rest.find("Z ") {
@@ -874,7 +867,7 @@ fn closed_contours_multi(d: &str) -> bool {
         count += 1;
         rest = &rest[position + 2..];
     }
-    count >= 2 && rest == "Z"
+    count >= 2 && rest.is_empty()
 }
 
 fn is_clip_id(id: &str) -> bool {
