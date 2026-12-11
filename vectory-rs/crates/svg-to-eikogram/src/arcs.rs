@@ -157,7 +157,12 @@ pub fn mapped_arc(commands: &[Command], factor: u64) -> Option<ResolvedArc> {
         return None;
     }
     let finish = (x, y);
-    let midpoint = ((start.0 + finish.0) / 2.0, (start.1 + finish.1) / 2.0);
+    // The reference rounds the midpoint: the recovered centre is an
+    // integer offset from a whole-number midpoint.
+    let midpoint = (
+        ((start.0 + finish.0) / 2.0).round(),
+        ((start.1 + finish.1) / 2.0).round(),
+    );
     for offset_x in [-1.0, 0.0, 1.0] {
         for offset_y in [-1.0, 0.0, 1.0] {
             let center = (midpoint.0 + offset_x, midpoint.1 + offset_y);
