@@ -1,0 +1,67 @@
+# Release pipeline for the vectory-rs crates (etassia-rs approach).
+#
+# On every push to main, release-plz computes the next version from
+# conventional commits, opens the release PR (merging it is the release
+# decision), and publishes the touched publishable crates to crates.io.
+#
+# Publishable now: vectory (the SVG model), eikogram (the Eikogram Drawing
+# Model), eikogram-to-svg, svg-to-eikogram. The EMF-lane transformers
+# (emf-to-eikogram, eikogram-to-emf) carry a git dependency on claricle/emf
+# and stay publish = false until the `emf` crate publishes; the ffi crates
+# (vectory-ffi, eikogram-ffi) ship through the rubygems platform gems, and
+# the parity harnesses are acceptance-only.
+#
+# Publishing authenticates through crates.io Trusted Publishing (RFC 3691):
+# the workflow's OIDC token is exchanged for a 30-minute registry token by
+# rust-lang/crates-io-auth-action, matched against the registration in each
+# crate's crates.io settings (repository claricle/vectory, workflow
+# release-plz.yml, no environment). There is no CARGO_REGISTRY_TOKEN secret.
+#
+# Secret required (repository settings):
+#   CLARICLE_CI_PAT_TOKEN  — PAT with repo scope; PRs created with GITHUB_TOKEN
+#                            do not trigger CI on themselves
+
+name: Release-plz
+
+permissions:
+  pull-requests: write
+  contents: write
+  id-token: write
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Serialize runs: two overlapping release-plz invocations can race on the
+# pre-merge snapshot and open a duplicate release PR (parsanol-rs #227).
+concurrency:
+  group: release-plz
+  cancel-in-progress: false
+
+jobs:
+  release-plz:
+    name: Release-plz
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Exchange the OIDC token for a crates.io publish token
+        uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+
+      - name: Run release-plz
+        uses: MarcoIeni/release-plz-action@v0.5
+        env:
+          GITHUB_TOKEN: ${{ secrets.CLARICLE_CI_PAT_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        with:
+          manifest_path: vectory-rs/Cargo.toml
+          config: vectory-rs/release-plz.toml

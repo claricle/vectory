@@ -1,9 +1,10 @@
 [package]
 name = "vectory"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
-publish = false
-description = "The SVG model in Rust with byte-faithful decode and serialize (vectory-rs lane 1)"
+license = "BSD-2-Clause"
+repository = "https://github.com/claricle/vectory"
+description = "The SVG model in Rust: byte-faithful decode and serialize, plus the vector-manipulation engine"
 
 [dependencies]
 quick-xml = "0.42"

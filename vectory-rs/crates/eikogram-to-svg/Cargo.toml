@@ -1,10 +1,11 @@
 [package]
 name = "eikogram-to-svg"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
-publish = false
-description = "The VIM → SVG-model transformer: expresses a Vector Image Model drawing through the vectory SVG model (claricle/vectory#102)"
+license = "BSD-2-Clause"
+repository = "https://github.com/claricle/vectory"
+description = "The Eikogram Drawing Model to SVG-model transformer: expresses a drawing through the vectory SVG model"
 
 [dependencies]
-eikogram = { path = "../eikogram" }
-vectory = { path = "../vectory" }
+eikogram = { path = "../eikogram", version = "0.1.0" }
+vectory = { path = "../vectory", version = "0.1.0" }
