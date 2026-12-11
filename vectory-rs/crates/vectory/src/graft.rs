@@ -164,6 +164,7 @@ fn seal_namespaces(
             value: uri.clone(),
             namespace_uri: Some(crate::namespace::XMLNS_NAMESPACE_URI.to_string()),
             lead: 1,
+            eq_lead: 0,
         });
     }
     sealed

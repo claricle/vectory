@@ -149,6 +149,10 @@ pub struct Element {
     pub namespace_uri: Option<String>,
     pub attributes: Vec<Attribute>,
     pub children: Vec<Node>,
+    /// The whitespace quirk: the number of spaces the serializer writes
+    /// before the open tag's `>`. Parsing sets 0 (unrepresentable); the
+    /// reference renderer's text and pattern fragments carry 1.
+    pub trail: u8,
 }
 
 impl Element {
@@ -160,6 +164,7 @@ impl Element {
             namespace_uri: None,
             attributes: Vec::new(),
             children: Vec::new(),
+            trail: 0,
         }
     }
 
@@ -203,6 +208,7 @@ impl Element {
                 value: value.to_string(),
                 namespace_uri: None,
                 lead: 1,
+                eq_lead: 0,
             });
         }
     }
@@ -223,6 +229,10 @@ pub struct Attribute {
     /// reference renderer's fragment-composition counts (2 at the raw
     /// families' double-space sites).
     pub lead: u8,
+    /// The whitespace quirk: the number of spaces the serializer writes
+    /// between this attribute's name and its `=`. Parsing sets 0; the
+    /// reference renderer's `style ="..."` fragment carries 1.
+    pub eq_lead: u8,
 }
 
 impl Attribute {
@@ -234,6 +244,7 @@ impl Attribute {
             value: value.to_string(),
             namespace_uri: None,
             lead: 1,
+            eq_lead: 0,
         }
     }
 
