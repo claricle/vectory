@@ -1,6 +1,6 @@
 [package]
 name = "eikogram-ffi"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "The C ABI over the EMF -> VIM -> SVG conversion (claricle/emf#91): EMF bytes in, emfsvg-profile SVG bytes out, for the Ruby gem's native render engine"

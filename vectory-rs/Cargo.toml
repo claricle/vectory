@@ -5,7 +5,9 @@
 # vectory repository and can be extracted to a standalone repo later if the
 # owner opts for one. The published crate name is `vectory` (owner decision,
 # 2026-11-25 — the etassia precedent: published crate takes the repo name).
-# Nothing is published; publishing is an owner decision.
+# Publication: release-plz (release-pr on push to main, crates.io Trusted
+# Publishing); emf-to-eikogram and eikogram-to-emf stay publish = false until
+# the emf crate publishes.
 #
 # Crates:
 #   vectory      — the SVG model (decode + serialize, claricle/vectory#97)

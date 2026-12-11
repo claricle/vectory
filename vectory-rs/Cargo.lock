@@ -20,11 +20,11 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "eikogram"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "eikogram-ffi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram-to-svg",
  "emf-core",
@@ -36,7 +36,7 @@ dependencies = [
 
 [[package]]
 name = "eikogram-to-emf"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram",
  "emf-core",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "eikogram-to-svg"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram",
  "vectory",
@@ -58,7 +58,7 @@ source = "git+https://github.com/claricle/emf?rev=0a4f7ab6e6ba79407917cc3fdec226
 
 [[package]]
 name = "emf-to-eikogram"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram",
  "emf-core",
@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "emf88-parity"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram-to-svg",
  "emf-core",
@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "emf90-parity"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram-to-emf",
  "eikogram-to-svg",
@@ -215,7 +215,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "svg-to-eikogram"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eikogram",
  "vectory",
@@ -246,14 +246,14 @@ checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "vectory"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "quick-xml",
 ]
 
 [[package]]
 name = "vectory-ffi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",

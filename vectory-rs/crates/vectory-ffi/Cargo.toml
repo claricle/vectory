@@ -1,6 +1,6 @@
 [package]
 name = "vectory-ffi"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 publish = false
 description = "The C ABI over the vectory SVG model for the Ruby gem's native engine (vectory-rs lane 3)"
