@@ -135,15 +135,12 @@ impl ClipPathRegistry {
         for child in tree.children(parent).to_vec() {
             self.plan_sibling_clips(tree, child);
         }
-        let Kind::Group {
-            transform,
-            canonical_matrix,
-            ..
-        } = tree.kind(parent)
-        else {
+        let Kind::Group { transform, .. } = tree.kind(parent) else {
             return;
         };
-        if !*canonical_matrix || !matrix_identity(transform) {
+        // The reference requires only an identity parent here (the legacy
+        // broken-Y header group carries the pairs in the Sparx drawings).
+        if !matrix_identity(transform) {
             return;
         }
         let children = tree.children(parent).to_vec();
