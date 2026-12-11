@@ -272,6 +272,10 @@ impl<'a> Ingest<'a> {
                 if let Some(bounds) = unused_rectangle_bounds(self.tree, clip) {
                     let rect = self.rect(bounds[0], bounds[1], bounds[2], bounds[3])?;
                     self.emit(Item::ClipRectangle(rect));
+                    // The interval's intersect is an ordinary clip record:
+                    // the reference's emit clears its unused-resource flag
+                    // (the preservation and carry records bypass it).
+                    self.unused_clip_safe = false;
                 }
             }
         }
@@ -515,7 +519,19 @@ impl<'a> Ingest<'a> {
                 self.scope_tail = Some((*signature, index));
             }
         }
+        // The run's clip wrap emits an ordinary clip record, which clears
+        // the unused-resource flag (the preservations and carries bypass
+        // that path in the reference).
+        if draw.clip_bracket.is_some() {
+            self.unused_clip_safe = false;
+        }
         self.emit(Item::Draw(draw));
+        // A complete draw over the canonical rectangle provenance proves
+        // the clip is known-empty again: the reference's remembered scope
+        // restores the flag.
+        if let Some((_, true)) = &signature {
+            self.unused_clip_safe = true;
+        }
         Ok(())
     }
 
