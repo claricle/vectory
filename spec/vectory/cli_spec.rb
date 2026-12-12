@@ -114,11 +114,30 @@ RSpec.describe Vectory::CLI do
       let(:input)  { "spec/examples/img.jpg" }
       let(:format) { "svg" }
 
-      it "returns unsupported-input-format error" do
+      it "returns unsupported-input-format error naming the file" do
         with_tmp_dir do |dir|
           expect(Vectory.ui).to receive(:error)
-            .with(start_with("Could not detect input format. " \
-                             "Please provide file of the following formats:"))
+            .with(start_with("Could not detect a supported input format in " \
+                             "'#{input}'."))
+
+          output = File.join(dir, "output.#{format}")
+          status = described_class.start(["-f", format, "-o", output, input])
+
+          expect(status)
+            .to be Vectory::CLI::STATUS_UNSUPPORTED_INPUT_FORMAT_ERROR
+        end
+      end
+    end
+
+    context "png to png (an output-only format)" do
+      let(:input)  { "spec/examples/png/rice_image1.png" }
+      let(:format) { "png" }
+
+      it "returns unsupported-input-format error naming the file" do
+        with_tmp_dir do |dir|
+          expect(Vectory.ui).to receive(:error)
+            .with(start_with("PNG is an output-only format: '#{input}' " \
+                             "cannot be an input file."))
 
           output = File.join(dir, "output.#{format}")
           status = described_class.start(["-f", format, "-o", output, input])
@@ -152,10 +171,12 @@ RSpec.describe Vectory::CLI do
       let(:input)  { "spec/examples/emfsvg/img.emf" }
       let(:format) { "emf" }
 
-      it "returns same-format error" do
+      it "returns same-format error naming the file and the other formats" do
         with_tmp_dir do
           expect(Vectory.ui).to receive(:error)
-            .with("Could not convert to the same format '#{format}'.")
+            .with("Could not convert '#{input}' to the same format " \
+                  "'#{format}'. Please choose one of the other output " \
+                  "formats: 'eps', 'ps', 'svg', 'png'.")
 
           status = described_class.start(["-f", format, input])
 
@@ -165,22 +186,54 @@ RSpec.describe Vectory::CLI do
     end
 
     context "empty input file" do
-      it "returns unsupported-input-format error" do
+      it "returns unsupported-input-format error naming the file" do
         with_tmp_dir do |dir|
           input = File.join(dir, "empty.svg")
           File.binwrite(input, "")
-          expect(Vectory.ui).to receive(:error).with(start_with("Could not detect input format."))
+          expect(Vectory.ui).to receive(:error)
+            .with(start_with("Could not detect a supported input format in " \
+                             "'#{input}'."))
           status = described_class.start(["-f", "eps", "-o", File.join(dir, "o.eps"), input])
           expect(status).to be Vectory::CLI::STATUS_UNSUPPORTED_INPUT_FORMAT_ERROR
         end
       end
     end
 
+    context "input a converter cannot read" do
+      it "reports a malformed SVG as a conversion error naming the file" do
+        with_tmp_dir do |dir|
+          input = File.join(dir, "malformed.svg")
+          File.binwrite(input, '<svg><rect width="10"')
+          expect(Vectory.ui).to receive(:error)
+            .with(start_with("Could not convert '#{input}' to eps: "))
+
+          status = described_class.start(["-f", "eps", "-o", File.join(dir, "o.eps"), input])
+
+          expect(status).to be Vectory::CLI::STATUS_CONVERSION_ERROR
+        end
+      end
+
+      it "reports a corrupt EMF as a conversion error naming the file" do
+        with_tmp_dir do |dir|
+          input = File.join(dir, "corrupt.emf")
+          File.binwrite(input, "#{Vectory::FileMagic::EMF_MAGIC}corrupt")
+          expect(Vectory.ui).to receive(:error)
+            .with(include("'#{input}'").and(include("valid vector image")))
+
+          status = described_class.start(["-f", "svg", "-o", File.join(dir, "o.svg"), input])
+
+          expect(status).to be Vectory::CLI::STATUS_CONVERSION_ERROR
+        end
+      end
+    end
+
     context "missing input file" do
-      it "returns system-call error naming the file" do
+      it "returns system-call error naming the file and the remedy" do
         with_tmp_dir do |dir|
           input = File.join(dir, "absent.svg")
-          expect(Vectory.ui).to receive(:error).with(include(input))
+          expect(Vectory.ui).to receive(:error)
+            .with(start_with("Cannot read the input file '#{input}': ")
+            .and(end_with("Please check that the file exists and is readable.")))
           status = described_class.start(["-f", "eps", "-o", File.join(dir, "o.eps"), input])
           expect(status).to be Vectory::CLI::STATUS_SYSTEM_CALL_ERROR
         end
@@ -188,10 +241,12 @@ RSpec.describe Vectory::CLI do
     end
 
     context "output directory does not exist" do
-      it "returns system-call error naming the path" do
+      it "returns system-call error naming the path and the remedy" do
         with_tmp_dir do |dir|
           output = File.join(dir, "missing", "o.eps")
-          expect(Vectory.ui).to receive(:error).with(include(output))
+          expect(Vectory.ui).to receive(:error)
+            .with(start_with("Cannot write the output file '#{output}': ")
+            .and(end_with("Please check that the directory exists and is writable.")))
           status = described_class.start(["-f", "eps", "-o", output, "spec/examples/svg2emf/img.svg"])
           expect(status).to be Vectory::CLI::STATUS_SYSTEM_CALL_ERROR
         end
@@ -209,6 +264,32 @@ RSpec.describe Vectory::CLI do
           expect(Pathname.new(File.join(dir, "img.emf"))).to exist
           expect(status).to be Vectory::CLI::STATUS_SUCCESS
         end
+      end
+    end
+  end
+
+  describe "SUPPORTED_CONVERSIONS" do
+    it "lists every conversion the format classes define, and no other" do
+      described_class::SUPPORTED_CONVERSIONS.each do |input, outputs|
+        klass = Vectory.const_get(input.to_s.capitalize)
+        methods = described_class::SupportedOutputFormats.all
+          .select { |output| klass.public_method_defined?("to_#{output}") }
+
+        expect(outputs.sort).to eq(methods.sort)
+      end
+    end
+
+    it "uses the supported input and output formats" do
+      expect(described_class::SUPPORTED_CONVERSIONS.keys)
+        .to eq(described_class::SupportedInputFormats.all)
+
+      expect(described_class::SUPPORTED_CONVERSIONS.values.flatten.uniq.sort)
+        .to eq(described_class::SupportedOutputFormats.all.sort)
+    end
+
+    it "never converts a format to itself" do
+      described_class::SUPPORTED_CONVERSIONS.each do |input, outputs|
+        expect(outputs).not_to include(input.to_s)
       end
     end
   end
