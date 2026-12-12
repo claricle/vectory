@@ -17,8 +17,12 @@ Gem::Specification.new do |spec|
     shell package preserves installation elsewhere and reports unsupported PNG output.
   DESCRIPTION
 
-  spec.homepage      = "https://github.com/metanorma/vectory"
+  spec.homepage      = "https://github.com/claricle/vectory"
   spec.license       = "BSD-2-Clause"
+  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
+  spec.metadata["changelog_uri"] = "#{spec.homepage}/releases"
+  spec.metadata["wiki_uri"] = "#{spec.homepage}/wiki"
   spec.metadata["rubygems_mfa_required"] = "true"
 
   spec.bindir        = "exe"
