@@ -20,8 +20,30 @@ RSpec.describe Vectory::CLI do
           output = File.join(dir, "output.#{format}")
           status = described_class.start(["-f", format, "-o", output, input])
           expect(status).to be Vectory::CLI::STATUS_SUCCESS
-          expect(File.read(output))
-            .to public_send(matcher, File.read(reference))
+          expect(File.binread(output))
+            .to public_send(matcher, File.binread(reference))
+        end
+      end
+    end
+
+    # A binary format cannot travel through a text-mode IO: on Windows a
+    # text-mode read stops at the first Ctrl-Z (0x1A) byte and translates
+    # every CRLF, so what comes back is not what was written. The written file
+    # is therefore compared against the conversion itself, byte for byte, on
+    # every platform.
+    shared_examples "byte-exact output" do |format|
+      it "writes the conversion's own bytes to disk" do
+        input_format = File.extname(input)[1..].capitalize
+
+        with_tmp_dir do |dir|
+          output = File.join(dir, "output.#{format}")
+          status = described_class.start(["-f", format, "-o", output, input])
+
+          expect(status).to be Vectory::CLI::STATUS_SUCCESS
+          expect(File.binread(output)).to eq(
+            Vectory.const_get(input_format).from_path(input)
+              .public_send("to_#{format}").content,
+          )
         end
       end
     end
@@ -45,6 +67,7 @@ RSpec.describe Vectory::CLI do
       let(:reference) { "spec/examples/eps2emf/ref.emf" }
 
       it_behaves_like "converter", "emf"
+      it_behaves_like "byte-exact output", "emf"
     end
 
     context "ps to eps" do
@@ -59,6 +82,16 @@ RSpec.describe Vectory::CLI do
       let(:reference) { "spec/examples/ps2emf/ref.emf" }
 
       it_behaves_like "converter", "emf"
+      it_behaves_like "byte-exact output", "emf"
+
+      # This pair is the canary for a text-mode IO on either side of the
+      # write: its EMR_HEADER carries rclBounds.left = 26, that is 0x1A, at
+      # offset 8, so a text-mode read of the written file answers the first
+      # eight bytes of it and nothing else.
+      it "keeps a Ctrl-Z byte inside the EMF header" do
+        expect(Vectory::Ps.from_path(input).to_emf.content.index("\x1A".b))
+          .to be < 88
+      end
     end
 
     context "ps to svg" do
@@ -73,6 +106,7 @@ RSpec.describe Vectory::CLI do
       let(:reference) { "spec/examples/svg2emf/ref.emf" }
 
       it_behaves_like "converter", "emf"
+      it_behaves_like "byte-exact output", "emf"
     end
 
     context "svg to eps" do

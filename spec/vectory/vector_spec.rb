@@ -46,6 +46,24 @@ RSpec.describe Vectory::Vector do
         expect(image.to_svg.write.path).to include(Dir.tmpdir)
       end
     end
+
+    # The write is binary on every platform: a text-mode IO would translate
+    # the CRLF pair and, on Windows, a text-mode read of the file would stop
+    # at the Ctrl-Z byte — neither byte sequence survives a text-mode round
+    # trip unmodified.
+    context "binary content" do
+      let(:bytes) { "\x01\x00\x00\x00\x58\x00\x00\x00\x1A\x00\x00\x00\r\n\x1A".b }
+
+      it "writes every byte unmodified" do
+        Dir.mktmpdir do |tmp_dir|
+          path = File.join(tmp_dir, "image.emf")
+          Vectory::Emf.from_content(bytes).write(path)
+
+          expect(File.size(path)).to eq bytes.bytesize
+          expect(File.binread(path)).to eq bytes
+        end
+      end
+    end
   end
 
   describe "#path" do

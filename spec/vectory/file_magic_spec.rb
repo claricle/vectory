@@ -28,6 +28,17 @@ RSpec.describe Vectory::FileMagic do
       end
     end
 
+    # The prefix is sniffed in binary: a text-mode read would answer nothing
+    # past the Ctrl-Z byte on Windows, and so miss the tag that follows it.
+    it "detects the svg tag after a Ctrl-Z byte" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "ctrl-z.svg")
+        ctrl_z_prefix = "\x1A\x00".b * 64
+        File.binwrite(path, "#{ctrl_z_prefix}<svg/>")
+        expect(described_class.detect(path)).to eq(:svg)
+      end
+    end
+
     references.each do |file, format|
       context file do
         it "returns #{format} format" do
