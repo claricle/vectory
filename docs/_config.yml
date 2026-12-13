@@ -64,7 +64,7 @@ back_to_top_text: "Back to top"
 heading_anchors: true
 
 # Footer
-footer_content: 'Copyright &copy; 2025 Ribose. Distributed under the <a href="https://github.com/claricle/vectory/blob/main/LICENSE">MIT License</a>.'
+footer_content: 'Copyright &copy; 2026 Ribose Inc. Distributed under the <a href="https://github.com/claricle/vectory/blob/main/LICENSE">BSD 3-Clause License</a>.'
 
 # Footer last edit timestamp
 last_edit_timestamp: true
