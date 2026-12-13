@@ -51,5 +51,5 @@ Gem::Specification.new do |spec|
   spec.add_dependency "postsvg", "~> 0.3"
   spec.add_dependency "svgpng", "~> 0.1.0"
   spec.add_dependency "thor", "~> 1.0"
-  spec.add_dependency "yeptris", "~> 0.6.56.1"
+  spec.add_dependency "yeptris", "~> 0.6.56"
 end
