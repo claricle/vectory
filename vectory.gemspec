@@ -40,7 +40,8 @@ Gem::Specification.new do |spec|
       !(ENV["VECTORY_VENDOR_CDYLIB"] == "1" &&
         f =~ %r{\Alib/vectory/native/(?:libvectory_ffi|vectory_ffi)\.(?:so|dylib|dll)\Z})
   end
-  spec.required_ruby_version = ">= 3.1.0"
+  spec.license = "BSD-3-Clause"
+  spec.required_ruby_version = ">= 3.2"
 
   spec.add_dependency "base64"
   spec.add_dependency "crass", "~> 1.0", ">= 1.0.7"
