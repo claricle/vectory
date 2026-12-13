@@ -52,8 +52,11 @@ module Vectory
       str.unpack("c*").map { |e| "\\x#{e.to_s(16).rjust(2, '0')}" }.join
     end
 
+    # The sniffed bytes are the file's, not the platform's idea of a text
+    # file: a text-mode read translates CRLF and, on Windows, stops at the
+    # first Ctrl-Z byte, so a binary prefix would not be seen as it lies.
     def contain_svg_tag?
-      content = File.read(@path, 4096).to_s
+      content = File.read(@path, 4096, mode: "rb").to_s
 
       :svg if content.include?("<svg")
     end

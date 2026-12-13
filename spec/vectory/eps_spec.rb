@@ -15,7 +15,7 @@ RSpec.describe Vectory::Eps do
                 end
 
       expect(content)
-        .to public_send(matcher, File.read(reference))
+        .to public_send(matcher, File.binread(reference))
     end
   end
 
