@@ -6,395 +6,289 @@ nav_order: 1
 ---
 = Error Handling
 
-Common errors and how to resolve them.
+This page resolves a conversion that failed.
 
 == Purpose
 
-This guide covers common errors you may encounter when using Vectory and how to resolve them.
+This page covers every error that a conversion can produce, the condition that raises it, and the remedy for it. The gem reports a failure in one of two ways, which are an error class for a Ruby caller and a message with an exit status for a caller of the command line, and this page lists both so that a reader can move from one to the other.
 
-== Error Classes
+== How a failure is reported
 
-Vectory uses a structured error hierarchy:
+A Ruby caller rescues an error class. Every error of the gem descends from `Vectory::Error`, which itself descends from `StandardError`, and the hierarchy divides a failure into a conversion that could not be performed and a file that could not be reached.
 
-[source,ruby]
-----
-Vectory::Error                  # Base error class
-    ├── SystemCallError         # External tool execution failures
-    ├── NotWrittenToDiskError   # Accessing path before write
-    ├── ParsingError           # Content parsing failures
-    ├── InkscapeNotFoundError  # Inkscape not available
-    ├── ConversionError        # Conversion failures with diagnostics
-    └── InkscapeQueryError     # Dimension query failures
-----
+The command line reports the same failure as one message on standard error and one exit status. The program never prints a stack trace, and it names the file in every message that concerns a file.
 
-== Common Errors
+The following table relates the two reports.
 
-=== Inkscape Not Found
+[cols="2,1,3",options="header"]
+|===
+|Error class|Status|Condition that raises it
 
-[source,ruby]
-----
-Vectory::InkscapeNotFoundError: Inkscape not found in PATH
-----
+|`Vectory::ConversionError`
+|4
+|The drawing could not be converted.
 
-**Causes**:
+|`Vectory::RenderProfileError`
+|4
+|A size, a scale, a background colour, or another key of the PNG render profile is invalid.
 
-* Inkscape not installed
-* Inkscape not in system PATH
-* Custom path not configured
+|`Vectory::MalformedSvgError`
+|4
+|The SVG or the XML that the renderer received is malformed.
 
-**Solutions**:
+|`Vectory::FontError`
+|4
+|A font face is invalid, is duplicated, is missing for a family that the drawing uses, or has no glyph for a character.
 
-. Install Inkscape:
-+
+|`Vectory::ForbiddenExternalReferenceError`
+|4
+|The SVG carries a DOCTYPE with an internal subset, or refers to a resource that is not inline.
+
+|`Vectory::RenderLimitError`
+|4
+|The drawing, a font, a dimension, the pixel count, or the output buffer exceeded an enforced limit.
+
+|`Vectory::ParsingError`
+|4
+|The content of a drawing could not be parsed, which covers an SVG document with no root.
+
+|`Vectory::SystemCallError`
+|5
+|The input file, a font file, or the output path could not be read or written.
+
+|`Vectory::UnsupportedPlatformError`
+|5
+|The platform has no packaged PNG renderer.
+
+|`Vectory::RendererLoadError`
+|5
+|The renderer of the `svgpng` dependency could not be loaded.
+
+|`Vectory::NativeRenderError`
+|5
+|The native renderer failed during a render.
+
+|`Vectory::PngEncodingError`
+|5
+|The PNG encoder failed.
+
+|`Vectory::NotWrittenToDiskError`
+|1
+|`path` or `file_size` was read before the first write. The command line does not produce this error.
+
+|`Vectory::NotImplementedError`
+|1
+|`width` or `height` was read from a class whose drawing declares no size, or a media type was read from a class that declares none. The command line does not produce this error.
+
+|`Vectory::InvalidFormatError`
+|1
+|The class exists in the gem and no code path in this version raises it. The command line reports an unsupported output format as status 3 instead.
+|===
+
+== The exit statuses of the command line
+
+The program documents its own statuses, and `vectory --help` prints the same list.
+
+[cols="1,3",options="header"]
+|===
+|Status|Meaning
+
+|0
+|The conversion succeeded and the output file was written.
+
+|1
+|The command line was wrong, which covers an unknown option and a missing argument, or a failure occurred that no other status classifies.
+
+|2
+|The input format is not supported, or no supported format could be detected in the input file.
+
+|3
+|The output format is not supported.
+
+|4
+|The input could not be converted, which includes a PNG-only option given with an output format other than PNG.
+
+|5
+|The input file or a font file cannot be read, the output file cannot be written, or the platform has no PNG renderer.
+
+|7
+|The input format and the output format are the same.
+|===
+
+== Resolving a status of 1
+
+A status of 1 means that the command line itself was wrong.
+
+An unknown option is reported by the option parser, and the program then prints a line that names the remedy.
+
 [source,shell]
 ----
-# macOS
-brew install --cask inkscape
-
-# Ubuntu/Debian
-sudo apt install inkscape
-
-# Windows
-# Download from https://inkscape.org/release/
+$ vectory --nope
+No value provided for required options '--format'
+Run 'vectory --help' for the supported conversions.
 ----
 
-. Verify installation:
-+
+A missing argument prints the whole help text after the message, because the help text is the remedy.
+
 [source,shell]
 ----
-inkscape --version
+$ vectory
+No input file given.
 ----
 
-. Set custom path:
-+
-[source,ruby]
-----
-ENV["INKSCAPE_PATH"] = "/custom/path/to/inkscape"
-----
+The remedy for both cases is `vectory --help`, which prints the usage line, the conversion table, every option, and every exit status.
 
-=== Ghostscript Not Found
+== Resolving a status of 2
 
-[source,ruby]
-----
-Vectory::SystemCallError: Ghostscript conversion failed
-----
+A status of 2 means that the input file is not a drawing of a supported format.
 
-**Causes**:
+The first case is a file whose content matches no signature. The message names the file and the formats that the program accepts.
 
-* Ghostscript not installed
-* Ghostscript not in system PATH
-
-**Solutions**:
-
-. Install Ghostscript:
-+
 [source,shell]
 ----
-# macOS
-brew install ghostscript
-
-# Ubuntu/Debian
-sudo apt install ghostscript
-
-# Windows
-# Download from https://www.ghostscript.com/download/gsdnld.html
+$ vectory -f svg -o diagram.svg photograph.jpg
+Could not detect a supported input format in 'photograph.jpg'. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
 ----
 
-. Verify installation:
-+
+The detection reads the content of the file and ignores its name, so a wrong extension is not the cause. A file with the wrong extension and the right content converts successfully. The remedy is to confirm that the file holds a drawing of one of the four formats, which link:../../features/format-detection/[Format detection] documents.
+
+The second case is a PNG file offered as an input. PNG is an output-only format, so the program refuses the file even though the detection recognized it.
+
 [source,shell]
 ----
-gs --version
+$ vectory -f svg -o diagram.svg image.png
+PNG is an output-only format: 'image.png' cannot be an input file. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
 ----
 
-=== Conversion Timeout
+The remedy is to render the PNG from its vector source instead of converting the PNG.
+
+== Resolving a status of 3
+
+A status of 3 means that the output format is not one of the five that the program writes.
+
+[source,shell]
+----
+$ vectory -f pdf -o diagram.pdf diagram.eps
+Unsupported output format 'pdf'. Please choose one of: 'eps', 'ps', 'emf', 'svg', 'png'.
+----
+
+The five output formats are `eps`, `ps`, `emf`, `svg` and `png`. Vectory does not write PDF files, and no option enables a PDF output.
+
+== Resolving a status of 4
+
+A status of 4 means that the drawing could not be converted.
+
+The first case is a PNG-only option that was given with another output format. The size, scale, background and font options belong to PNG output alone.
+
+[source,shell]
+----
+$ vectory -f svg --width 1200 -o diagram.svg diagram.eps
+Font and render-profile options require PNG output
+----
+
+The remedy is to remove the PNG options or to change the output format to `png`.
+
+The second case is a drawing that contains text and receives no font. The renderer does not search the fonts of the host, so it reports the family that it has no face for instead of substituting a font.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png diagram.ps
+No font face was given for font family "Helvetica"
+----
+
+The remedy is to name a font file whose own metadata declares that family, which link:../../reference/png/[PNG output] documents.
+
+The third case is a mutually exclusive pair of size options. The `--scale` option cannot accompany `--width` or `--height`.
+
+[source,shell]
+----
+$ vectory -f png --scale 2 --width 100 -o diagram.png diagram.svg
+scale cannot be combined with width or height
+----
+
+The fourth case is a drawing whose bytes a transformer could not parse. The message names the cause that the transformer reported, and the remedy is to confirm that the file is a valid drawing of its format.
+
+== Resolving a status of 5
+
+A status of 5 means that a file could not be reached or that the platform has no renderer.
+
+The first case is an input file that does not exist or cannot be read. The message names the file and the system error.
+
+[source,shell]
+----
+$ vectory -f svg -o diagram.svg missing.eps
+Cannot read the input file 'missing.eps': No such file or directory @ rb_sysopen - missing.eps Please check that the file exists and is readable.
+----
+
+The second case is an output path whose directory does not exist or is not writable. The message names the path.
+
+The third case is a platform without a packaged PNG renderer. The error is `Vectory::UnsupportedPlatformError`, and it means that the installed `svgpng` package is the Ruby shell rather than a native package. The remedy is to run the PNG conversion on one of the seven native targets, which link:../../features/external-dependencies/[External dependencies] lists, because every conversion between EPS, PS, EMF and SVG already works on the current host.
+
+== Resolving a status of 7
+
+A status of 7 means that the input format and the output format are the same.
+
+[source,shell]
+----
+$ vectory -f eps -o copy.eps diagram.eps
+Could not convert 'diagram.eps' to the same format 'eps'. Please choose one of the other output formats: 'ps', 'emf', 'svg', 'png'.
+----
+
+The gem treats a conversion to the same format as an error rather than as an identity operation, because no transformation of the drawing takes place. A caller who needs a copy of a file copies the file.
+
+== Resolving an error from Ruby
+
+A Ruby caller rescues the class that matches the failure and lets the others propagate.
 
 [source,ruby]
 ----
-Vectory::SystemCallError: Command timed out: inkscape
+require "vectory"
+
+begin
+  Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg")
+rescue Vectory::ConversionError => e
+  warn "the drawing could not be converted: #{e.message}"
+rescue Vectory::SystemCallError => e
+  warn "a file could not be reached: #{e.message}"
+end
 ----
 
-**Causes**:
+The order of the two rescues does not matter, because the two classes are siblings under `Vectory::Error`. A caller who rescues `Vectory::Error` catches both, and a caller who needs the PNG subclasses rescues those before their parent.
 
-* Large file being processed
-* Complex vector graphics
-* System resource constraints
-* Inkscape hanging on macOS
-
-**Solutions**:
-
-. Check if file is valid:
-+
-[source,ruby]
-----
-# Verify file can be opened
-File.open("diagram.eps", "r") { |f| f.read(100) }
-----
-
-. Increase timeout:
-+
-[source,ruby]
-----
-# Default timeout is 60 seconds
-# For larger files, you may need to wait longer
-----
-
-. On macOS, ensure `DISPLAY=""` is set (automatic in Vectory)
-
-=== Not Written to Disk Error
-
-[source,ruby]
-----
-Vectory::NotWrittenToDiskError: File has not been written to disk yet
-----
-
-**Causes**:
-
-* Accessing `path` before calling `write()`
-
-**Solution**:
+The following statement reads a path before the object has been written, which raises `Vectory::NotWrittenToDiskError`.
 
 [source,ruby]
 ----
 eps = Vectory::Eps.from_path("diagram.eps")
-
-# WRONG: This raises error
-puts eps.path  # => NotWrittenToDiskError
-
-# CORRECT: Write first, then access path
-eps.write("output.eps")
-puts eps.path  # => "output.eps"
+eps.path  # raises Vectory::NotWrittenToDiskError
 ----
 
-=== Parsing Error
+The remedy is to write the object first or to read `initial_path`, which is the path that the object was loaded from.
+
+== Confirming which fonts a drawing needs
+
+A conversion that fails on a missing family names the family that the drawing uses. A caller who wants to know the families before a conversion reads the drawing, because the renderer reports a missing family only when it reaches the text that uses it.
+
+There is no option that makes the renderer search the fonts of the host. The absence of that option is deliberate, because a render that depends on the fonts of a machine produces bytes that differ between machines.
+
+== Debugging a failure
+
+The `VECTORY_LOG` variable sets the initial level of the logger that `Vectory.ui` returns, and the default level is `WARN`. The `vectory` program resets the level to `INFO` after it has loaded the gem, so the variable changes what a library caller sees and does not change what the program prints.
+
+A Ruby caller can set the level directly and then perform the conversion.
 
 [source,ruby]
 ----
-Vectory::ParsingError: Unable to detect file format
+require "vectory"
+
+Vectory.ui.level = Logger::DEBUG
+Vectory::Eps.from_path("diagram.eps").to_svg
 ----
 
-**Causes**:
+At the `DEBUG` level the logger prints the first bytes of every file whose format it detects, which is the information that answers a question about a detection.
 
-* Invalid file content
-* Corrupted file
-* Unsupported format
+== Next steps
 
-**Solutions**:
-
-. Verify file format:
-+
-[source,ruby]
-----
-content = File.read("unknown_file", 100)
-puts content  # Check first 100 bytes
-----
-
-. Use explicit format:
-+
-[source,ruby]
-----
-# Force format if detection fails
-svg = Vectory::Svg.from_path("diagram")  # Treat as SVG
-----
-
-=== Dimension Query Failed
-
-[source,ruby]
-----
-Vectory::InkscapeQueryError: Failed to query dimensions
-----
-
-**Causes**:
-
-* Invalid input file
-* Inkscape version incompatibility
-
-**Solutions**:
-
-. Verify file is valid:
-+
-[source,ruby]
-----
-# Try converting first
-svg = Vectory::Svg.from_path("diagram.svg")
-# If conversion works, file is valid
-----
-
-. Check Inkscape version:
-+
-[source,ruby]
-----
-inkscape = Vectory::InkscapeWrapper.instance
-puts inkscape.version  # Should be 0.92 or later
-----
-
-## Error Handling Patterns
-
-=== Rescue Specific Errors
-
-[source,ruby]
-----
-begin
-  svg = Vectory::Eps.from_path("diagram.eps").to_svg
-rescue Vectory::InkscapeNotFoundError => e
-  puts "Inkscape not found: #{e.message}"
-rescue Vectory::ConversionError => e
-  puts "Conversion failed: #{e.message}"
-  puts "Diagnostics: #{e.diagnostics}"
-rescue Vectory::Error => e
-  puts "Vectory error: #{e.message}"
-end
-----
-
-=== Retry Logic
-
-[source,ruby]
-----
-require 'vectory'
-
-def convert_with_retry(input, output, max_retries = 3)
-  retries = 0
-
-  begin
-    svg = Vectory::Eps.from_path(input).to_svg
-    svg.write(output)
-  rescue Vectory::SystemCallError => e
-    retries += 1
-    if retries < max_retries
-      puts "Retry #{retries}/#{max_retries}..."
-      sleep 1
-      retry
-    else
-      raise
-    end
-  end
-end
-----
-
-=== Validation Before Conversion
-
-[source,ruby]
-----
-def validate_file(path)
-  # Check file exists
-  raise "File not found: #{path}" unless File.exist?(path)
-
-  # Check file readable
-  raise "File not readable: #{path}" unless File.readable?(path)
-
-  # Try to detect format
-  content = File.read(path, 100)
-  format = Vectory::FileMagic.detect_format(content)
-
-  if format == :unknown
-    raise "Unable to detect format: #{path}"
-  end
-
-  true
-end
-
-# Usage
-begin
-  validate_file("diagram.eps")
-  svg = Vectory::Eps.from_path("diagram.eps").to_svg
-rescue RuntimeError => e
-  puts "Validation failed: #{e.message}"
-end
-----
-
-## Debugging
-
-=== Enable Debug Logging
-
-[source,ruby]
-----
-# Enable logging
-ENV["VECTORY_LOG"] = "1"
-
-require 'vectory'
-
-# Now all external tool commands are logged
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
-# Logs: [DEBUG] Executing: inkscape ...
-----
-
-=== Check Tool Availability
-
-[source,ruby]
-----
-require 'vectory'
-
-# Check all tools
-inkscape = Vectory::InkscapeWrapper.instance
-puts "Inkscape: #{inkscape.available? ? "OK" : "MISSING"}"
-puts "  Path: #{inkscape.executable}"
-puts "  Version: #{inkscape.version}"
-
-gs = Vectory::GhostscriptWrapper.instance
-puts "Ghostscript: #{gs.available? ? "OK" : "MISSING"}"
-puts "  Path: #{gs.executable}"
-----
-
-### Test Conversion Simple File
-
-[source,ruby]
-----
-# Create simple SVG for testing
-test_svg = '<svg width="100" height="100"><rect width="100" height="100" fill="red"/></svg>'
-
-File.write("test.svg", test_svg)
-
-# Test conversion
-begin
-  svg = Vectory::Svg.from_path("test.svg")
-  eps = svg.to_eps
-  puts "Conversion successful!"
-rescue => e
-  puts "Conversion failed: #{e.message}"
-ensure
-  File.delete("test.svg") if File.exist?("test.svg")
-end
-----
-
-## Platform-Specific Issues
-
-### macOS
-
-**Inkscape timeout**:
-
-[source,ruby]
-----
-# Vectory automatically sets this, but you can also set manually
-ENV["DISPLAY"] = ""
-----
-
-### Windows
-
-**Inkscape 1.3.1+ EPS issues**:
-
-* Use Inkscape 1.3.0 instead
-* Download from: https://inkscape.org/gallery/item/inkscape-1.3.0/
-
-**Process management**:
-
-[source,ruby]
-----
-# Windows uses taskkill instead of Process.kill
-# This is handled automatically by Vectory
-----
-
-### Linux
-
-**Permission errors**:
-
-[source,shell]
-----
-# Ensure proper permissions
-chmod +x diagrams/*
-----
-
-## See Also
-
-* link:../features/external-dependencies/[External Dependencies] - Tool requirements
-* link:../understanding/error-classes/[Error Classes] - Error hierarchy
-* link:../reference/api/[API Reference] - Method documentation
+* link:../../reference/cli/[Command-line reference] lists every option and every exit status.
+* link:../../reference/png/[PNG output] documents the font contract and the enforced limits.
+* link:../../features/format-detection/[Format detection] documents the byte signatures.

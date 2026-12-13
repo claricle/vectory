@@ -1,0 +1,125 @@
+---
+layout: default
+title: EPS and EMF
+parent: Reference
+nav_order: 7
+---
+= EPS and EMF
+
+This page documents the conversion between Encapsulated PostScript (EPS) and Enhanced Metafile (EMF) in both directions.
+
+== Purpose
+
+This page records the two conversions that connect EPS and EMF. Both directions pass through SVG, and both directions use two transformers, because no transformer converts between a PostScript flavor and EMF directly.
+
+== The two directions
+
+[cols="2,2,3",options="header"]
+|===
+|Direction|Ruby method|Command
+
+|EPS to EMF
+|`Vectory::Eps#to_emf`
+|`vectory -f emf diagram.eps`
+
+|EMF to EPS
+|`Vectory::Emf#to_eps`
+|`vectory -f eps chart.emf`
+|===
+
+Both methods are implemented as two hops, and the hops belong to different transformers.
+
+[source,ruby]
+----
+module Vectory
+  class Eps < Vector
+    def to_emf
+      to_svg.to_emf
+    end
+  end
+
+  class Emf < Vector
+    def to_eps
+      to_svg.to_eps
+    end
+  end
+end
+----
+
+== The path of the conversion
+
+[source,text]
+----
+EPS ──postsvg──▶ SVG ──emfsvg───▶ EMF
+EMF ──emfsvg───▶ SVG ──postsvg──▶ EPS
+----
+
+The first hop produces an SVG object and the second hop produces the target. The two hops use different transformers, and the intermediate hop serializes the SVG bytes that the second transformer parses again.
+
+== EPS to EMF
+
+The first hop is the forward direction of the `postsvg` transformer, which reads the EPS source into a typed program and renders SVG from that program. The second hop is the reverse direction of the `emfsvg` transformer, which parses the SVG into element value objects, translates them into EMF records, and serializes the records with the model of the `emf` gem.
+
+The result is a binary metafile that a Windows application replays.
+
+[source,shell]
+----
+vectory -f emf -o diagram.emf diagram.eps
+----
+
+[source,ruby]
+----
+Vectory::Eps.from_path("diagram.eps").to_emf.content
+----
+
+The intermediate SVG object is available to a caller who wants to inspect the drawing before the second hop.
+
+[source,ruby]
+----
+svg = Vectory::Eps.from_path("diagram.eps").to_svg
+svg.class          # Vectory::Svg
+svg.to_emf.class   # Vectory::Emf
+----
+
+== EMF to EPS
+
+The first hop is the forward direction of the `emfsvg` transformer, which parses the metafile into the typed record model and renders SVG from those records. The second hop is the reverse direction of the `postsvg` transformer, which serializes the records with the EPSF-3.0 header.
+
+The result is an encapsulated PostScript file.
+
+[source,shell]
+----
+vectory -f eps -o chart.eps chart.emf
+----
+
+[source,ruby]
+----
+Vectory::Emf.from_path("chart.emf").to_eps.write("chart.eps").path
+----
+
+The result carries a `%%BoundingBox` comment, because the reverse direction of the `postsvg` transformer writes one. The comment describes the drawing after the wrapper that the emitted program applies, and link:../eps-ps/[EPS and PS] states that consequence for the PostScript pair.
+
+== What the pair preserves and what it loses
+
+The pair passes through SVG, so it preserves what the forward direction of the first transformer carries and what the reverse direction of the second transformer handles. Both limits are stated on the pages of the direct pairs.
+
+The forward direction of `postsvg` does not carry text metrics, a raster image beyond a placeholder, or Level 3 shading, and link:../eps-svg/[EPS and SVG] states those gaps. The reverse direction of `emfsvg` handles the SVG elements that its handler registry covers, and link:../emf-svg/[EMF and SVG] states how that registry grows.
+
+A drawing that uses a capability outside those bounds still converts, and the result omits the effect rather than failing. A caller who needs to know whether a particular drawing survives the pair converts it and inspects the result.
+
+== The evidence for the pair
+
+The gem's own suite converts the fixture `spec/examples/eps2emf/img.eps` through `to_emf` and asserts the format of the result against the committed reference file of that fixture. It converts `spec/examples/emf2eps/img.emf` through `to_eps` and compares the result as normalized text with the committed reference file of that fixture, in which a creation date and a creator string are substituted before the comparison.
+
+== Rendering the pair to PNG
+
+Neither direction of this pair is involved in a PNG conversion. A PNG render always passes through SVG and never through EMF, so `Vectory::Emf#to_png` converts to SVG and renders that SVG. link:../png/[PNG output] documents the render step.
+
+== The related pairs
+
+The plain PostScript flavor reaches EMF through the same path. link:../ps-emf/[PS and EMF] documents that pair. The two PostScript flavors convert between themselves through SVG as well, which link:../eps-ps/[EPS and PS] documents.
+
+== Next steps
+
+* link:../eps-svg/[EPS and SVG] and link:../emf-svg/[EMF and SVG] state the two hops in isolation.
+* link:../ps-emf/[PS and EMF] documents the same path from a plain PostScript source.

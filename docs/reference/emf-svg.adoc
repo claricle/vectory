@@ -1,0 +1,124 @@
+---
+layout: default
+title: EMF and SVG
+parent: Reference
+nav_order: 5
+---
+= EMF and SVG
+
+This page documents the conversion between Enhanced Metafile (EMF) and Scalable Vector Graphics (SVG) in both directions.
+
+== Purpose
+
+This page records the two conversions that connect EMF and SVG, which the `emfsvg` transformer performs directly. Each direction is one step, and no intermediate format is involved.
+
+== The two directions
+
+[cols="2,2,2,3",options="header"]
+|===
+|Direction|Ruby method|Transformer|Command
+
+|EMF to SVG
+|`Vectory::Emf#to_svg`
+|`Emfsvg.from_bytes`
+|`vectory -f svg chart.emf`
+
+|SVG to EMF
+|`Vectory::Svg#to_emf`
+|`Emfsvg.from_svg`
+|`vectory -f emf drawing.svg`
+|===
+
+[source,ruby]
+----
+module Vectory
+  class Emf < Vector
+    def to_svg
+      Svg.from_content(Emfsvg.from_bytes(content))
+    end
+  end
+
+  class Svg < Vector
+    def to_emf
+      Emf.from_content(Emfsvg.from_svg(content))
+    end
+  end
+end
+----
+
+== EMF to SVG
+
+The transformer parses the metafile into the typed record model of the `emf` gem and renders SVG from those records. The model holds one record class per graphics-device-interface record type, and the renderer visits those records with the graphics state that a Windows application would have maintained while replaying them.
+
+The following command converts an EMF file and writes an SVG file beside it.
+
+[source,shell]
+----
+vectory -f svg -o chart.svg chart.emf
+----
+
+The following Ruby statement returns the SVG bytes as a string.
+
+[source,ruby]
+----
+require "vectory"
+
+Vectory::Emf.from_path("chart.emf").to_svg.content
+----
+
+The intrinsic size of an EMF drawing comes from the bounds that the header of the metafile declares, which the `emf` model parses. `Vectory::Emf#width` and `Vectory::Emf#height` report that size, and a header whose bounds cannot be parsed makes those methods raise `Vectory::NotImplementedError` instead of inventing a size.
+
+[source,ruby]
+----
+emf = Vectory::Emf.from_path("chart.emf")
+emf.width   # the width that the header bounds declare
+emf.height  # the height that the header bounds declare
+----
+
+== SVG to EMF
+
+The transformer parses the SVG, translates the elements into records of the same model, and serializes those records with the serializer of the `emf` gem. The result is a binary metafile that a Windows application replays.
+
+The following command converts an SVG file and writes an EMF file beside it.
+
+[source,shell]
+----
+vectory -f emf -o drawing.emf drawing.svg
+----
+
+The following Ruby statement writes the result and returns the path.
+
+[source,ruby]
+----
+Vectory::Svg.from_path("drawing.svg").to_emf.write("drawing.emf").path
+----
+
+The translation is extensible in the transformer. A new SVG element type is a handler class that the renderer registers, and no existing handler changes, so the coverage of the reverse direction grows without an edit to the dispatch.
+
+== How the pair proves its compatibility
+
+The `emfsvg` transformer enforces compatibility with strict byte comparisons against a pinned corpus and against committed SVG artifacts. A lossy semantic matcher exists in that project, and the project treats the matcher as a diagnostic tool rather than as an acceptance gate, because a matcher that tolerates a difference cannot prove the absence of the difference.
+
+The transformer reports that a deliberately pinned build of the C reference implementation reproduces all 208 committed reference artifacts byte for byte, and that the `image1` round trip matches exactly. The same project reports that full corpus parity in Ruby, the behaviour on corrupted input, the native backend, and a containing released package of the `emf` gem remain unqualified. Those qualifications belong to the transformer project, and Vectory does not extend them.
+
+The gem's own suite converts the fixture `spec/examples/emfsvg/img.emf` through `to_svg` and asserts the format of the result against the committed reference file of that fixture. It converts `spec/examples/svg2emf/img.svg` through `to_emf` and asserts the result against the reference file of that fixture.
+
+== The media types of an EMF file
+
+An EMF file is served under two media types, which are `image/emf` and `application/x-msmetafile`. `Vectory::Emf` declares `image/emf` as its media type and declares the other as an alternative, and the data-URI decoder accepts either when it selects the class of a decoded payload.
+
+[source,ruby]
+----
+Vectory::Emf.mimetype              # "image/emf"
+Vectory::Emf.alternative_mimetypes # ["application/x-msmetafile"]
+----
+
+== The pairs that pass through EMF
+
+EMF reaches the two PostScript flavors through SVG, because no transformer converts between EMF and PostScript. link:../eps-emf/[EPS and EMF] documents the pair that involves an encapsulated source, and link:../ps-emf/[PS and EMF] documents the pair that involves a plain PostScript source.
+
+== Next steps
+
+* link:../eps-emf/[EPS and EMF] documents the conversion between EMF and an encapsulated PostScript source.
+* link:../ps-emf/[PS and EMF] documents the conversion between EMF and a plain PostScript source.
+* link:../../features/format-detection/[Format detection] states how an EMF file is recognized.

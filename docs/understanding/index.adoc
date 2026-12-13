@@ -4,145 +4,48 @@ title: Understanding
 nav_order: 5
 has_children: true
 ---
+= Understanding
 
-Learn how Vectory works internally.
+This section states how Vectory is built.
 
-== Overview
+== Purpose
 
-This section explains Vectory's internal architecture, design decisions, and implementation details. Understanding these concepts will help you use Vectory effectively and troubleshoot issues.
+This section explains the internal arrangement of Vectory, which is the arrangement of the object model around three transformer gems. The section is written for a maintainer of the gem, for the author of a downstream converter, and for any reader who has to explain why a conversion takes the path it takes.
+
+A reader who only wants to perform a conversion needs the link:../getting-started/[Getting Started] section and the link:../reference/[Reference] section. Nothing on these two pages is required in order to use the gem.
 
 == Architecture
 
-link:architecture[**Architecture Overview**]::
-Class hierarchy and design patterns used in Vectory.
-+
-Object-oriented design with inheritance, singleton pattern for tool wrappers, and model-based architecture.
+link:architecture/[Architecture] states how the object model of Vectory is arranged.
 
-link:class-hierarchy[**Class Hierarchy**]::
-Detailed explanation of the `Vectory::Image` inheritance tree.
-+
-`Vectory::Image` → `Vectory::Vector` → Format-specific classes.
+The page covers the class hierarchy, the factory methods, the conversion methods, the lifecycle of an image object, and the separation of concerns that keeps the object model apart from the transformers. It states what each part owns and what it deliberately does not own.
 
-link:conversion-pipeline[**Conversion Pipeline**]::
-How conversions flow through intermediate formats.
-+
-Direct conversions vs. two-step conversions through PDF.
+== Transformer architecture
 
-== External Tools
+link:transformers/[Transformer Architecture] states how the three transformer gems convert a drawing and how Vectory composes them.
 
-link:external-dependencies[**External Dependencies Overview**]::
-Comprehensive guide to all external tools and gems.
-+
-Inkscape, Ghostscript, emfsvg, moxml - their purposes and how Vectory integrates with them.
+The page explains why a conversion needs a typed model of each format, how SVG serves as the pivot of every composed conversion, how each transformer establishes its compatibility, and which compiled components exist in the dependency set. The page also states what the architecture excludes, which are PDF conversion, external conversion tools, and rasterization as an intermediate step.
 
-link:inkscape-wrapper[**Inkscape Wrapper**]::
-Singleton pattern implementation for Inkscape integration.
-+
-Version detection, command generation, timeout management, 0.x vs 1.x+ syntax differences.
+== The two external interfaces
 
-link:ghostscript-wrapper[**Ghostscript Wrapper**]::
-Ghostscript integration for EPS/PS to PDF conversion.
-+
-BoundingBox preservation, PDF generation, command-line options.
+The link:../reference/cli/[Command-line reference] documents the `vectory` program, which is a Thor command with one task. The program detects the input format from the file content, refuses the three conversions that Vectory does not perform, and reports every failure as a message with a documented exit status.
 
-link:emfsvg-integration[**emfsvg Integration**]::
-EMF format support via the emfsvg gem.
-+
-Windows EMF conversion, cross-platform compatibility.
+The link:../reference/api/[Ruby API reference] documents the `Vectory` module, which is the object model that the command line also uses. The two interfaces call the same conversion methods, so they cannot disagree about what is supported.
 
-link:moxml-integration[**moxml Integration**]::
-XML/HTML parsing for Metanorma SVG mapping.
-+
-Link rewriting, ID preservation, namespace handling.
+== The evidence for compatibility
 
-== Design Patterns
+Each transformer proves its own compatibility, and the two vector transformers prove it in different ways.
 
-link:wrapper-pattern[**Wrapper Pattern**]::
-Abstracting external tool dependencies.
-+
-`InkscapeWrapper` and `GhostscriptWrapper` provide clean interfaces.
+The `emfsvg` transformer enforces compatibility with strict byte comparisons against a pinned corpus and against committed SVG artifacts. The `postsvg` transformer proves its reverse direction with a round-trip contract over a pinned SVG corpus, and it checks the model leg and the painted-geometry leg independently. Vectory adds its own suite over the composition of the transformers and over the conversion table of the command line.
 
-link:singleton[**Singleton Pattern**]::
-Shared Inkscape instance across conversions.
-+
-Version detection caching, resource efficiency.
+link:transformers/[Transformer Architecture] states the arrangements in full, and link:../features/conversion/[Conversion] states which transformer performs which conversion.
 
-link:factory-methods[**Factory Methods**]::
-Class methods for creating image objects.
-+
-`from_path`, `from_content`, `from_datauri`, `from_node`.
+== What the host has to provide
 
-== File System Operations
+link:../features/external-dependencies/[External dependencies] states the requirement of the host, which is a Ruby interpreter and no conversion tool. The page also states the two compiled components of the dependency set, which are the PNG renderer and the engine of the SVG transform pipeline, and it states the platform packages that carry the renderer.
 
-link:file-paths[**Path Management**]::
-`initial_path` vs `path` distinction.
-+
-Original file location vs. current write location.
+== See also
 
-link:temp-files[**Temporary File Handling**]::
-How Vectory manages intermediate files.
-+
-Automatic cleanup, temp directory usage.
-
-== Error Handling
-
-link:error-classes[**Error Class Hierarchy**]::
-Exception types and when they're raised.
-+
-`SystemCallError`, `NotWrittenToDiskError`, `ParsingError`, etc.
-
-link:timeout-handling[**Timeout Management**]::
-How Vectory handles hung external processes.
-+
-Platform-specific timeout implementation (Unix vs Windows).
-
-== Format Detection
-
-link:magic-numbers[**Magic Number Detection**]::
-How file formats are detected from content.
-+
-EPS, PS, EMF magic numbers; SVG content inspection.
-
-link:file-type-heuristics[**File Type Heuristics**]::
-Fallback strategies when magic numbers aren't enough.
-
-== Performance
-
-link:caching[**Caching Strategies**]::
-Version detection caching, tool discovery caching.
-
-link:batch-optimization[**Batch Processing**]::
-Optimizations for processing multiple files.
-
-== Platform-Specific Behavior
-
-link:windows-support[**Windows Support**]::
-Special considerations for Windows platforms.
-+
-Path handling, process management, Inkscape version compatibility.
-
-link:macos-support[**macOS Support**]::
-Display environment configuration for headless operation.
-+
-`DISPLAY=""` for Inkscape timeout prevention.
-
-link:linux-support[**Linux Support**]::
-Standard Unix behavior for Vectory.
-
-== Technical Constraints
-
-link:format-limitations[**Format Limitations**]::
-Known limitations of each supported format.
-+
-Conversion artifacts, precision issues.
-
-link:tool-versions[**Tool Version Requirements**]::
-Inkscape and Ghostscript version compatibility.
-+
-Inkscape 0.x vs 1.x+ syntax differences, known issues.
-
-== See Also
-
-* link:../features/[Features] - What Vectory can do
-* link:../guides/[Guides] - How to use Vectory
-* link:../reference/[Reference] - Complete API documentation
+* link:../features/[Features] states what Vectory does with a loaded drawing.
+* link:../guides/[Guides] resolves failures.
+* link:../reference/[Reference] documents each conversion pair and both interfaces.

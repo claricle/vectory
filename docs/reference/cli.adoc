@@ -1,0 +1,208 @@
+---
+layout: default
+title: Command-Line Reference
+parent: Reference
+nav_order: 1
+---
+= Command-Line Reference
+
+This page documents the `vectory` program.
+
+== Purpose
+
+This page records the command-line interface of Vectory as it behaves in version 0.13.4. Every option, every conversion and every exit status that this page lists is printed by the program itself, because the program generates its help text from the same table that its conversion code consults.
+
+== Usage
+
+The program has one task, which is the default task, so a conversion needs no task name.
+
+[source,text]
+----
+vectory [-o OUTPUT_FILE_NAME] -f FORMAT INPUT_FILE_NAME
+vectory --version
+vectory --help
+----
+
+The input file name is a positional argument. The output format is required, and the output path is optional.
+
+The short forms of the two documentation options are `-v` for `--version` and `-h` for `--help`.
+
+== The conversion table
+
+The program prints the following table, and the specification suite checks it against the public conversion methods of the format classes.
+
+[source,text]
+----
+Supported conversions (input file: output formats):
+  eps: ps, emf, svg, png
+  ps:  eps, emf, svg, png
+  emf: eps, ps, svg, png
+  svg: eps, ps, emf, png
+----
+
+The input format is detected from the content of the file and not from its name. PNG is output-only, and a conversion to the format of the input is an error.
+
+== The options
+
+[cols="2,2,3",options="header"]
+|===
+|Option|Required|Effect
+
+|`-f`, `--format=FORMAT`
+|Yes
+|The desired output format, which is one of `eps`, `ps`, `emf`, `svg` and `png`.
+
+|`-o`, `--output=OUTPUT`
+|No
+|The file path of the desired output file, including its extension. When the option is absent, the program writes a file of the input file's base name with the output extension into the current directory.
+
+|`--font=FONT`
+|No
+|An explicit font face in the form `FAMILY=PATH`. The option is repeatable, and repeating a family supplies the distinct style, weight and stretch faces of that family. The option is valid with PNG output only.
+
+|`--fallback-font=FONT`
+|No
+|An ordered fallback face in the form `FAMILY=PATH`. The option is repeatable, and the renderer tries the fallback faces in the order supplied. The option is valid with PNG output only.
+
+|`--width=WIDTH`
+|No
+|The width of the output image in pixels, which is a positive integer. The option is valid with PNG output only.
+
+|`--height=HEIGHT`
+|No
+|The height of the output image in pixels, which is a positive integer. The option is valid with PNG output only.
+
+|`--scale=SCALE`
+|No
+|A positive decimal factor that multiplies the intrinsic dimensions of the drawing. The option cannot accompany `--width` or `--height`, and it is valid with PNG output only.
+
+|`--background=BACKGROUND`
+|No
+|The background of the output image, which is `transparent`, `#RRGGBB` or `#RRGGBBAA`. The default is `transparent`. The option is valid with PNG output only.
+|===
+
+The six PNG options are refused with any output format other than `png`. link:../png/[PNG output] documents the render profile and the font contract that those options populate.
+
+== The output path
+
+When `-o` is absent, the program composes the output path from the input file's base name and the requested extension, and it writes that file into the current directory. The following command therefore writes `diagram.svg` into the directory that the command runs in.
+
+[source,shell]
+----
+vectory -f svg diagram.eps
+----
+
+The program reports the path that it wrote.
+
+[source,shell]
+----
+Output file was written to diagram.svg
+----
+
+The extension of the output path is not corrected. A caller who passes `-f svg -o diagram.png` receives SVG bytes in a file named `diagram.png`, because the program writes the path that it was given.
+
+== The exit statuses
+
+The program exits with 0 on success and with one of the following statuses on failure. The meaning of each status is printed by `--help`.
+
+[cols="1,3",options="header"]
+|===
+|Status|Meaning
+
+|0
+|Success.
+
+|1
+|A usage error, which covers an unknown option and a wrong number of arguments, or an unclassified failure.
+
+|2
+|The input format is not supported, or cannot be detected.
+
+|3
+|The output format is not supported.
+
+|4
+|The input could not be converted, which includes a PNG-only option given with a non-PNG output format.
+
+|5
+|The input file or a font file cannot be read, the output file cannot be written, or the platform has no PNG renderer.
+
+|7
+|The input format and the output format are the same.
+|===
+
+The program reports no failure with a stack trace. Every failure is one message on standard error, and the message names the file when the failure concerns a file.
+
+== The conversions that the program refuses
+
+The program refuses three conversions before it loads a transformer, and each refusal has its own status.
+
+A file is not converted to its own format. The message names the other formats that the input can reach.
+
+[source,shell]
+----
+$ vectory -f eps -o copy.eps diagram.eps
+Could not convert 'diagram.eps' to the same format 'eps'. Please choose one of the other output formats: 'ps', 'emf', 'svg', 'png'.
+----
+
+The status of that command is 7.
+
+A PNG file is not an input file, because PNG is a raster format and the gem converts vector drawings.
+
+[source,shell]
+----
+$ vectory -f svg -o diagram.svg image.png
+PNG is an output-only format: 'image.png' cannot be an input file. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
+----
+
+The status of that command is 2.
+
+An output format that the gem does not write is refused before the input is read. PDF is such a format.
+
+[source,shell]
+----
+$ vectory -f pdf -o diagram.pdf diagram.eps
+Unsupported output format 'pdf'. Please choose one of: 'eps', 'ps', 'emf', 'svg', 'png'.
+----
+
+The status of that command is 3.
+
+== The messages of a file that cannot be reached
+
+A missing input file and an unwritable output path are reported with status 5, and each message names the path and states the remedy.
+
+[source,shell]
+----
+$ vectory -f svg -o diagram.svg missing.eps
+Cannot read the input file 'missing.eps': No such file or directory @ rb_sysopen - missing.eps Please check that the file exists and is readable.
+----
+
+The font files that `--font` and `--fallback-font` name are read under the same rule, so a font path that cannot be read is reported with status 5 as well.
+
+== The messages of a conversion that failed
+
+A drawing that a transformer cannot parse is reported with status 4. The message names the file, names the format that was requested, quotes the cause that the transformer reported, and states the remedy.
+
+The program loads the two vector transformers on that failure path and not at startup, because each of them takes seconds to load. A conversion loads the transformer that it needs, and `--version` and `--help` load neither.
+
+== Using the program in a script
+
+A script reads the exit status instead of parsing the message.
+
+[source,sh]
+----
+if vectory -f svg -o diagram.svg diagram.eps; then
+  echo "converted"
+else
+  status=$?
+  echo "conversion failed with status $status"
+fi
+----
+
+The statuses are stable in the sense that the program prints them and documents their meaning. A script that distinguishes a conversion failure from a file failure branches on 4 and on 5.
+
+== See also
+
+* link:../api/[Ruby API reference] documents the library that the program calls.
+* link:../png/[PNG output] documents the six PNG options in full.
+* link:../../guides/error-handling/[Error handling] resolves each status.

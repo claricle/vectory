@@ -4,157 +4,281 @@ title: Quick Start
 parent: Getting Started
 nav_order: 1
 ---
+= Quick Start
 
-Learn the basics of Vectory with simple examples.
+This page performs a first conversion with the command line and with Ruby.
 
 == Purpose
 
-This guide introduces Vectory's core functionality through practical examples. After completing this guide, you will be able to convert vector images between different formats and query image dimensions.
+This page introduces the two interfaces of Vectory through conversions that run against the released gem. Every command and every Ruby statement on this page has been executed against version 0.13.4 of the gem.
 
-== Installation
+The page assumes that the gem is installed. link:../installation/[Installation] covers the installation and states what the host has to provide, which is a Ruby interpreter and no external conversion tool.
 
-Add Vectory to your Gemfile:
+== The shape of a conversion
 
-[source,ruby]
-----
-gem 'vectory'
-----
+A conversion names one input file and one output format. Vectory detects the format of the input from the content of the file, converts the drawing, and writes the result to a file of the requested format.
 
-Or install it yourself:
+The input format is never taken from the file name. A file whose name ends in `.svg` and whose content begins with the EPS signature is therefore read as EPS, which the following example demonstrates with a fixture of the gem's own test suite.
 
 [source,shell]
 ----
-gem install vectory
+vectory -f png -o circle.png spec/examples/eps_but_svg_extension.svg
 ----
 
-Ensure you have https://inkscape.org/[Inkscape] and https://www.ghostscript.com/[Ghostscript] installed on your system.
+The program reads that file as EPS, converts it to SVG, renders the SVG, and reports success.
 
-== Basic Conversion
+== Converting from the command line
 
-=== Converting EPS to SVG
+The program takes the output format with `-f` and the output path with `-o`. The following command reads an EPS file and writes an SVG file.
 
-The most common use case is converting EPS files to SVG:
+[source,shell]
+----
+vectory -f svg -o diagram.svg diagram.eps
+----
+
+The program answers with the path that it wrote and exits with status 0.
+
+[source,shell]
+----
+Output file was written to diagram.svg
+----
+
+The `-o` option is optional. When it is absent, the program writes a file of the input file's base name with the output extension into the current directory.
+
+Each of the four input formats converts to three other vector formats and to PNG, so the following conversions are the complete set of vector conversions.
+
+[cols="1,3,1",options="header"]
+|===
+|Input|Command|Engine
+
+|EPS
+|`vectory -f svg diagram.eps`
+|postsvg
+
+|EPS
+|`vectory -f ps diagram.eps`
+|postsvg through SVG
+
+|EPS
+|`vectory -f emf diagram.eps`
+|postsvg and emfsvg through SVG
+
+|PS
+|`vectory -f svg diagram.ps`
+|postsvg
+
+|PS
+|`vectory -f eps diagram.ps`
+|postsvg through SVG
+
+|PS
+|`vectory -f emf diagram.ps`
+|postsvg and emfsvg through SVG
+
+|EMF
+|`vectory -f svg chart.emf`
+|emfsvg
+
+|EMF
+|`vectory -f eps chart.emf`
+|emfsvg and postsvg through SVG
+
+|EMF
+|`vectory -f ps chart.emf`
+|emfsvg and postsvg through SVG
+
+|SVG
+|`vectory -f eps drawing.svg`
+|postsvg
+
+|SVG
+|`vectory -f ps drawing.svg`
+|postsvg
+
+|SVG
+|`vectory -f emf drawing.svg`
+|emfsvg
+|===
+
+The reference section documents each pair in isolation. link:../../reference/eps-svg/[EPS and SVG], link:../../reference/ps-svg/[PS and SVG] and link:../../reference/emf-svg/[EMF and SVG] cover the three lanes that a transformer performs directly, and link:../../reference/eps-ps/[EPS and PS], link:../../reference/eps-emf/[EPS and EMF] and link:../../reference/ps-emf/[PS and EMF] cover the pairs that pass through SVG.
+
+== Rendering a PNG image
+
+PNG is an output format and never an input format. Every vector format renders to PNG, and the renderer takes the size of the image from the options that the caller supplies.
+
+The following command renders an SVG file at twice its intrinsic size on a white background.
+
+[source,shell]
+----
+vectory -f png -o diagram.png --scale 2 --background '#ffffff' diagram.svg
+----
+
+The `--width` and `--height` options set the size in pixels instead. One dimension derives the other from the aspect ratio of the drawing, and `--scale` cannot accompany either dimension.
+
+=== Text requires an explicit font
+
+The renderer does not search the fonts of the host. A drawing that draws text therefore needs a font file that the caller names, and the family in the option has to be the family that the font bytes declare.
+
+The following command supplies one regular face and one bold face of the same family, and one fallback family.
+
+[source,shell]
+----
+vectory -f png -o chart.png \
+  --font 'Example Sans=fonts/ExampleSans-Regular.ttf' \
+  --font 'Example Sans=fonts/ExampleSans-Bold.ttf' \
+  --fallback-font 'Example Symbols=fonts/ExampleSymbols.ttf' chart.svg
+----
+
+A drawing that contains text and receives no font fails instead of substituting a font silently. The following conversion of a PostScript fixture of the gem's test suite draws its text in Helvetica, and it fails with exit status 4 and the message that names the missing family.
+
+[source,shell]
+----
+vectory -f png -o diagram.png spec/examples/ps2svg/img.ps
+----
+
+[source,shell]
+----
+No font face was given for font family "Helvetica"
+----
+
+A drawing that contains no text needs empty font collections. link:../../reference/png/[PNG output] documents the font contract, the size options, the enforced limits and the error classes.
+
+== Converting from Ruby
+
+The Ruby interface represents a drawing as an object of a format class. A factory method loads the drawing, a conversion method produces an object of the target class, and `write` stores the bytes in a file.
+
+The following statement reads an EPS file, converts it to SVG, and returns the SVG bytes as a string.
 
 [source,ruby]
 ----
-require 'vectory'
+require "vectory"
 
-# Load an EPS file
+svg = Vectory::Eps.from_path("diagram.eps").to_svg
+svg.content
+----
+
+The `write` method returns the written object, so a conversion and a write chain into one expression.
+
+[source,ruby]
+----
+Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
+----
+
+A drawing can also start from a string instead of a file.
+
+[source,ruby]
+----
+content = File.read("diagram.ps")
+Vectory::Ps.from_content(content).to_svg
+----
+
+An EMF file converts through the same interface, and the target class of the conversion is `Vectory::Svg`.
+
+[source,ruby]
+----
+Vectory::Emf.from_path("chart.emf").to_svg
+----
+
+An SVG file converts back towards the other three formats.
+
+[source,ruby]
+----
+Vectory::Svg.from_path("drawing.svg").to_eps
+Vectory::Svg.from_path("drawing.svg").to_ps
+Vectory::Svg.from_path("drawing.svg").to_emf
+----
+
+PNG rendering takes keyword arguments, and a drawing without text passes empty font collections.
+
+[source,ruby]
+----
+png = Vectory::Svg.from_path("drawing.svg").to_png(
+  profile: { width: 1200, background: "#ffffff" },
+  fonts: {},
+  fallback_fonts: [],
+)
+
+png.width     # 1200
+png.height    # 1200, derived from the aspect ratio
+png.mime      # "image/png"
+png.content   # the binary PNG bytes
+png.write("drawing.png")
+----
+
+Each format class defines four conversion methods, which are those of `to_eps`, `to_ps`, `to_emf`, `to_svg` and `to_png` that do not name the format of the class itself. link:../../reference/api/[Ruby API reference] lists the methods of each class.
+
+== Reading a drawing without converting it
+
+A format object reports the intrinsic size of the drawing that it holds. EPS and PS read the `%%BoundingBox` comment, EMF reads the bounds of the metafile header, and SVG reads the `width` and `height` attributes of the root element and then its `viewBox`. The following statement reads a fixture of the gem's test suite, whose bounding box is 540 by 720 points.
+
+[source,ruby]
+----
+eps = Vectory::Eps.from_path("spec/examples/eps2svg/img.eps")
+eps.width   # 540.0
+eps.height  # 720.0
+----
+
+The object also reports where it came from and where it has been written. `initial_path` is the path that the object was loaded from, and `path` is the path of the last write.
+
+[source,ruby]
+----
 eps = Vectory::Eps.from_path("diagram.eps")
-
-# Convert to SVG
-svg = eps.to_svg
-
-# Write to file
-svg.write("diagram.svg")
+eps.initial_path  # "diagram.eps"
+eps.write("copy.eps")
+eps.path           # "copy.eps"
 ----
 
-=== Converting SVG to EPS
+`path` raises `Vectory::NotWrittenToDiskError` before the first write, because the object has no file until it has been written.
 
-Convert SVG files back to EPS:
+== Resolving a failure
+
+Every failure of the command line is a message on standard error with a documented exit status. The following statuses are the ones that a conversion can produce.
+
+[cols="1,3",options="header"]
+|===
+|Status|Meaning
+
+|0
+|The conversion succeeded and the output file was written.
+
+|1
+|The command line was wrong, which covers an unknown option and a missing argument, or a failure occurred that no other status classifies.
+
+|2
+|The input format is not supported, or no supported format could be detected in the input file.
+
+|3
+|The output format is not supported.
+
+|4
+|The input could not be converted. This status also covers a PNG-only option that was given with an output format other than PNG.
+
+|5
+|The input file or a font file could not be read, the output file could not be written, or the platform has no PNG renderer.
+
+|7
+|The input format and the output format are the same.
+|===
+
+A Ruby caller rescues the error classes of the gem instead of reading a status. `Vectory::Error` is the base class of all of them, `Vectory::ConversionError` covers a drawing that could not be converted, and `Vectory::SystemCallError` covers a file that could not be read or written.
 
 [source,ruby]
 ----
-require 'vectory'
-
-# Load an SVG file
-svg = Vectory::Svg.from_path("drawing.svg")
-
-# Convert to EPS
-eps = svg.to_eps
-
-# Write to file
-eps.write("drawing.eps")
-----
-
-== Format Detection
-
-Vectory can automatically detect file formats from content:
-
-[source,ruby]
-----
-require 'vectory'
-
-# Detect format from file
-image = Vectory::Image.from_path("unknown_file")
-puts image.class  # => Vectory::Eps, Vectory::Svg, etc.
-
-# Or detect from content string
-content = File.read("unknown_file")
-format = Vectory::FileMagic.detect_format(content)
-puts format  # => :eps, :ps, :emf, :svg, or :unknown
-----
-
-== Querying Dimensions
-
-Get image dimensions without full conversion:
-
-[source,ruby]
-----
-require 'vectory'
-
-eps = Vectory::Eps.from_path("diagram.eps")
-width, height = eps.dimensions
-
-puts "Width: #{width} points"
-puts "Height: #{height} points"
-----
-
-== Working with Content
-
-Load images from content strings instead of files:
-
-[source,ruby]
-----
-require 'vectory'
-
-# Load from content string
-eps_content = File.read("diagram.eps")
-eps = Vectory::Eps.from_content(eps_content)
-
-# Convert and get content
-svg = eps.to_svg
-svg_content = svg.content
-
-# Write to file later
-svg.write("diagram.svg")
-----
-
-== Error Handling
-
-Handle common errors gracefully:
-
-[source,ruby]
-----
-require 'vectory'
+require "vectory"
 
 begin
-  svg = Vectory::Eps.from_path("diagram.eps").to_svg
-  svg.write("diagram.svg")
-rescue Vectory::InkscapeNotFoundError => e
-  puts "Inkscape not found: #{e.message}"
-  puts "Please install Inkscape"
+  Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg")
 rescue Vectory::ConversionError => e
-  puts "Conversion failed: #{e.message}"
-rescue Vectory::Error => e
-  puts "Vectory error: #{e.message}"
+  warn "Could not convert the drawing: #{e.message}"
+rescue Vectory::SystemCallError => e
+  warn "Could not read or write a file: #{e.message}"
 end
 ----
 
-== Supported Conversions
+link:../../guides/error-handling/[Error handling] lists every error class with its cause, and link:../../reference/cli/[Command-line reference] lists every option and every exit status.
 
-Vectory supports pairwise conversion between:
+== Next steps
 
-* **EPS** (Encapsulated PostScript)
-* **PS** (PostScript)
-* **EMF** (Enhanced Metafile)
-* **SVG** (Scalable Vector Graphics)
-* **PDF** (intermediate format)
-
-See link:../features/conversion/[Conversion Features] for complete conversion paths.
-
-== Next Steps
-
-. Read link:core-concepts[Core Concepts] to understand Vectory's architecture
-. Explore link:../guides/[Guides] for specific use cases
-. Check link:../reference/api[API Reference] for complete documentation
+. link:../core-concepts/[Core concepts] names the format classes, the factory methods and the lifecycle of an image object.
+. link:../../features/conversion/[Conversion] explains which transformer performs which conversion.
+. link:../../reference/png/[PNG output] documents the renderer, the font contract and the enforced limits.

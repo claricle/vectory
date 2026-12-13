@@ -4,274 +4,154 @@ title: Architecture
 parent: Understanding
 nav_order: 1
 ---
-= Architecture Overview
+= Architecture
 
-Vectory's design principles and architecture.
+This page states how the object model of Vectory is arranged around three transformer gems.
 
 == Purpose
 
-This section explains Vectory's architecture, design decisions, and implementation patterns.
+This page explains the parts of Vectory and the boundaries between them. The gem is small, and its design decision is a single one, which is that Vectory owns the object model and owns nothing about the bytes of a format. A reader who understands where that line falls knows where to look for any behaviour.
 
-== Design Philosophy
+== The design decision
 
-Vectory follows these core principles:
+Vectory answers a conversion problem that has three parts, and the gem keeps the three parts apart.
 
-* **Object-Oriented Design**: Clear class hierarchy with inheritance
-* **Wrapper Pattern**: External tools abstracted behind clean interfaces
-* **Singleton Pattern**: Shared tool instances for efficiency
-* **Model-Based**: Object representation rather than serialization manipulation
-* **Separation of Concerns**: Each class has a single responsibility
+The first part is the question of what a drawing is while a caller holds it. The answer is an object of a format class, which carries the bytes of the drawing, the path that the bytes came from, and the path that the bytes were written to.
 
-== Class Hierarchy
+The second part is the question of how the bytes of one format become the bytes of another. The answer belongs to a transformer gem that owns a typed model of the format, and Vectory delegates the whole question.
 
-[source,ruby]
-----
-Vectory::Image          # Base class for all images
-    │
-    └── Vectory::Vector  # Abstract base for vector formats
-            │
-            ├── Vectory::Eps      # Encapsulated PostScript
-            ├── Vectory::Ps       # PostScript
-            ├── Vectory::Emf      # Enhanced Metafile
-            ├── Vectory::Svg      # Scalable Vector Graphics
-            └── Vectory::Pdf      # PDF (intermediate format)
-----
+The third part is the question of how a caller reaches a conversion. The answer is two interfaces, which are a Thor command and the Ruby module, and both of them call the same conversion methods.
 
-Each format class inherits from `Vectory::Vector` and shares common functionality.
+The separation matters because the second part is where the difficulty lives. PostScript, EMF and SVG share no vocabulary, so a conversion has to build the shapes that the source describes and serialize them again in the vocabulary of the target. That work needs a model of each format, and a project that owns such a model has to own the conversion as well.
 
-== Design Patterns
+== The class hierarchy
 
-=== Wrapper Pattern
-
-External tools are wrapped in singleton classes:
-
-[source,ruby]
-----
-# Inkscape wrapper
-class InkscapeWrapper
-  include Singleton
-
-  def executable
-    @executable ||= find_inkscape
-  end
-
-  def version
-    @version ||= detect_version
-  end
-end
-----
-
-**Benefits**:
-
-* Clean interface to external tools
-* Centralized tool discovery
-* Version detection and caching
-* Error handling
-
-=== Singleton Pattern
-
-Tool wrappers use singleton pattern:
-
-[source,ruby]
-----
-# Single instance shared across conversions
-inkscape = Vectory::InkscapeWrapper.instance
-
-# Version detected once, cached
-puts inkscape.version  # Cached result
-----
-
-**Benefits**:
-
-* Efficient resource usage
-* Version detection happens once
-* Consistent behavior across conversions
-
-=== Factory Methods
-
-Each format class provides factory methods:
-
-[source,ruby]
-----
-Vectory::Eps.from_path(path)      # Load from file
-Vectory::Eps.from_content(content) # Load from string
-Vectory::Eps.from_datauri(uri)     # Load from data URI
-Vectory::Eps.from_node(node)       # Load from XML node
-----
-
-**Benefits**:
-
-* Flexible input sources
-* Consistent API across formats
-* Easy testing and mocking
-
-== Conversion Pipeline
-
-=== Direct Conversions
-
-Some conversions are direct:
+`Vectory::Image` is the base class, and it holds the bytes of a drawing together with the two paths that record where the bytes came from and where they were written.
 
 [source,text]
 ----
-SVG → Inkscape → EPS/PS/PDF
-SVG ↔ emfsvg ↔ EMF
+Vectory::Image
+├── Vectory::Vector
+│   ├── Vectory::Eps
+│   ├── Vectory::Ps
+│   ├── Vectory::Emf
+│   └── Vectory::Svg
+├── Vectory::Png
+└── Vectory::Datauri
 ----
 
-=== Two-Step Conversions
+`Vectory::Vector` is the parent of the four classes that hold a vector drawing. It declares `from_datauri`, the media type of the class, and the `width` and `height` that raise `Vectory::NotImplementedError` until a subclass reads a real size.
 
-Other conversions use intermediate formats:
+`Vectory::Png` holds a rendered raster image and is not a vector class, because a raster image has no shapes that a vector conversion could rebuild. The class can embed its bytes in an SVG document and in an EMF document, and it is never an input of a conversion.
 
-[source,text]
-----
-EPS/PS → Ghostscript → PDF → Inkscape → SVG
-----
+`Vectory::Datauri` holds a drawing encoded as a data URI and converts to a vector class when a caller asks for the drawing itself. The class selects the vector class from the media type of the URI, which is the only place in the gem where a media type decides a class.
 
-This preserves BoundingBox information from EPS/PS files.
+== What each part owns
 
-== Component Interaction
+The following table states the ownership of each concern, and each concern has exactly one owner.
 
-[.flowchart]
-----
-User Code
-    │
-    ├─→ Vectory::Eps.from_path()
-    │       │
-    │       ├─→ Vectory::FileMagic.detect_format()
-    │       │
-    │       └─→ Vectory::Eps.new()
-    │
-    └─→ Vectory::Eps#to_svg()
-            │
-            ├─→ Vectory::Pdf#to_pdf() ──→ GhostscriptWrapper
-            │
-            └─→ Vectory::Pdf#to_svg() ──→ InkscapeWrapper
-----
+[cols="2,3",options="header"]
+|===
+|Part|Concern that it owns
 
-== File System Operations
+|`Vectory::Image`
+|The bytes of a drawing, the temporary file of a write without an argument, and the two paths of the lifecycle.
 
-=== Path Tracking
+|`Vectory::Vector` and the four subclasses
+|The conversion methods, the media type, the intrinsic size, and the `from_node` factory.
 
-Each image tracks two paths:
+|`Vectory::FileMagic`
+|The detection of a format from the first bytes of a file.
+
+|`Vectory::Datauri`
+|The encoding and the decoding of a data URI.
+
+|`Vectory::CLI`
+|The options of the command line, the detection of the input format, the refusal of the unsupported conversions, and the mapping of an error to an exit status.
+
+|`Vectory::PngRenderer` and `Vectory::PngOptions`
+|The boundary to the `svgpng` renderer, and the conversion of the command-line options into the values that the renderer accepts.
+
+|`Vectory::SvgInputPolicy`
+|The inspection of raw SVG bytes before any parser can discard a DTD or expand an entity.
+
+|`Vectory::SvgMapping` and `Vectory::SvgDocument`
+|The integration of a drawing into an XML document, which includes the rewriting of internal links and the suffixing of identifiers.
+
+|`Vectory::SvgTransform` and `Vectory::SvgTransformPipeline`
+|The immutable and named steps of a serialized content transform, and the sequences of those steps that may execute.
+
+|`Vectory::Runtime`, `Vectory::RuntimeSteps` and `Vectory::Native`
+|The dispatch of a transform pipeline to the Ruby lane or to the compiled engine, and the loading of that engine.
+|===
+
+No class in the table owns the bytes of a format. The conversion methods of the four vector classes are one line each, and each line either calls a transformer or chains two conversions through SVG.
+
+== The lifecycle of an image object
+
+An image object is created by a factory method, holds its bytes in memory, and becomes a file only when a caller writes it. The object records two paths for that reason.
+
+`initial_path` is the path that the object was loaded from, and it exists so that a conversion cannot overwrite its own input. The write methods never use it as a target.
+
+`path` is the path of the last write, and it raises `Vectory::NotWrittenToDiskError` before the first write. The exception states a fact about the object rather than a failure of the file system, because an object that has never been written has no file.
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("input.eps")
+eps = Vectory::Eps.from_path("images/diagram.eps")
+eps.initial_path   # "images/diagram.eps"
 
-# Where it was loaded from (read-only)
-eps.initial_path  # => "input.eps"
-
-# Where it's currently written
-eps.path  # Raises NotWrittenToDiskError if not written
-
-eps.write("output.eps")
-eps.path  # => "output.eps"
+eps.path                    # raises Vectory::NotWrittenToDiskError
+eps.write                   # writes a temporary file, returns the object
+eps.path                    # the path of that temporary file
 ----
 
-=== Temporary Files
-
-Vectory manages temporary files for conversions:
+`write` returns the object rather than the path, which is what allows a conversion, a write and a read of the resulting path to form one expression.
 
 [source,ruby]
 ----
-# Temporary files created automatically
-eps = Vectory::Eps.from_path("diagram.eps")
-svg = eps.to_svg  # Creates temp PDF, then temp SVG
-
-# Write to final location
-svg.write("diagram.svg")
+Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
 ----
 
-Temp files are cleaned up automatically.
+A call to `write` without an argument writes into a fresh temporary directory, and a later call without an argument writes to the same path again instead of creating a second file.
 
-== Error Handling
+== How a failure travels to a status
 
-Structured error hierarchy:
+The command line maps an error class to an exit status through one table, and the table has three entries.
 
-[source,ruby]
-----
-Vectory::Error                  # Base error
-    ├── SystemCallError         # External tool failures
-    ├── NotWrittenToDiskError   # Path access before write
-    ├── ParsingError           # Content parsing failures
-    ├── InkscapeNotFoundError  # Inkscape unavailable
-    ├── ConversionError        # Conversion failures
-    └── InkscapeQueryError     # Dimension query failures
-----
+[cols="2,2",options="header"]
+|===
+|Error class|Exit status
 
-== Performance Considerations
+|`Vectory::ConversionError` and its subclasses, and `Vectory::ParsingError`
+|4
 
-=== Caching
+|`Vectory::SystemCallError` and its subclasses
+|5
 
-[source,ruby]
-----
-# Tool version cached
-inkscape = Vectory::InkscapeWrapper.instance
-inkscape.version  # Detected once, cached
+|Any other `Vectory::Error`, and any error that the table does not name
+|1
+|===
 
-# Tool path cached
-inkscape.executable  # Discovered once, cached
-----
+A file that cannot be read and a path that cannot be written are Ruby system call errors rather than errors of the gem, and the command line reports those with status 5 as well. A failure of a transformer is an error of the transformer's own class, and the command line matches the base class of that family so that the failure is reported with the file name instead of a stack trace.
 
-=== Lazy Evaluation
+The command line loads the two vector transformers only on that failure path, because each of them takes seconds to load and a successful conversion has already loaded the one that it needed. The `--version` and `--help` options therefore answer without loading a transformer at all.
 
-[source,ruby]
-----
-# Version detected only when needed
-inkscape = Vectory::InkscapeWrapper.instance
-# Version not detected until first use
-puts inkscape.version  # Detection happens here
-----
+== Where the extension points are
 
-=== Process Management
+A new conversion pair is added in a transformer and not in Vectory, because Vectory owns no format bytes. The change in Vectory is a conversion method of one line, a fixture with a committed reference file, and an entry in the conversion table of the command line. The specification suite compares that table with the public conversion methods of the format classes, so a method without a table entry fails the suite.
 
-[source,ruby]
-----
-# Non-blocking timeout on Windows
-spawn("taskkill", "/pid", pid, "/f",
-      %i[out err] => File::NULL)
+A new serialized content transform is added as a named step. `Vectory::SvgTransform` declares a factory for each step, `Vectory::SvgTransformPipeline` declares the sequences that may execute, and `Vectory::RuntimeSteps` declares the canonical step spec that both lanes interpret. A new step is one entry in each of those places and no dispatch edit.
 
-# Blocking timeout on Unix
-Process.kill(:TERM, pid)
-----
+== What this architecture excludes
 
-== Extensibility
+The gem does not wrap an external conversion tool. An earlier architecture of Vectory wrapped a desktop vector editor and a PostScript interpreter behind singleton classes, and that architecture is no longer present. The current source contains no reference to either program, no singleton that discovers an executable, and no environment variable that names a path to one.
 
-=== Adding New Formats
+The gem does not read PDF files and does not write them. The gem does not rasterize a drawing in order to convert it, and the only rasterization in the gem is the PNG output.
 
-To add a new format:
+link:../transformers/[Transformer Architecture] states how the transformers are built and how each of them establishes its compatibility.
 
-. Create format class inheriting from `Vectory::Vector`
-. Implement `#to_*` conversion methods
-. Add format detection to `FileMagic`
+== Next steps
 
-[source,ruby]
-----
-class Vectory::NewFormat < Vectory::Vector
-  def to_svg
-    # Convert to SVG
-  end
-
-  def self.from_path(path)
-    # Load from file
-  end
-end
-----
-
-=== Adding New Conversions
-
-Add conversion methods to existing format classes:
-
-[source,ruby]
-----
-class Vectory::Eps < Vectory::Vector
-  def to_new_format
-    # Convert to new format
-  end
-end
-----
-
-== See Also
-
-* link:class-hierarchy/[Class Hierarchy] - Detailed class structure
-* link:conversion-pipeline/[Conversion Pipeline] - How conversions work
-* link:wrapper-pattern/[Wrapper Pattern] - Tool abstraction details
+* link:../transformers/[Transformer Architecture] states the arrangement of the three transformer gems.
+* link:../../reference/api/[Ruby API reference] documents every public class and method.
+* link:../../reference/cli/[Command-line reference] documents the options and the exit statuses.

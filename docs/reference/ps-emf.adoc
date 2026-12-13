@@ -1,0 +1,121 @@
+---
+layout: default
+title: PS and EMF
+parent: Reference
+nav_order: 8
+---
+= PS and EMF
+
+This page documents the conversion between plain PostScript (PS) and Enhanced Metafile (EMF) in both directions.
+
+== Purpose
+
+This page records the two conversions that connect a plain PostScript program and EMF. Both directions pass through SVG, and both directions use two transformers, because no transformer converts between PostScript and EMF directly.
+
+== The two directions
+
+[cols="2,2,3",options="header"]
+|===
+|Direction|Ruby method|Command
+
+|PS to EMF
+|`Vectory::Ps#to_emf`
+|`vectory -f emf diagram.ps`
+
+|EMF to PS
+|`Vectory::Emf#to_ps`
+|`vectory -f ps chart.emf`
+|===
+
+[source,ruby]
+----
+module Vectory
+  class Ps < Vector
+    def to_emf
+      to_svg.to_emf
+    end
+  end
+
+  class Emf < Vector
+    def to_ps
+      to_svg.to_ps
+    end
+  end
+end
+----
+
+== The path of the conversion
+
+[source,text]
+----
+PS ──postsvg──▶ SVG ──emfsvg───▶ EMF
+EMF ──emfsvg──▶ SVG ──postsvg──▶ PS
+----
+
+The first hop produces an SVG object and the second hop produces the target. The two hops belong to different transformers, and the intermediate hop serializes the SVG bytes that the second transformer parses again.
+
+== PS to EMF
+
+The first hop is the forward direction of the `postsvg` transformer, which reads the PostScript source into a typed program and renders SVG from that program. The second hop is the reverse direction of the `emfsvg` transformer, which translates the SVG elements into EMF records and serializes the records with the model of the `emf` gem.
+
+The result is a binary metafile that a Windows application replays.
+
+[source,shell]
+----
+vectory -f emf -o diagram.emf diagram.ps
+----
+
+[source,ruby]
+----
+Vectory::Ps.from_path("diagram.ps").to_emf.content
+----
+
+A drawing may also start from a string that the caller already holds, and the conversion is the same.
+
+[source,ruby]
+----
+content = File.read("diagram.ps")
+Vectory::Ps.from_content(content).to_emf
+----
+
+== EMF to PS
+
+The first hop is the forward direction of the `emfsvg` transformer, which parses the metafile into the typed record model and renders SVG from those records. The second hop is the reverse direction of the `postsvg` transformer, which serializes the records as a plain PostScript program without the encapsulation header.
+
+The result carries a `%%BoundingBox` comment, because the reverse direction of the `postsvg` transformer writes one. The comment describes the drawing after the wrapper that the emitted program applies, and link:../eps-ps/[EPS and PS] states that consequence with the values of a fixture.
+
+[source,shell]
+----
+vectory -f ps -o chart.ps chart.emf
+----
+
+[source,ruby]
+----
+Vectory::Emf.from_path("chart.emf").to_ps.write("chart.ps").path
+----
+
+== What the pair preserves and what it loses
+
+The pair passes through SVG, so it preserves what the forward direction of the first transformer carries and what the reverse direction of the second transformer handles. Both limits are stated on the pages of the direct pairs.
+
+The forward direction of `postsvg` does not carry text metrics, a raster image beyond a placeholder, or Level 3 shading, and link:../ps-svg/[PS and SVG] states those gaps. The reverse direction of `emfsvg` handles the SVG elements that its handler registry covers, and link:../emf-svg/[EMF and SVG] states how that registry grows.
+
+A drawing that uses a capability outside those bounds still converts, and the result omits the effect rather than failing.
+
+== The evidence for the pair
+
+The gem's own suite converts the fixture `spec/examples/ps2emf/img.ps` through `to_emf` and asserts the format of the result against the committed reference file of that fixture. It converts `spec/examples/emf2ps/img.emf` through `to_ps` and compares the result as normalized text with the committed reference file of that fixture, in which a creation date and a creator string are substituted before the comparison.
+
+== Rendering the pair to PNG
+
+Neither direction of this pair is involved in a PNG conversion. A PNG render always passes through SVG and never through EMF, so `Vectory::Emf#to_png` converts to SVG and renders that SVG. A PostScript source that contains text needs an explicit font at that step, and link:../ps-svg/[PS and SVG] demonstrates the failure and the remedy.
+
+== The related pairs
+
+The encapsulated PostScript flavor reaches EMF through the same path, which link:../eps-emf/[EPS and EMF] documents. The two PostScript flavors convert between themselves through SVG as well, which link:../eps-ps/[EPS and PS] documents.
+
+== Next steps
+
+* link:../ps-svg/[PS and SVG] and link:../emf-svg/[EMF and SVG] state the two hops in isolation.
+* link:../eps-emf/[EPS and EMF] documents the same path from an encapsulated source.
+* link:../png/[PNG output] documents the render step and its font contract.

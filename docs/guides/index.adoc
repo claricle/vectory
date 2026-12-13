@@ -6,192 +6,74 @@ has_children: true
 ---
 = Guides
 
-Step-by-step guides for common Vectory tasks.
+This section resolves the situations that stop a conversion.
 
-== Overview
+== Purpose
 
-This section provides practical, task-oriented guides for using Vectory. Each guide focuses on a specific use case with detailed examples.
+This section provides task-oriented pages. Each page takes one situation that a caller meets, states the cause of the situation, and states the remedy with commands that run against the released gem.
 
-== Getting Started Guides
+== Error handling
 
-link:batch-processing[**Batch Processing Images**]::
-Convert multiple images in a directory.
-+
-Iterate through files, convert formats, handle errors.
+link:error-handling/[Error handling] takes a conversion that failed and resolves it.
 
-link:error-handling[**Error Handling**]::
-Common errors and how to resolve them.
-+
-Missing tools, conversion failures, timeout issues.
+The page lists every error class of the gem with the condition that raises it, and it lists every exit status of the command line with the message that produces that status. The page also covers the two failures that belong to PNG output alone, which are a missing font family and a platform without a renderer.
 
-link:dimension-query[**Querying Image Dimensions**]::
-Get image dimensions without full conversion.
-+
-Fast dimension retrieval for validation.
+== The situations that a caller meets
 
-== Conversion Guides
+The following table names the situations that the guides cover and the page that resolves each of them. The table is complete, because the gem reports one of these situations for every failure that a conversion can produce.
 
-link:eps-to-svg[**Converting EPS to SVG**]::
-Complete EPS to SVG conversion workflow.
-+
-Ghostscript + Inkscape pipeline, bounding box preservation.
-
-link:svg-to-emf[**Converting SVG to EMF**]::
-SVG to EMF conversion for Windows compatibility.
-+
-Inkscape conversion, quality considerations.
-
-link:emf-to-svg[**Converting EMF to SVG**]::
-EMF to SVG conversion workflow.
-+
-emfsvg integration, output validation.
-
-== Integration Guides
-
-link:metanorma-integration[**Metanorma Integration**]::
-Using Vectory with Metanorma documents.
-+
-SVG mapping, link rewriting, XML processing.
-
-link:rails-integration[**Rails Integration**]::
-Using Vectory in Ruby on Rails applications.
-+
-Active Storage integration, background jobs.
-
-link:cli-integration[**Command-Line Integration**]::
-Using Vectory in shell scripts and CI/CD.
-+
-One-liners, batch processing, error handling.
-
-== Advanced Guides
-
-link:custom-configuration[**Custom Configuration**]::
-Configuring Vectory for specific needs.
-+
-Environment variables, tool paths, timeout settings.
-
-link:performance-optimization[**Performance Optimization**]::
-Tips for faster conversions.
-+
-Caching, batch processing, parallel execution.
-
-link:debugging[**Debugging Conversion Issues**]::
-Troubleshooting failed conversions.
-+
-Verbose logging, intermediate file inspection.
-
-== Quick Reference Guides
-
-=== Common Conversions
-
-[cols="1,1,1a"]
+[cols="3,2",options="header"]
 |===
-|Input Format|Output Format|Method
+|Situation|Page that resolves it
 
-|EPS
-|SVG
-|`Vectory::Eps.from_path(file).to_svg`
+|The command line exited with a status that is not 0.
+|link:error-handling/[Error handling]
 
-|PS
-|SVG
-|`Vectory::Ps.from_path(file).to_svg`
+|A conversion from Ruby raised an error of the `Vectory` module.
+|link:error-handling/[Error handling]
 
-|EMF
-|SVG
-|`Vectory::Emf.from_path(file).to_svg`
+|A request for PNG output raised a font error or an unsupported-platform error.
+|link:error-handling/[Error handling] and link:../reference/png/[PNG output]
 
-|SVG
-|EPS
-|`Vectory::Svg.from_path(file).to_eps`
-
-|SVG
-|PDF
-|`Vectory::Svg.from_path(file).to_pdf`
+|The input file was not recognized, or was recognized as the wrong format.
+|link:../features/format-detection/[Format detection]
 |===
 
-=== Error Resolution
+== What this section does not cover
 
-[cols="1,2a"]
-|===
-|Error|Solution
+The reference section documents the interfaces themselves rather than their failures. link:../reference/cli/[Command-line reference] lists every option and every exit status, and link:../reference/api/[Ruby API reference] lists every public class and method.
 
-|`InkscapeNotFoundError`
-|Install Inkscape and ensure it's in PATH
+The features section documents the capabilities. link:../features/conversion/[Conversion] states which transformer performs which conversion, and link:../features/external-dependencies/[External dependencies] states what the host has to provide.
 
-|`SystemCallError` (timeout)
-|Increase timeout or check input file
+== A worked example of a complete conversion
 
-|`ParsingError`
-|Verify file format and content
+The following workflow converts a directory of EPS files to SVG and reports every file that failed. The loop names the file in the message, so a failure in a batch does not stop the batch and does not hide which file needs attention.
 
-|`NotWrittenToDiskError`
-|Call `write()` before accessing `path`
-|===
+[source,sh]
+----
+for file in diagrams/*.eps; do
+  vectory -f svg -o "diagrams/$(basename "$file" .eps).svg" "$file" ||
+    echo "conversion failed: $file"
+done
+----
 
-== Example Workflows
-
-=== Basic Conversion Workflow
-
-. Load image from file
-. Convert to desired format
-. Write to output location
+The following Ruby statement performs the same work and rescues the error classes of the gem instead of reading a status.
 
 [source,ruby]
 ----
-require 'vectory'
+require "vectory"
 
-# Load EPS file
-eps = Vectory::Eps.from_path("input.eps")
-
-# Convert to SVG
-svg = eps.to_svg
-
-# Write to file
-svg.write("output.svg")
-----
-
-=== Batch Conversion Workflow
-
-. Iterate through input directory
-. Detect file format
-. Convert to target format
-. Handle errors gracefully
-
-[source,ruby]
-----
-require 'vectory'
-
-Dir["input/*.eps"].each do |file|
-  begin
-    svg = Vectory::Eps.from_path(file).to_svg
-    svg.write(File.join("output", File.basename(file, ".eps") + ".svg"))
-    puts "Converted: #{file}"
-  rescue Vectory::Error => e
-    warn "Failed to convert #{file}: #{e.message}"
-  end
+Dir["diagrams/*.eps"].each do |file|
+  target = file.sub(/\.eps\z/, ".svg")
+  Vectory::Eps.from_path(file).to_svg.write(target)
+rescue Vectory::Error => e
+  warn "could not convert #{file}: #{e.message}"
 end
 ----
 
-=== Dimension Query Workflow
+`Vectory::Error` is the base class of every error of the gem, so the single rescue covers a drawing that could not be converted and a file that could not be written. A caller who wants to distinguish the two rescues `Vectory::ConversionError` first and `Vectory::SystemCallError` second.
 
-. Load image
-. Query dimensions
-. Use dimensions for validation or layout
+== See also
 
-[source,ruby]
-----
-require 'vectory'
-
-eps = Vectory::Eps.from_path("diagram.eps")
-width, height = eps.dimensions
-
-if width > 1000 || height > 1000
-  puts "Warning: Image dimensions are large"
-end
-----
-
-== See Also
-
-* link:../features/[Features] - Feature documentation
-* link:../understanding/[Understanding] - Internal architecture
-* link:../reference/[Reference] - Complete API documentation
+* link:../reference/[Reference] documents each conversion pair and both interfaces.
+* link:../understanding/[Understanding] states how the gem is built.

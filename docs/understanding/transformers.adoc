@@ -1,0 +1,114 @@
+---
+layout: default
+title: Transformer Architecture
+parent: Understanding
+nav_order: 2
+---
+= Transformer Architecture
+
+This page states how the three transformer gems convert a drawing and how Vectory composes them.
+
+== Purpose
+
+This page explains the internal arrangement of the transformers that Vectory calls, which is the part of the gem that decides what a conversion preserves and what it costs. A reader who understands the arrangement can explain why a conversion takes the path it takes, and can predict which conversion to reach for when one drawing has to reach several formats.
+
+== Why the gem is built from transformers
+
+A vector drawing is a description of shapes rather than a grid of pixels, and the three vector formats that Vectory reads describe shapes in three unrelated ways. PostScript describes a drawing as a program that a printer interpreter executes. EMF describes a drawing as a sequence of graphics-device-interface records that a Windows application replays. SVG describes a drawing as a tree of XML elements.
+
+A conversion that transcribes the bytes of one description into the bytes of another has no place to stand, because the two descriptions share no vocabulary. The conversion instead has to build the shapes that the source describes and then serialize those shapes in the vocabulary of the target, which requires a typed model of each format.
+
+Vectory therefore depends on three transformers, and each of them owns a typed model of its format together with the conversion between that model and SVG.
+
+== The three transformers
+
+[cols="1,3",options="header"]
+|===
+|Transformer|Arrangement that it owns
+
+|`postsvg`
+|A typed model of a PostScript program. The forward direction reads PostScript or EPS with a comment-aware lexer, builds a program of typed records, and renders SVG from those records. The reverse direction parses SVG into element value objects, translates those elements into the same typed records, and serializes the records as PostScript or as EPS.
+
+|`emfsvg`
+|The typed record model of the `emf` gem. The forward direction parses the metafile into that model and renders SVG from the records. The reverse direction parses SVG, translates the elements into records of the same model, and serializes the records with the serializer of the `emf` gem.
+
+|`svgpng`
+|A renderer that consumes SVG bytes and produces PNG bytes. The renderer is the only compiled component of the three, and it belongs to the output side alone.
+|===
+
+Each transformer is a separate gem with its own specification suite, and Vectory adds no conversion logic of its own. The conversion methods of the four vector classes are short, and each of them either calls a transformer or chains two conversions through SVG.
+
+[source,ruby]
+----
+module Vectory
+  class Eps < Vector
+    def to_svg
+      Svg.from_content(Postsvg.convert(content))
+    end
+
+    def to_emf
+      to_svg.to_emf
+    end
+  end
+end
+----
+
+That brevity is the design. Vectory holds the object model, the format detection, the image lifecycle, the command line and the SVG mapping, and it delegates every byte-level transformation to a transformer that owns a model of the format.
+
+== How a conversion is composed
+
+SVG is the pivot of the arrangement, because it is the only format that all three transformers can produce and the only format that the two vector transformers can consume. A conversion between two non-SVG formats therefore passes through an SVG object.
+
+[source,text]
+----
+EPS ──postsvg──▶ SVG ──postsvg──▶ PS
+EPS ──postsvg──▶ SVG ──emfsvg───▶ EMF
+EMF ──emfsvg───▶ SVG ──postsvg──▶ EPS
+EMF ──emfsvg───▶ SVG ──postsvg──▶ PS
+----
+
+The intermediate hop serializes the SVG bytes, and the second transformer parses those bytes again, so a composed conversion parses its input twice. That cost is the price of keeping one vocabulary between the formats, and it is the reason why a caller who needs one drawing in several formats converts from SVG instead of converting a non-SVG source repeatedly.
+
+== How each transformer establishes compatibility
+
+The two vector transformers prove their compatibility in different ways, and the difference follows from the asymmetry between their formats.
+
+The `emfsvg` transformer enforces compatibility with strict byte comparisons against a pinned corpus and against committed SVG artifacts. A lossy semantic matcher exists in that project, and the project treats the matcher as a diagnostic tool rather than as an acceptance gate, because a matcher that tolerates a difference cannot prove the absence of the difference. A deliberately pinned build of the C reference implementation reproduces all 208 committed reference artifacts byte for byte.
+
+The `postsvg` transformer proves its reverse direction with a round-trip contract over a pinned SVG corpus. The contract composes the two directions, so that an SVG document becomes PostScript and that PostScript becomes an SVG document again, and it checks the two legs independently. One leg compares the program that the transformer built from the SVG with the program that it parsed from the PostScript it emitted, and the other leg compares the original SVG with the returned SVG as painted geometry. The manifest of that corpus records the families that the contract covers, which are shapes, line strokes, arcs, gray and RGB fills, stroke styles, text, transforms and gradients, and it records the known gaps of each family.
+
+Both contracts belong to the transformer projects and not to Vectory. Vectory inherits the evidence and adds its own suite over the composition, which is the part that neither transformer can test.
+
+== The typed models below the transformers
+
+The two vector transformers stand on two model gems, and those gems own the wire format of their record types.
+
+The `postscript` gem owns the PostScript model. It provides the lexer and the parser that read a program into typed records, the record classes themselves, and the serializer that writes a program back out. The `postsvg` transformer builds its output through that same model, which is what makes a round trip a comparison of two programs of one type.
+
+The `emf` gem owns the EMF model. It provides the parser that reads a metafile into typed records, the record classes, and the serializer that writes a metafile. The `emfsvg` transformer renders SVG from those records in one direction and builds records for that serializer in the other direction.
+
+The arrangement gives each format exactly one model, and it gives each conversion exactly one pair of models. No transformer re-implements the wire format of a record that a model gem already owns.
+
+== The compiled components
+
+Two compiled components exist in the dependency set, and neither of them converts one vector format into another.
+
+The `svgpng` renderer is packaged per platform and performs the PNG output. link:../../reference/png/[PNG output] documents the renderer, the platform packages, and the consequence for a host on another platform.
+
+The `vectory-ffi` library is the compiled engine of the SVG transform pipeline, to which `Vectory::Runtime` dispatches. The library serves the composed transform steps of the SVG mapping and serves no format conversion. The variable `VECTORY_RUNTIME` selects the engine, and the default value `auto` falls back to Ruby when the library is absent, so a machine without the library loses no capability. A library that is present but fails to load raises an error instead of selecting Ruby silently.
+
+The `postscript` gem also accepts an optional compiled engine for its parser, and that engine is absent from a default installation. Its tests skip with an explicit reason when the engine is unavailable, and those skips do not establish parity between the two parsers.
+
+== What this architecture excludes
+
+The gem does not read PDF files and does not write them. A PDF conversion would need a third model and a fourth transformer, and neither exists in the dependency set.
+
+The gem does not invoke an external conversion tool. An earlier architecture of Vectory wrapped a desktop vector editor and a PostScript interpreter, and that architecture is no longer present in the source of the gem. The current source contains no reference to either program, and the environment variables that named their paths are no longer read.
+
+The gem does not rasterize a vector drawing in order to convert it. Every vector conversion is a transformation between typed models, and the only rasterization in the gem is the PNG output, which is an explicit request rather than an intermediate step.
+
+== Next steps
+
+* link:../architecture/[Architecture] states how the object model of Vectory is arranged around the transformers.
+* link:../../features/conversion/[Conversion] states which transformer performs which conversion.
+* link:../../features/external-dependencies/[External dependencies] states what the host has to provide.
