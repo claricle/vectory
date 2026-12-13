@@ -1,18 +1,36 @@
+# frozen_string_literal: true
+
+# The CLI converter specs run every conversion pair and check the OUTPUT is a
+# well-formed document of the requested format. The reference files under
+# spec/examples/ are golden masters produced by independent tools (see
+# FixtureGenerator), so equality against them is not the oracle here: two
+# different producers crop and lay out the same drawing differently. The
+# matchers therefore assert structure, not bytes.
 RSpec::Matchers.define :be_eps do
   match do |actual|
-    actual.start_with?("%!PS-Adobe-3.0")
+    actual.start_with?("%!PS-Adobe-3.0") &&
+      actual.match?(/^%%BoundingBox:\s+-?\d+\s+-?\d+\s+-?\d+\s+-?\d+$/) &&
+      actual.include?("%%EOF") &&
+        actual.sub(/\A%!PS-Adobe-3\.0/, "").strip.size > 100
   end
 end
 
 RSpec::Matchers.define :be_svg do
   match do |actual|
-    actual.include?("<svg")
+    require "rexml/document"
+    doc = REXML::Document.new(actual)
+    root = doc.root
+    !root.nil? && root.name == "svg" &&
+      (root.elements.size > 0 || root.attributes.size > 0)
   end
 end
 
 RSpec::Matchers.define :be_emf do
   match do |actual|
-    actual.start_with?("\x01\x00\x00\x00")
+    # EMR_HEADER: iType(4) nSize(4) rclBounds(16) rclFrame(16) dSignature(4)
+    actual.bytesize >= 88 &&
+      actual.start_with?("\x01\x00\x00\x00".b) &&
+      actual.byteslice(40, 4) == "\x20EMF".b
   end
 end
 
