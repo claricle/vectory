@@ -1,486 +1,338 @@
 ---
 layout: default
-title: Public API
+title: Ruby API Reference
 parent: Reference
-nav_order: 1
+nav_order: 2
 ---
-= API Reference
+= Ruby API Reference
 
-Complete reference for Vectory's public API.
+This page documents the public Ruby interface of Vectory.
 
-== Format Classes
+== Purpose
 
-=== Vectory::Image
+This page records every public class of the `Vectory` module with its factory methods, its conversion methods and its properties. The page documents the interface as it behaves in version 0.13.4, and every statement on the page is a statement about a method that the gem defines.
 
-Base class for all image types.
+== How to load the gem
 
-[source,ruby]
-----
-# Factory method (auto-detects format)
-image = Vectory::Image.from_path("diagram.eps")
-----
-
-**Methods**:
-
-* `Vectory::Image.from_path(path)` - Load from file path
-* `Vectory::Image.from_content(content)` - Load from content string
-* `Vectory::Image.from_datauri(uri)` - Load from data URI
-
-=== Vectory::Vector
-
-Abstract base class for vector formats. Inherits from `Vectory::Image`.
+A caller requires the gem, which defines the module, the error classes and the version, and which registers the remaining classes for loading on first use.
 
 [source,ruby]
 ----
-# Conversion methods available on all vector formats
-vector.to_eps
-vector.to_ps
-vector.to_emf
-vector.to_svg
-vector.to_pdf
+require "vectory"
 ----
 
-=== Vectory::Eps
+The two vector transformers are not loaded at that moment. Each of them takes seconds to load, so the gem loads a transformer when a conversion needs it. A caller who only requires the gem and reads a version therefore pays nothing for the transformers.
 
-Encapsulated PostScript format.
+== The class hierarchy
+
+[source,text]
+----
+Vectory::Image
+├── Vectory::Vector
+│   ├── Vectory::Eps
+│   ├── Vectory::Ps
+│   ├── Vectory::Emf
+│   └── Vectory::Svg
+├── Vectory::Png
+└── Vectory::Datauri
+----
+
+== Vectory::Image
+
+The base class of every image object. It holds the bytes of a drawing and the two paths that record where the bytes came from and where they were written.
+
+Class methods::
+
+`from_path(path)` reads a file in binary mode and records the path as the `initial_path` of the object. `from_content(content)` builds the object from a string.
+
+`Vectory::Image` does not detect the format of a file and does not convert. `Vectory::Image.from_path` returns a plain `Vectory::Image` whatever the file contains, and that object has no conversion method. Format detection is `Vectory::FileMagic.detect`, which the section on that class documents.
+
+Instance methods::
+
+`content` returns the bytes of the drawing. `size` returns the number of those bytes. `initial_path` returns the path that the object was loaded from. `path` and `file_size` return the path and the size of the last write, and both raise `Vectory::NotWrittenToDiskError` before the first write. `write(path = nil)` writes the bytes and returns the object.
+
+== Vectory::Vector
+
+The parent of the four vector classes. It declares what a vector drawing has in common and raises `Vectory::NotImplementedError` for what a subclass has to supply.
+
+Class methods::
+
+`from_datauri(uri)` decodes a data URI and returns a vector object of the class that the media type of the URI selects. `default_extension` and `mimetype` raise `Vectory::NotImplementedError` until a subclass declares them.
+
+Instance methods::
+
+`to_uri` returns a `Vectory::Datauri` that holds the drawing. `mime` returns the media type of the class. `width` and `height` raise `Vectory::NotImplementedError` until a subclass reads a real size from its format.
+
+== Vectory::Eps
+
+Encapsulated PostScript. The media type is `application/postscript` and the default extension is `eps`.
+
+Class methods::
+
+`from_path`, `from_content` and `from_datauri` behave as the base classes define them. `from_node(node)` reads an XML element that either contains the drawing inline or names it in a `src` attribute, and it resolves a data URI when the attribute holds one.
+
+Instance methods::
+
+`to_ps`, `to_emf`, `to_svg` and `to_png` convert the drawing. `width` and `height` read the `%%BoundingBox` comment, and both raise `Vectory::NotImplementedError` when the comment is absent.
 
 [source,ruby]
 ----
-# Load EPS
 eps = Vectory::Eps.from_path("diagram.eps")
-
-# Convert to other formats
-svg = eps.to_svg
-pdf = eps.to_pdf
-ps = eps.to_ps
+eps.width      # the width that the bounding box declares
+eps.to_svg     # a Vectory::Svg
 ----
 
-**Key Methods**:
+== Vectory::Ps
 
-* `Vectory::Eps.from_path(path)` - Load from file
-* `Vectory::Eps.from_content(content)` - Load from string
-* `Vectory::Eps.from_datauri(uri)` - Load from data URI
-* `#dimensions` - Get [width, height] in points
-* `#to_svg` - Convert to SVG
-* `#to_pdf` - Convert to PDF
-* `#to_eps` - Return self
-* `#to_ps` - Convert to PS
-* `#to_emf` - Convert to EMF (via SVG)
-* `#write(path = nil)` - Write to file
-* `#content` - Raw file content
-* `#initial_path` - Original file location
-* `#path` - Current write location
+Plain PostScript. The media type is `application/postscript` and the default extension is `ps`.
 
-=== Vectory::Ps
-
-PostScript format. Same API as `Vectory::Eps`.
+The class declares the same class methods and the same instance methods as `Vectory::Eps`, with `to_eps` in place of `to_ps`. The two classes differ in the encapsulation of the file that they read and write, and not in the conversion code that they run.
 
 [source,ruby]
 ----
-ps = Vectory::Ps.from_path("document.ps")
-svg = ps.to_svg
+ps = Vectory::Ps.from_path("diagram.ps")
+ps.to_eps      # a Vectory::Eps
 ----
 
-=== Vectory::Svg
+== Vectory::Emf
 
-Scalable Vector Graphics format.
+Enhanced Metafile. The media type is `image/emf`, and the class declares `application/x-msmetafile` as an alternative media type.
 
-[source,ruby]
-----
-svg = Vectory::Svg.from_path("drawing.svg")
-eps = svg.to_eps
-pdf = svg.to_pdf
-----
+Class methods::
 
-=== Vectory::Emf
+`from_path`, `from_content` and `from_datauri` behave as the base classes define them. `from_node(node)` reads an XML element that names the drawing in a `src` attribute. `all_mimetypes` returns the media type together with the alternative.
 
-Enhanced Metafile format.
+Instance methods::
+
+`to_eps`, `to_ps`, `to_svg` and `to_png` convert the drawing. `width` and `height` read the bounds that the header of the metafile declares, and both raise `Vectory::NotImplementedError` when the header cannot be parsed.
 
 [source,ruby]
 ----
 emf = Vectory::Emf.from_path("chart.emf")
-svg = emf.to_svg
+emf.width      # the width that the header bounds declare
+emf.to_svg     # a Vectory::Svg
 ----
 
-Uses the emfsvg gem for conversion.
+== Vectory::Svg
 
-=== Vectory::Pdf
+Scalable Vector Graphics. The media type is `image/svg+xml` and the default extension is `svg`.
 
-PDF format (used internally as intermediate format).
+The class validates its content when the content is assigned. `SvgInputPolicy` inspects the raw bytes for a DOCTYPE with an internal subset and raises `Vectory::ForbiddenExternalReferenceError` before any parser can discard a DTD or expand an entity. The class then parses the content, raises `Vectory::ParsingError` when the content has no root, and stores the serialized root element. The XML declaration is not stored, because a declaration inside another XML document breaks the markup of that document.
+
+Class methods::
+
+`from_path`, `from_content` and `from_datauri` behave as the base classes define them. `from_node(node)` reads the drawing from the children of an element whose first child is an `svg` element, and otherwise resolves the `src` attribute of that element.
+
+Instance methods::
+
+`to_eps`, `to_ps`, `to_emf` and `to_png` convert the drawing. `width` and `height` read the `width` and `height` attributes of the root element and then the `viewBox`, and both raise `Vectory::NotImplementedError` when neither declares a size.
 
 [source,ruby]
 ----
-pdf = Vectory::Pdf.from_path("document.pdf")
-svg = pdf.to_svg
+svg = Vectory::Svg.from_path("drawing.svg")
+svg.width      # the width of the root element
+svg.to_emf     # a Vectory::Emf
 ----
 
-## Factory Methods
+== Vectory::Png
 
-All format classes support these factory methods:
+A rendered raster image. The media type is `image/png` and the class is not a vector class, because a raster image has no shapes that a vector conversion could rebuild.
 
-### from_path
+The class is constructed by `to_png` and not by a factory method. Its content is binary, and its `warnings` are the substitution warnings of the render.
 
-Load from file path:
+Instance methods::
+
+`content`, `mime`, `width`, `height`, `size`, `file_size`, `path` and `write` behave as `Vectory::Image` defines them, with `width` and `height` read from the encoded image. `warnings` returns an immutable array of structured substitution warnings. `to_svg` embeds the bytes in an SVG document, and `to_emf` embeds them in an EMF document.
+
+The class has no `to_uri`, and no data-URI decoder produces a `Vectory::Png`. link:../png/[PNG output] documents the render profile, the font contract and the error classes.
+
+== Vectory::Datauri
+
+A drawing encoded as a data URI. The class is an image class and not a vector class, because its content is the URI string and not the bytes of a drawing.
+
+Class methods::
+
+`from_vector(vector)` encodes a vector object into a data URI. The media type of the URI is the media type of the vector class, and the line endings of a text-based type are normalized before the encoding.
+
+Instance methods::
+
+`to_vector` decodes the payload and returns an object of the vector class that the media type selects. `mime` returns the media type that the URI declares. `width` and `height` return the size of the decoded drawing.
+
+The decoder selects `Vectory::Eps` for `application/postscript`, `Vectory::Emf` for either of its two media types, and `Vectory::Svg` for `image/svg+xml`. A URI that declares any other media type raises `Vectory::ConversionError`, which is why a PNG data URI does not decode.
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("diagram.eps")
+# A vector object becomes a data URI, and the data URI becomes the object again.
+uri = Vectory::Svg.from_path("drawing.svg").to_uri.content
+Vectory::Datauri.new(uri).to_vector.class   # Vectory::Svg
 ----
 
-### from_content
+== The factory methods in one table
 
-Load from content string:
+[cols="2,3",options="header"]
+|===
+|Factory method|Classes that declare it
+
+|`from_path(path)`
+|`Image`, and therefore every image class.
+
+|`from_content(content)`
+|`Image`, and therefore every image class.
+
+|`from_datauri(uri)`
+|`Vector`, and therefore `Eps`, `Ps`, `Emf` and `Svg`.
+
+|`from_node(node)`
+|`Eps`, `Ps`, `Emf` and `Svg`, each with its own reading of the element.
+|===
+
+== The conversion methods in one table
+
+[cols="2,3",options="header"]
+|===
+|Class|Conversion methods
+
+|`Vectory::Eps`
+|`to_ps`, `to_emf`, `to_svg`, `to_png`
+
+|`Vectory::Ps`
+|`to_eps`, `to_emf`, `to_svg`, `to_png`
+
+|`Vectory::Emf`
+|`to_eps`, `to_ps`, `to_svg`, `to_png`
+
+|`Vectory::Svg`
+|`to_eps`, `to_ps`, `to_emf`, `to_png`
+
+|`Vectory::Png`
+|`to_svg`, `to_emf`
+|===
+
+No vector class declares a conversion to its own format, and `to_png` is the only conversion method that takes arguments.
+
+== Vectory::FileMagic
+
+The format detection of the gem. The class declares the five byte signatures as constants and one class method.
+
+`Vectory::FileMagic.detect(path)` takes a path, reads the beginning of the file, and returns `:eps`, `:ps`, `:emf`, `:png` or `:svg`. The method returns `nil` when no signature matches. The method takes a path and not a string of content.
+
+The declared constants are `EPS_30_MAGIC`, `EPS_31_MAGIC`, `PS_MAGIC`, `EMF_MAGIC` and `PNG_MAGIC`. link:../../features/format-detection/[Format detection] states the signatures and the order of the tests.
+
+== The SVG mapping
+
+`Vectory::SvgMapping` integrates SVG drawings into an XML or HTML document, which is the operation that the Metanorma document pipeline needs. The class reads a document that contains `svgmap` elements, extracts the drawing that each element names, rewrites the internal links of that drawing to the targets that the document declares, and suffixes the identifiers so that drawings from several documents do not collide.
+
+=== The class methods
+
+`from_path(path)` reads a document from a file, and `from_xml(xml)` reads one from a string.
+
+`new(doc, local_directory = "", id_suffix: nil)` takes the document itself, which is a string or any object that responds to `to_xml`. A document object is serialized once on entry, and the class writes the processed children back into that object when it is a `Moxml::Node` or a `Nokogiri::XML::Node` and the library is already loaded in the caller's process. `local_directory` resolves the relative paths that the document names, and `id_suffix` is the optional suffix that keeps identifiers unique across documents.
+
+=== The instance methods
+
+`call` processes every `svgmap` element in the document and returns the processed document. `to_xml` processes the document and returns it as a string.
 
 [source,ruby]
 ----
-content = File.read("diagram.eps")
-eps = Vectory::Eps.from_content(content)
-----
+xml_string = Vectory::SvgMapping.from_path("document.xml").to_xml
 
-### from_datauri
-
-Load from data URI:
-
-[source,ruby]
-----
-uri = "data:image/svg+xml;base64,PHN2Zy..."
-svg = Vectory::Svg.from_datauri(uri)
-----
-
-### from_node
-
-Load from XML node (Metanorma integration):
-
-[source,ruby]
-----
-# Used internally by Metanorma
-svg = Vectory::Svg.from_node(xml_node)
-----
-
-## Conversion Methods
-
-All format classes support conversion to any other format:
-
-[source,ruby]
-----
-# Convert EPS to SVG
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
-
-# Convert SVG to EPS
-eps = Vectory::Svg.from_path("diagram.svg").to_eps
-
-# Convert EMF to SVG
-svg = Vectory::Emf.from_path("chart.emf").to_svg
-----
-
-## Properties
-
-### content
-
-Raw file content as string:
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-raw = eps.content
-----
-
-### initial_path
-
-Original file location (read-only):
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-puts eps.initial_path  # => "diagram.eps"
-----
-
-### path
-
-Current file location (raises error if not written):
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-
-# WRONG: raises error
-puts eps.path  # => NotWrittenToDiskError
-
-# CORRECT: write first
-eps.write("output.eps")
-puts eps.path  # => "output.eps"
-----
-
-### dimensions
-
-Image dimensions as [width, height]:
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-width, height = eps.dimensions
-puts "Size: #{width}x#{height}"
-----
-
-## Methods
-
-### write
-
-Write image to file:
-
-[source,ruby]
-----
-# Write to specific path
-svg.write("output.svg")
-
-# Write to temp directory
-svg.write
-----
-
-Returns the path to the written file.
-
-## Utility Classes
-
-### Vectory::FileMagic
-
-Format detection utilities:
-
-[source,ruby]
-----
-# Detect format from content
-content = File.read("unknown_file")
-format = Vectory::FileMagic.detect_format(content)
-
-# Format symbols: :eps, :ps, :emf, :svg, :unknown
-----
-
-### Vectory::InkscapeWrapper
-
-Singleton wrapper for Inkscape:
-
-[source,ruby]
-----
-inkscape = Vectory::InkscapeWrapper.instance
-
-# Check availability
-inkscape.available?
-
-# Get version
-inkscape.version
-
-# Get executable path
-inkscape.executable
-
-# Check if modern version (1.x)
-inkscape.modern?
-----
-
-### Vectory::GhostscriptWrapper
-
-Singleton wrapper for Ghostscript:
-
-[source,ruby]
-----
-gs = Vectory::GhostscriptWrapper.instance
-
-# Check availability
-gs.available?
-
-# Get executable path
-gs.executable
-----
-
-## Error Classes
-
-[source,ruby]
-----
-Vectory::Error                  # Base error
-    ├── SystemCallError         # External tool failures
-    ├── NotWrittenToDiskError   # Path access before write
-    ├── ParsingError           # Content parsing failures
-    ├── InkscapeNotFoundError  # Inkscape unavailable
-    ├── ConversionError        # Conversion failures
-    └── InkscapeQueryError     # Dimension query failures
-----
-
-## Usage Examples
-
-=== Basic Conversion
-
-[source,ruby]
-----
-require 'vectory'
-
-# EPS to SVG
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
-svg.write("diagram.svg")
-----
-
-=== Batch Processing
-
-[source,ruby]
-----
-Dir["diagrams/*.eps"].each do |eps_file|
-  svg = Vectory::Eps.from_path(eps_file).to_svg
-  svg.write(eps_file.sub(".eps", ".svg"))
-end
-----
-
-=== Error Handling
-
-[source,ruby]
-----
-begin
-  svg = Vectory::Eps.from_path("diagram.eps").to_svg
-rescue Vectory::InkscapeNotFoundError => e
-  puts "Inkscape not found: #{e.message}"
-rescue Vectory::ConversionError => e
-  puts "Conversion failed: #{e.message}"
-end
-----
-
-=== Dimension query
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-width, height = eps.dimensions
-puts "Dimensions: #{width}x#{height}"
-----
-
-== SVG mapping
-
-Integrates SVG content into XML documents with ID disambiguation for multi-document scenarios.
-
-=== Vectory::SvgMapping
-
-Processes XML documents containing `<svgmap>` elements, extracting and integrating SVG content.
-
-[source,ruby]
-----
-# Basic usage
-xml_string = Vectory::SvgMapping.from_path("doc.xml").to_xml
-
-# With ID suffix for cross-document uniqueness
 mapping = Vectory::SvgMapping.new(doc, "", id_suffix: "_ISO_17301-1_2016")
-xml_string = mapping.call.to_xml
+mapping.call
 ----
-
-**Factory methods**:
-
-* `Vectory::SvgMapping.from_path(path)` - Load from file path
-* `Vectory::SvgMapping.from_xml(xml)` - Load from XML string
-* `Vectory::SvgMapping.new(doc, local_directory, id_suffix: nil)` - Direct instantiation
-
-**Parameters**:
-
-* `doc` - Nokogiri XML Document containing svgmap elements
-* `local_directory` - Directory for resolving relative file paths
-* `id_suffix` - Optional suffix for cross-document ID uniqueness (e.g., "_ISO_17301-1_2016")
-
-**Methods**:
-
-* `#call` - Process all svgmap elements, returns processed document
-* `#to_xml` - Process and return XML string
 
 === Vectory::SvgDocument
 
-Represents an SVG document and handles ID suffixing for uniqueness.
+The class that performs the identifier suffixing on one SVG document. `new(content)` takes the SVG as a string, and `content` returns the processed document as a string.
+
+`namespace(index_suffix, links, xpath_to_remove, id_suffix: nil)` applies the transformations in a fixed order, which is the remapping of the internal links, the application of the optional identifier suffix, the application of the positional index suffix, and the removal of the elements that the XPath names.
+
+The two suffixes serve two different purposes. The `id_suffix` derives from the identity of the document or of its container and keeps identifiers unique across documents. The `index_suffix` is the position of the `svgmap` element in the document, which the class formats as a nine-digit zero-padded number, and it keeps identifiers unique when one document contains several `svgmap` elements.
+
+[source,text]
+----
+fig1
+fig1_ISO_17301-1_2016                  after the identifier suffix
+fig1_ISO_17301-1_2016_000000000        after both suffixes
+----
+
+The class also offers `remap_links(map)`, `apply_id_suffix(id_suffix)`, `apply_index_suffix(index)` and `remove_xpath(xpath)` as separate methods, and it rewrites every reference form that carries an identifier, which covers the `id` attributes, the `url()` values in presentation attributes and in `style` blocks, and the fragment references in `href` and `xlink:href`.
+
+== The serialized SVG transforms
+
+The transforms below consume a serialized XML string and return a new XML string. The input document is never shared with the result, and none of these transforms renders a PNG image.
+
+`SvgClassSuffixer.rewrite(content, suffix)` rewrites the class lists of the elements and the class selectors of the CSS rules, which it parses with the `crass` gem, and it handles escaped identifiers and nested selector rules. Applying the same suffix a second time is idempotent.
+
+`SvgNamespaceBinding.rewrite(content, bind: {}, unbind: [], remap: {})` binds prefix-to-URI declarations, unbinds the prefixes that the content no longer uses, and remaps URIs to target prefixes. An empty or absent prefix means the default namespace. The transform preserves expanded names, and a default namespace never qualifies an unprefixed attribute. A conflicting binding, an unbind of a prefix that the content uses, and a remap that would change the identity of a default namespace all raise `ArgumentError`. Malformed input, rootless input, and input that is not SVG also raise `ArgumentError`.
+
+`SvgSubtreeGraft.replace_root_content(host_content, processed_content)` preserves the envelope of the host document and replaces only the ordered children of its root, which includes text, comments, CDATA and processing instructions. Invalid input raises `Vectory::ParsingError`, and the message names whether `host_content` or `processed_content` was at fault. The transform decodes the encoding of each input and returns UTF-8, and it updates an existing encoding declaration while preserving the content of the document and the order of the envelope.
+
+=== The transform factories
+
+`SvgTransform` declares one factory per step, and each factory returns a named and immutable step.
+
+[cols="2,3",options="header"]
+|===
+|Factory|Step that it returns
+
+|`graft_into(host_content:)`
+|A step that validates the host document and captures it at construction.
+
+|`disambiguate(index:, duplicate_ids:)`
+|A step that delegates to `SvgIdDisambiguator` with a deeply copied collision map and a suffix of `_inject_<index>`.
+
+|`suffix_classes(index:)`
+|A step that applies the same suffix to the class names.
+
+|`bind_namespaces(bind: {}, unbind: [], remap: {})`
+|A step that applies the namespace contract that the section above states.
+|===
+
+The steps compose with `>>`, and the composition returns an `SvgTransformPipeline`. The pipeline exposes `steps`, which returns the stable names of the steps together with deeply frozen snapshots of their options, and it exposes `profile`, which names the profile that the sequence forms.
+
+=== The executable profiles
+
+Three profiles can execute, and every other sequence is rejected.
+
+[cols="2,2,3",options="header"]
+|===
+|Profile|Steps|Scope of the input
+
+|`graft`
+|`G`
+|A complete processed document that has a root, grafted into the captured host.
+
+|`svg_cleanup`
+|`D -> S -> N`
+|Exactly one selected SVG root, including the SVG elements nested in it.
+
+|`graft_then_svg_cleanup`
+|`G -> D -> S -> N`
+|A captured host whose root is an SVG element.
+|===
+
+`G` is `graft_into`, `D` is `disambiguate`, `S` is `suffix_classes`, and `N` is `bind_namespaces`.
+
+An appended step that forms an invalid sequence raises `ArgumentError` with a message that contains `invalid step sequence`. A prefix of a profile raises `ArgumentError` with a message that contains `incomplete profile`, which is why a single step cannot execute on its own. Input that is outside the scope of the profile raises `ArgumentError` with a message that contains `execution-scope mismatch`. A parse error stops the execution and propagates.
 
 [source,ruby]
 ----
-# Create from SVG content
-svg_doc = Vectory::SvgDocument.new(svg_content)
+require "vectory"
 
-# Apply both ID suffix and index suffix
-svg_doc.namespace(index, links, xpath_to_remove, id_suffix: "_ISO_17301-1_2016")
-result = svg_doc.content
+cleanup = Vectory::SvgTransform.disambiguate(index: 0, duplicate_ids: {}) >>
+  Vectory::SvgTransform.suffix_classes(index: 0) >>
+  Vectory::SvgTransform.bind_namespaces(bind: { "xlink" => "http://www.w3.org/1999/xlink" })
+
+cleanup.profile   # :svg_cleanup
+cleanup.steps.map(&:name)   # [:disambiguate, :suffix_classes, :bind_namespaces]
+cleanup.call(svg_xml)
 ----
-
-**Constructor**:
-
-* `Vectory::SvgDocument.new(content)` - Create from SVG XML string
-
-**Methods**:
-
-* `namespace(index_suffix, links, xpath_to_remove, id_suffix: nil)` - Apply transformations
-** `index_suffix` - Position-based suffix (0, 1, 2...) formatted as 9-digit zero-padded
-** `links` - Hash mapping hrefs to targets
-** `xpath_to_remove` - XPath for elements to remove (processing instructions)
-** `id_suffix` - Optional identity-based suffix for cross-document uniqueness
-
-* `content` - Returns processed SVG as XML string
-* `remap_links(map)` - Remap internal links
-* `apply_id_suffix(id_suffix)` - Apply ID suffix
-* `apply_index_suffix(index)` - Apply index suffix
-
-=== ID Suffixing
-
-SVG IDs are suffixed in two stages:
-
-[source]
-----
-# Stage 1: ID suffix (cross-document uniqueness)
-fig1 → fig1_ISO_17301-1_2016
-
-# Stage 2: Index suffix (multi-svgmap uniqueness)
-fig1_ISO_17301-1_2016 → fig1_ISO_17301-1_2016_000000000
-----
-
-* **ID suffix** (`id_suffix` parameter): Derived from document/container identity. Optional.
-* **Index suffix** (`index_suffix` parameter): Zero-padded position (0, 1, 2... → _000000000, _000000001). Automatically applied.
-
-== Serialized SVG transforms
-
-All methods consume XML strings and return a new XML string. The input DOM is
-never shared with the result. These content transforms do not render PNG images.
-
-* `SvgClassSuffixer.rewrite(content, suffix)` updates XML class lists and CSS class
-  selectors using Crass, including escaped identifiers and nested selector rules.
-  Reapplying the same suffix is idempotent.
-* `SvgNamespaceBinding.rewrite(content, bind: {}, unbind: [], remap: {})` binds
-  prefix-to-URI declarations, unbinds unused prefixes, and remaps URIs to target
-  prefixes. An empty or nil prefix means the default namespace. Expanded names
-  are preserved; default namespaces never qualify unprefixed attributes.
-  Conflicting bindings, used unbinds and identity-changing default remaps raise
-  `ArgumentError`. Malformed, rootless or non-SVG input also raises `ArgumentError`.
-* `SvgSubtreeGraft.replace_root_content(host_content, processed_content)` preserves
-  the host document/root metadata and replaces only the ordered root children,
-  including text, comments, CDATA and processing instructions. Invalid input
-  raises `Vectory::ParsingError`, identifying `host_content` or `processed_content`.
-  Grafts decode each input's XML encoding and return UTF-8, updating an existing
-  encoding declaration while preserving document content and envelope order.
-
-`SvgTransform` factories return named immutable steps:
-
-* `graft_into(host_content:)` validates and captures the host at construction.
-* `disambiguate(index:, duplicate_ids:)` delegates to `SvgIdDisambiguator` with a
-  deeply copied collision map and `_inject_<index>` suffix.
-* `suffix_classes(index:)` uses that same suffix for classes.
-* `bind_namespaces(bind: {}, unbind: [], remap: {})` uses the namespace contract above.
-
-Compose steps with `>>`. `SvgTransformPipeline#steps` exposes stable names and
-deeply frozen option snapshots; `#profile` identifies the executable profile.
-`#call(content)` returns serialized XML. Exactly three profiles can execute:
-
-[cols="1,1,2",options="header"]
-|===
-|Profile |Steps |Scope
-|`graft` |`G` |A complete rooted processed document grafted into the captured host.
-|`svg_cleanup` |`D -> S -> N` |Exactly one selected SVG root, including its nested SVGs.
-|`graft_then_svg_cleanup` |`G -> D -> S -> N` |A captured host whose root is SVG.
-|===
-
-Appending an invalid sequence raises `ArgumentError` containing
-`invalid step sequence`. Calling an incomplete prefix raises `ArgumentError`
-containing `incomplete profile`. A wrong input scope raises `ArgumentError`
-containing `execution-scope mismatch`. Parse errors stop execution and propagate.
 
 === Standoc migration boundary
 
-Map and graft the complete prepared host once, then process the selected SVGs in
-document order. Preserve the caller's sequential collision map; do not use the
-batch `SvgIdDisambiguator.duplicate_ids` helper for this compatibility flow.
+A caller that works on its own document object maps and grafts the complete host once, and then processes the selected SVG elements in document order. The caller preserves its own sequential collision map and does not use the batch helper `SvgIdDisambiguator.duplicate_ids` for that compatibility flow.
+
+The following example is the documented migration, and the specification suite of the gem executes this block against a host that carries inherited namespaces and repeated root identifiers.
 
 [source,ruby]
 ----
@@ -506,126 +358,65 @@ document.xpath("//*[local-name()='svg' and not(ancestor::*[local-name()='svg'])]
 end
 ----
 
-Each pipeline retains the collision map as it existed at construction. The first
-repeated root ID remains unchanged; the later one receives its positional suffix.
-The selected SVG must carry its in-scope namespace declarations across the string
-boundary; a declaration inherited from the host is otherwise lost by `to_xml`.
-Standoc #1298 consumes `SvgIdDisambiguator` and retains its current Crass helpers.
-`SvgClassSuffixer` is the canonical Vectory implementation; later adoption and
-removal of the inline helpers require a separate task after a containing release.
+Each pipeline retains the collision map as it existed at construction. The first occurrence of a repeated root identifier stays unchanged, and each later occurrence receives its positional suffix. A selected SVG element has to carry the namespace declarations that are in its scope across the string boundary, because a declaration inherited from the host is otherwise lost when the subtree is serialized.
 
-== See Also
+== The runtime of the transform pipeline
 
-* link:../guides/error-handling/[Error Handling Guide] - Common errors and solutions
-* link:../understanding/architecture/[Architecture] - Design patterns
-* link:../features/conversion/[Conversion Features] - Conversion details
+`Vectory::Runtime` executes a transform pipeline either in Ruby or through the compiled engine of the `vectory-ffi` library, and the variable `VECTORY_RUNTIME` selects the engine.
 
+`mode` returns the validated mode, which is `auto`, `ruby` or `native`, and it raises `ArgumentError` when the variable names no mode. `engine` returns `:native` or `:ruby`. `native?` reports whether the compiled engine is loadable in the process. `roundtrip(content, profile: :ruby_xml)` decodes and serializes XML bytes through the selected engine. `pipeline(content, steps:)` executes the pipeline that a canonical step spec describes.
 
-== PNG rendering and conformance
-
-PNG is output-only. Every vector class (`Svg`, `Emf`, `Eps`, `Ps`) exposes
-`to_png(profile: {}, fonts:, fallback_fonts:)`, returning `Vectory::Png`.
-The transform pipeline may produce the final SVG bytes; rendering consumes those
-bytes without depending on transform pipeline classes.
+The canonical step spec is a JSON-shaped array of hashes with string keys, and `Vectory::RuntimeSteps` interprets the same shape on the Ruby lane that the compiled engine reads. A step is one entry in `RuntimeSteps::STEPS` and its counterpart in the library, and no dispatch changes when a step is added.
 
 [source,ruby]
 ----
-require "vectory"
-require "svgpng"
+steps = [
+  { "name" => "disambiguate", "index" => 0, "duplicate_ids" => {} },
+  { "name" => "suffix_classes", "index" => 0 },
+  { "name" => "bind_namespaces", "namespaces" => { "bind" => {}, "unbind" => [], "remap" => {} } },
+]
 
-svg = Vectory::Svg.from_path("diagram.svg")
-face = Svgpng::FontFace.new(bytes: File.binread("fonts/ExampleSans.ttf"),
-                           source_id: "fonts/ExampleSans.ttf")
-fallback = Svgpng::FontFace.new(bytes: File.binread("fonts/ExampleSymbols.ttf"),
-                               source_id: "fonts/ExampleSymbols.ttf")
-png = svg.to_png(profile: { width: 1200, background: "#ffffff" },
-                 fonts: { "Example Sans" => [face] }, fallback_fonts: [fallback])
-png.write("diagram.png")
-png.warnings.each { |warning| warn warning.inspect }
+Vectory::Runtime.pipeline(svg_xml, steps: steps)
 ----
 
-Font families must match normalized byte-derived metadata. Multiple faces per
-family support style, weight, and stretch. A cluster selects an exact-family
-face with full coverage before trying fallback faces in caller order. Missing
-coverage raises `Vectory::FontError`. No system fonts are searched. Text-free
-SVG uses explicit `fonts: {}, fallback_fonts: []`. Ruby exposes ordered structured
-warnings; the CLI emits each substitution once to stderr, naming families,
-style/weight/stretch, and Unicode scalars.
+No format conversion consults that engine. The conversion methods of the four vector classes always run in Ruby through the transformers.
 
-`Png#content` is binary (`ASCII-8BIT`); `#mime` is `image/png`. `#width`, `#height`,
-and `#size` report pixels and byte count. `#warnings` is an immutable collection.
-`#write(path)` writes bytes and returns the image; `#path` and `#file_size` raise
-before writing. The first no-argument `#write` creates a temporary file and later
-calls reuse its path. PNG has no vector data-URI interface and is not accepted
-as conversion input.
+== Vectory::Configuration
 
-[source,sh]
+The class records a timeout, a cache lifetime, a cache switch, a temporary directory and a verbosity flag. `instance` returns the singleton, `load_from_environment` populates it from `VECTORY_TIMEOUT`, `VECTORY_CACHE_TTL`, `VECTORY_CACHE_ENABLED`, `VECTORY_TEMP_DIR` and `VECTORY_VERBOSE`, and `load_from_file(path)` populates it from a YAML file through the `yeptris` reader.
+
+No conversion path in this version reads those values, because no conversion starts an external process that a timeout could bound. The class is available for a caller that wants to hold those settings, and setting one of those variables does not change the behaviour of a conversion.
+
+== The error classes
+
+[source,text]
 ----
-vectory -f png -o diagram.png --width 1200 --height 800 \
-  --background '#ffffff' --font 'Example Sans=fonts/ExampleSans.ttf' \
-  --fallback-font 'Example Symbols=fonts/ExampleSymbols.ttf' diagram.svg
-vectory -f png --scale 2 --background transparent diagram.svg
-----
-
-All PNG-only CLI flags are `--width`, `--height`, `--scale`, `--background`,
-repeatable `--font FAMILY=PATH`, and repeatable `--fallback-font FAMILY=PATH`.
-Other output formats reject these options. Profile keys are the corresponding
-Ruby symbols: positive integer width/height, positive decimal-string scale,
-and background `transparent`, `#RRGGBB`, or `#RRGGBBAA`. Scale cannot accompany
-width/height. Both dimensions set an aspect-preserving centered canvas; one
-derives the other. Otherwise scale multiplies intrinsic dimensions.
-Intrinsic size uses both root dimensions, derives a missing dimension from a
-positive `viewBox`, uses `viewBox` alone, then defaults to 300 by 150.
-A missing axis without a usable `viewBox` defaults to 300 or 150; percentage
-root lengths use that viewport and absolute units use 96 dpi. Dimensions round
-half up with a one-pixel minimum.
-
-DOCTYPE internal subsets are rejected before parsing or entity expansion. A
-plain DOCTYPE is accepted, and its external DTD is never loaded.
-Same-document fragments and inline `data:` resources are accepted; paths,
-network URLs, other non-inline references, and CSS `@import` are rejected.
-There is no external-resource loader or option to enable one.
-
-Enforceable limits: SVG 16 MiB; 64 faces; 32 MiB per font and 128 MiB total;
-32768 pixels per axis; 64,000,000 pixels; checked row stride and at most
-256 MiB output buffer. A synchronous native render has no safe cancellation;
-use a killable isolated process for wall-clock deadlines.
-
-`RenderProfileError`, `MalformedSvgError`, `FontError`,
-`ForbiddenExternalReferenceError`, and `RenderLimitError` are Vectory conversion
-errors (CLI status 4). `UnsupportedPlatformError`, `RendererLoadError`,
-`NativeRenderError`, `PngEncodingError`, and filesystem `SystemCallError` are
-Vectory system-call errors (CLI status 5). Success is 0; unsupported input/output
-remain 2/3 and same-format vector conversion remains 7.
-
-The seven native packages target `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`,
-`aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl`, and `x64-mingw-ucrt`.
-They require no external renderer/compiler. Other platforms install the
-same-version Ruby shell; requiring Vectory and non-PNG conversions still work,
-but PNG requests raise `Vectory::UnsupportedPlatformError` (status 5).
-Release requires the qualified seven native packages and shell together.
-
-Byte identity requires identical SVG/font inputs, fallback order, profile, and
-qualified renderer/dependency build. See
-https://github.com/claricle/svgpng/blob/main/docs/decisions/svg-to-png.md[svgpng support, provenance, encoder, and release details]
-and https://github.com/claricle/svgpng/blob/main/docs/goldens.md[golden compatibility].
-Conformance does not prove visual fidelity, arbitrary SVG feature support, or
-byte identity across renderer builds.
-
-For development/CI, the tracked Gemfile pins test-only `png_conform` 0.1.4 to
-`653abae0d16d9533a37a5d5eca40896d3b307993`; it is not a runtime dependency.
-The lockfile remains ignored and untracked. After `bundle install`:
-
-[source,ruby]
-----
-require "png_conform"
-require "png_conform/services/validation_orchestrator"
-
-analysis = PngConform::Services::ValidationOrchestrator.validate_file(png.path)
-raise analysis.to_json unless analysis.valid?
+Vectory::Error
+├── Vectory::ConversionError
+│   ├── Vectory::RenderProfileError
+│   ├── Vectory::MalformedSvgError
+│   ├── Vectory::FontError
+│   ├── Vectory::ForbiddenExternalReferenceError
+│   └── Vectory::RenderLimitError
+├── Vectory::SystemCallError
+│   ├── Vectory::UnsupportedPlatformError
+│   ├── Vectory::RendererLoadError
+│   ├── Vectory::NativeRenderError
+│   └── Vectory::PngEncodingError
+├── Vectory::ParsingError
+├── Vectory::NotWrittenToDiskError
+├── Vectory::NotImplementedError
+└── Vectory::InvalidFormatError
 ----
 
-`bundle exec png_conform check --format json diagram.png` validates a file from the CLI.
-`bundle exec rspec spec/integration/png_conform_spec.rb` proves direct handoff of
-a real written PNG plus rejection of a corrupted copy with diagnostic errors.
-No conformance adapter is required.
+`Vectory::InvalidFormatError` is declared and no code path in this version raises it. link:../../guides/error-handling/[Error handling] states the condition that raises every other class and the exit status that each one produces.
+
+== Vectory.ui
+
+`Vectory.ui` returns the logger of the gem, which writes to standard output. The initial level is `WARN` unless the `VECTORY_LOG` variable names another level. At the `DEBUG` level the logger prints the first bytes of every file whose format it detects.
+
+== Next steps
+
+* link:../cli/[Command-line reference] documents the program that calls this interface.
+* link:../png/[PNG output] documents the render profile and the font contract.
+* link:../eps-svg/[EPS and SVG], link:../ps-svg/[PS and SVG], link:../emf-svg/[EMF and SVG], link:../eps-ps/[EPS and PS], link:../eps-emf/[EPS and EMF] and link:../ps-emf/[PS and EMF] document each conversion pair.

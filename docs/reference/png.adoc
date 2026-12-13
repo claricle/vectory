@@ -1,0 +1,331 @@
+---
+layout: default
+title: PNG Output
+parent: Reference
+nav_order: 9
+---
+= PNG Output
+
+This page documents the raster output of Vectory.
+
+== Purpose
+
+This page records the one raster format of the gem. PNG is an output format and never an input format, and every vector class renders to it. The page states the render profile, the font contract, the reference policy, the enforced limits, the error classes, and the platform packages that carry the renderer.
+
+== The position of PNG in the gem
+
+A PNG image is a grid of pixels and not a description of shapes, so a PNG file cannot be a conversion input. Vectory writes PNG and refuses to read it.
+
+The command line reports a PNG input with exit status 2 and a message that states the reason.
+
+[source,shell]
+----
+$ vectory -f svg -o diagram.svg image.png
+PNG is an output-only format: 'image.png' cannot be an input file. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
+----
+
+The Ruby interface has no data-URI decoder for PNG either. `Vectory::Datauri` selects a vector class from the media type of a URI, and a URI that declares `image/png` raises `Vectory::ConversionError` instead of returning an object.
+
+== The four render methods
+
+Each vector class declares `to_png`, and the method takes three keyword arguments.
+
+[source,ruby]
+----
+Vectory::Eps#to_png(fonts:, fallback_fonts:, profile: {})
+----
+
+[cols="2,3",options="header"]
+|===
+|Argument|Value that it takes
+
+|`profile`
+|A hash of render options, whose keys are `width`, `height`, `scale` and `background`. An empty hash is accepted.
+
+|`fonts`
+|A hash that maps a family name to an array of font faces. A drawing without text takes an empty hash.
+
+|`fallback_fonts`
+|An array of font faces, which the renderer tries in the order supplied. A drawing without text takes an empty array.
+|===
+
+`fonts` and `fallback_fonts` are required keywords and have no default, which is why a drawing without text passes empty collections rather than omitting the arguments.
+
+The three methods on `Vectory::Eps`, `Vectory::Ps` and `Vectory::Emf` convert to SVG and render that SVG. The method on `Vectory::Svg` renders its own content. Every render therefore passes through SVG and none passes through EMF or PostScript.
+
+== The render profile
+
+[cols="2,3",options="header"]
+|===
+|Key|Value that it takes
+
+|`width`
+|A positive integer of pixels.
+
+|`height`
+|A positive integer of pixels.
+
+|`scale`
+|A positive decimal, which the Ruby interface passes as a string and the command line accepts as a decimal.
+
+|`background`
+|`transparent`, `#RRGGBB` or `#RRGGBBAA`. The default is `transparent`.
+|===
+
+`scale` cannot accompany `width` or `height`. The following command demonstrates the refusal.
+
+[source,shell]
+----
+$ vectory -f png --scale 2 --width 100 -o diagram.png diagram.svg
+scale cannot be combined with width or height
+----
+
+One specified dimension derives the other from the aspect ratio of the drawing. The following command renders a drawing whose intrinsic size is 100 by 100 pixels, and the derived height equals the specified width.
+
+[source,shell]
+----
+$ vectory -f png --width 1200 -o diagram.png diagram.svg
+----
+
+The written file is 1200 pixels wide and 1200 pixels high.
+
+Both specified dimensions set the size of a canvas, and the renderer fits the drawing into that canvas and centres it without changing the aspect ratio of the drawing. A hexadecimal colour has to be quoted in a shell command, because `#` begins a shell comment.
+
+== How the output size is resolved
+
+The renderer resolves the size of the output in a fixed order.
+
+. An explicit `width` and `height` set the canvas, and the drawing is fitted and centred in it.
+. One explicit dimension derives the other from the intrinsic aspect ratio of the drawing.
+. Otherwise `scale` multiplies the intrinsic dimensions.
+. The intrinsic size uses both root dimensions of the SVG, or derives a missing dimension from a positive `viewBox`.
+. With neither root dimension, the intrinsic size is the `viewBox`, and then 300 by 150.
+
+A root dimension that is missing while no usable `viewBox` exists defaults to 300 for the width and 150 for the height. A root length in percent is resolved against that 300 by 150 viewport, and a root length in an absolute unit is resolved at 96 dots per inch. The resolved dimensions round half up and never fall below one pixel.
+
+== The font contract
+
+The renderer does not search the fonts of the host. A drawing that contains text therefore needs a font face that the caller names, and the absence of a system font search is what makes the rendered bytes independent of the machine.
+
+The family in a font option has to satisfy two conditions at once. It has to equal the family name that the font bytes declare, and it has to equal the family that the drawing requests.
+
+The following command renders a drawing that requests the family Arial with a font file whose metadata declares that family, and it succeeds.
+
+[source,shell]
+----
+vectory -f png -o diagram.png \
+  --font 'Arial=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
+----
+
+A family in the option that differs from the family that the font bytes declares is refused rather than registered.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png \
+    --font 'Arial Bold=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
+Font face is unreadable, or its own family name differs from the family it was given
+----
+
+A drawing that requests a family for which no face and no fallback was given fails instead of substituting a font silently.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png diagram.ps
+No font face was given for font family "Helvetica"
+----
+
+=== Multiple faces and fallback faces
+
+A family takes an array of faces, and repeating `--font` with the same family supplies the distinct style, weight and stretch faces of that family. Two faces that share one family, one style, one weight and one stretch are refused.
+
+[source,shell]
+----
+Two font faces share one family, style, weight and stretch
+----
+
+A fallback face covers a family that the caller did not name. The renderer tries the fallback faces in the order supplied for each character cluster that no exact-family face covers.
+
+=== Substitution warnings
+
+A render that uses a fallback face in place of an exact family succeeds and reports the substitution. The command line prints each distinct substitution once to standard error, and the message names the requested family, the selected family, the style, the weight, the stretch and the Unicode scalars of the cluster.
+
+[source,shell]
+----
+Font substitution: My Text -> arial; style=normal; weight=400; stretch=normal; scalars=U+0048
+----
+
+A Ruby caller receives the same information as structured objects in `Vectory::Png#warnings`, which is an immutable array, and decides how to present it.
+
+== The reference policy
+
+The renderer accepts no input other than the SVG bytes and the font faces that the caller supplies. It accepts no file system path, no network address, no base directory, no resource map, and no loader.
+
+The raw SVG bytes are inspected before any parser can discard a DTD or expand an entity. A DOCTYPE with an internal subset is rejected before parsing, including a subset whose entities are unused.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png diagram.svg
+XML DOCTYPE internal subsets are forbidden
+----
+
+A plain DOCTYPE is accepted, and its external identifier is never loaded. SVG editors write such a DOCTYPE, and a document that carries one renders.
+
+[source,shell]
+----
+vectory -f png -o diagram.png diagram.svg
+Output file was written to diagram.png
+----
+
+A reference to a resource outside the document is rejected, which covers a relative path, an absolute path, a network address, and a CSS `@import`.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png diagram.svg
+External reference forbidden: file at image@href
+----
+
+A same-document fragment and an inline `data:` resource are accepted. No option enables an external resource, and no option relaxes the policy.
+
+== The enforced limits
+
+The renderer bounds its allocations before it renders.
+
+[cols="3,2",options="header"]
+|===
+|Resource|Limit
+
+|SVG input
+|16 MiB
+
+|Font faces
+|64
+
+|One font file
+|32 MiB
+
+|All font files together
+|128 MiB
+
+|Length of one output axis
+|32768 pixels
+
+|Total output pixels
+|64,000,000
+
+|Output buffer
+|256 MiB, with checked row-stride arithmetic
+|===
+
+Those bounds are allocation bounds and not a time budget. A synchronous native render has no safe cancellation inside the process, so a caller who needs a wall-clock deadline renders in a separate process that can be killed.
+
+== The result object
+
+`to_png` returns a `Vectory::Png`, which is an image object and not a vector object. The class declares the following surface.
+
+[cols="2,3",options="header"]
+|===
+|Member|Value that it returns
+
+|`content`
+|The binary PNG bytes, in the `ASCII-8BIT` encoding.
+
+|`mime`
+|`image/png`.
+
+|`width`, `height`
+|The pixel dimensions of the rendered image.
+
+|`size`
+|The number of bytes that `content` holds in memory.
+
+|`file_size`
+|The number of bytes of the written file. The method raises `Vectory::NotWrittenToDiskError` before the first write.
+
+|`path`
+|The path of the last write. The method raises `Vectory::NotWrittenToDiskError` before the first write.
+
+|`warnings`
+|An immutable array of structured substitution warnings, in the order of the renderer.
+
+|`write(path = nil)`
+|The object itself. A call without an argument writes a temporary file, and a later call without an argument writes to that same path.
+
+|`to_svg`
+|A `Vectory::Svg` that embeds the PNG bytes in an SVG document.
+
+|`to_emf`
+|A `Vectory::Emf` that embeds the PNG bytes in an EMF document.
+|===
+
+The two embedding methods are the only conversions that a PNG object performs. The class has no `to_uri`, because a raster image has no vector data-URI representation in this gem.
+
+== The error classes of a render
+
+A render failure is one of nine error classes, and the division follows the division of the command line.
+
+[cols="3,1,3",options="header"]
+|===
+|Error class|Status|Condition that raises it
+
+|`Vectory::RenderProfileError`
+|4
+|A size, a scale, a background colour, or another key of the profile is invalid.
+
+|`Vectory::MalformedSvgError`
+|4
+|The SVG or the XML is malformed.
+
+|`Vectory::FontError`
+|4
+|A face is unreadable, is duplicated, is missing for a family that the drawing uses, or has no glyph for a character.
+
+|`Vectory::ForbiddenExternalReferenceError`
+|4
+|The SVG carries a DOCTYPE with an internal subset, or refers to a resource that is not inline.
+
+|`Vectory::RenderLimitError`
+|4
+|The input, a font, a dimension, the pixel count, or the output buffer exceeded a limit.
+
+|`Vectory::UnsupportedPlatformError`
+|5
+|The platform has no packaged renderer.
+
+|`Vectory::RendererLoadError`
+|5
+|The renderer could not be loaded.
+
+|`Vectory::NativeRenderError`
+|5
+|The native renderer failed during the render.
+
+|`Vectory::PngEncodingError`
+|5
+|The PNG encoder failed.
+|===
+
+The five classes with status 4 descend from `Vectory::ConversionError`, and the four classes with status 5 descend from `Vectory::SystemCallError`. link:../../guides/error-handling/[Error handling] states the complete hierarchy.
+
+A file that cannot be read, including a font file that `--font` names, raises `Vectory::SystemCallError` and exits with status 5.
+
+== The platform packages
+
+The renderer is a compiled library, and it is packaged per platform rather than compiled at installation.
+
+The seven native targets are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`. On one of those targets RubyGems selects the native package of the `svgpng` dependency, and PNG rendering works as soon as the gem is installed.
+
+On any other platform RubyGems selects the `ruby` shell package of the same version. That package carries the Ruby interface of the renderer and no compiled library. Requiring Vectory still works, every conversion between EPS, PS, EMF and SVG still works, and a request for PNG output raises `Vectory::UnsupportedPlatformError`.
+
+The renderer is loaded when PNG output is requested and not when Vectory is required. A caller who never requests PNG never loads the compiled library and never learns whether the host has one.
+
+== What byte identity requires
+
+Two renders produce identical bytes when the SVG bytes, the font bytes and their order, the render profile, and the qualified build of the renderer and of its dependencies are all identical. A difference in any one of those produces a different file.
+
+A conformance validation checks the structure of a PNG file. It does not establish the visual correctness of the image, it does not establish byte identity across builds of the renderer, and it does not establish support for every construct of SVG. Those three statements are properties of the `svgpng` project, and this gem does not extend them.
+
+== Next steps
+
+* link:../../features/external-dependencies/[External dependencies] states the requirement of the host and the platform packages.
+* link:../../guides/error-handling/[Error handling] resolves each error class and each exit status.
+* link:../cli/[Command-line reference] documents the six PNG options.

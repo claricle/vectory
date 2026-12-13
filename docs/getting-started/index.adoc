@@ -6,32 +6,26 @@ has_children: true
 ---
 = Getting Started
 
-Get up and running with Vectory quickly.
+This section installs Vectory and performs a first conversion.
 
-== Overview
+== Purpose
 
-This section will help you install Vectory and perform your first vector image conversions.
+The pages in this section take a reader from an empty machine to a completed conversion in three steps. The first step installs the gem and states what the host has to provide. The second step performs conversions with the command line and with Ruby, using commands that run against the released gem. The third step names the objects and the methods that the rest of the documentation relies on.
 
-== Prerequisites
+== What the host has to provide
 
-Before installing Vectory, ensure you have the following:
+The host has to provide a Ruby interpreter and nothing else. The gem declares Ruby 3.1 or later as its `required_ruby_version`, and its `svgpng` dependency declares Ruby 3.2 or later, so a Ruby of version 3.2 or later is what the complete dependency set resolves on. Vectory performs every conversion inside the Ruby interpreter through its own format transformers, so the host does not need a vector editor, a PostScript interpreter, or any other conversion tool.
 
-* **Ruby** 3.1 or later
-* **Inkscape** 0.92 or later (recommended: 1.x)
-* **Ghostscript** (for EPS/PS conversions)
+PNG rendering is the single operation that needs a compiled library. That library ships inside the platform-specific `svgpng` gem for seven targets and requires no compiler at installation. A host on one of those seven targets renders PNG without any preparation. A host on another target installs a Ruby shell package instead, keeps every non-PNG conversion, and receives `Vectory::UnsupportedPlatformError` when it requests PNG output.
 
-See link:installation[Installation] for detailed setup instructions.
+link:installation/[Installation] states the requirement in full, and link:../features/external-dependencies/[External dependencies] explains which dependency provides which format.
 
-== Quick Start Path
+== The path through this section
 
-. link:installation[Install Vectory]
-. link:quick-start[Try basic conversions]
-. link:core-concepts[Understand core concepts]
+. link:installation/[Installation] installs the gem and verifies the installation.
+. link:quick-start/[Quick start] performs a conversion from the command line and from Ruby.
+. link:core-concepts/[Core concepts] names the format classes, the factory methods and the conversion methods.
 
-== Next Steps
+== Where to go next
 
-After getting started, explore:
-
-* link:../features/[Features] - All supported formats and conversions
-* link:../guides/[Guides] - Practical how-to guides
-* link:../reference/[Reference] - Complete API documentation
+The link:../features/[Features] section explains what Vectory does with a file after it has been loaded, and the link:../reference/[Reference] section documents each conversion pair, the command-line interface and the Ruby interface. The link:../understanding/[Understanding] section states how the transformer gems are composed, and the link:../guides/[Guides] section resolves failures.

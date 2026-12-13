@@ -4,315 +4,170 @@ title: Installation
 parent: Getting Started
 nav_order: 2
 ---
+= Installation
 
-Install and configure Vectory on your system.
+This page installs the gem and verifies that the installation works.
 
 == Purpose
 
-This guide covers installing Vectory and its external dependencies on different platforms. Vectory leverages several external tools for vector image conversion:
+This page covers the installation of Vectory and the verification of the installation on the supported hosts. Vectory is distributed as a Ruby gem, and the format transformers that it needs are declared as dependencies of that gem, so one installation command provides every conversion.
 
-* **Inkscape** - Primary conversion tool for most format conversions
-* **Ghostscript** - EPS/PS to PDF conversion with bounding box preservation
-* **emfsvg** (gem) - EMF format support
+== What the host has to provide
 
-== Installing the Gem
+The host has to provide a Ruby interpreter and nothing else. Vectory does not require Inkscape, Ghostscript, or any other external conversion tool. The gem declares no such dependency, its source contains no reference to either program, and no conversion starts a process outside the Ruby interpreter. A host that has none of those tools performs every documented conversion.
 
-Add Vectory to your Gemfile:
+The gem declares Ruby 3.1 or later as its `required_ruby_version`, and two of its dependencies declare a higher floor. The `svgpng` dependency declares Ruby 3.2 or later, and the `fontisan` gem that `emfsvg` brings declares Ruby 3.2 or later as well. A Ruby of version 3.2 or later is therefore what the complete dependency set resolves on, and the floor of 3.1 that the gem itself declares is not sufficient to install the gem together with its PNG renderer.
+
+The only operation that involves a compiled library is PNG rendering. The renderer belongs to the `svgpng` dependency, which is described in the section on the platform packages below.
+
+== Installing the gem
+
+An application declares the gem in its Gemfile.
 
 [source,ruby]
 ----
-gem 'vectory'
+gem "vectory"
 ----
 
-Then run:
+Bundler then installs the gem with its dependencies.
 
 [source,shell]
 ----
 bundle install
 ----
 
-Or install the gem directly:
+A user who needs the `vectory` program without an application installs the gem directly.
 
 [source,shell]
 ----
 gem install vectory
 ----
 
-== External Dependencies Overview
+The installation provides the library and the `vectory` executable, because the gem declares `exe` as its `bindir` and `vectory` as its executable.
 
-Vectory requires external tools for vector image conversion. These tools are invoked by Vectory to perform the actual conversion operations.
+== Verifying the installation
 
-=== Tool Matrix
-
-[cols="1,2a,2a"]
-|===
-|Tool|Purpose|Required For
-
-|**Inkscape**
-|Vector graphics editor with CLI interface
-|SVG ↔ EPS/PS/EMF/PDF conversions, dimension queries
-
-|**Ghostscript**
-|PostScript and PDF interpreter
-|EPS/PS → PDF conversion (bounding box preservation)
-
-|**emfsvg**
-|EMF to SVG converter (Ruby gem, pure Ruby)
-|EMF → SVG conversion
-
-|**moxml**
-|XML/HTML parser (Ruby gem)
-|Metanorma SVG mapping (link rewriting, ID preservation)
-|===
-
-=== Inkscape
-
-Inkscape is the primary conversion tool used by Vectory. It handles:
-
-* **SVG → EPS/PS/EMF/PDF**: Direct export to various vector formats
-* **EPS/PS/EMF/PDF → SVG**: Import and convert to SVG format
-* **Dimension queries**: Query image dimensions without full rendering
-* **High-quality output**: Professional-grade vector conversion
-
-==== Version Requirements
-
-[cols="1,2a"]
-|===
-|Version|Notes
-
-|**1.0+ (recommended)**
-|Best compatibility and performance
-
-|**0.92+**
-|Minimum supported version
-
-|**1.3.0 (Windows)**
-|Use this version on Windows (1.3.1+ has EPS/PS issues)
-
-|**1.3.1+ (avoid on Windows)**
-|Known issues with EPS/PS conversion on Windows
-|===
-
-==== Installation
-
-* **macOS**: `brew install --cask inkscape`
-* **Ubuntu/Debian**: `sudo apt install inkscape`
-* **Windows**: Download from https://inkscape.org/release/
-* **Fedora**: `sudo dnf install inkscape`
-* **Arch Linux**: `sudo pacman -S inkscape`
-
-==== Verification
+The `--version` option prints the version of the installed gem and exits with status 0. It reports the version without loading a format transformer, so it works on every host.
 
 [source,shell]
 ----
-inkscape --version
-# Inkscape 1.3.0 (or similar)
+vectory --version
+vectory 0.13.4
 ----
 
-=== Ghostscript
-
-Ghostscript is required for EPS and PS format support. It handles:
-
-* **EPS/PS → PDF**: Converts PostScript to PDF with bounding box preservation
-* **BoundingBox handling**: Maintains exact dimensions from EPS/PS files
-* **Font embedding**: Preserves fonts during conversion
-* **Intermediate format**: Creates PDF as intermediate step for EPS/PS → SVG
-
-==== Version Requirements
-
-* **Version 9.0 or later** recommended
-* Versions 8.x may work but have limited features
-* Must be in system PATH or configured via `GHOSTSCRIPT_PATH`
-
-==== Installation
-
-* **macOS**: `brew install ghostscript`
-* **Ubuntu/Debian**: `sudo apt install ghostscript`
-* **Windows**: Download from https://www.ghostscript.com/download/gsdnld.html
-* **Fedora**: `sudo dnf install ghostscript`
-* **Arch Linux**: `sudo pacman -S ghostscript`
-
-==== Verification
+The `--help` option prints the whole conversion table, every option of the program, and the meaning of every exit status. It is generated from the same table that the conversion code consults, so the printed help cannot disagree with the behaviour of the program.
 
 [source,shell]
 ----
-gs --version
-# 10.02.0 (or similar)
+vectory --help
 ----
 
-=== emfsvg (Ruby Gem)
+A conversion confirms that the transformers load. The following command reads an EPS file and writes an SVG file beside it.
 
-The `emfsvg` gem is automatically installed with Vectory. It handles:
-
-* **EMF → SVG**: Converts Windows Enhanced Metafile format to SVG
-* **Windows format support**: Provides EMF format support on all platforms
-* **Native conversion**: No external tool dependency for EMF
-
-This gem is installed automatically as a dependency of Vectory.
-
-=== moxml (Ruby Gem)
-
-The `moxml` gem is used for Metanorma integration. It handles:
-
-* **XML parsing**: Parse XML/HTML documents for SVG mapping
-* **Link rewriting**: Rewrite internal SVG links for embedded use
-* **ID preservation**: Maintain unique IDs when embedding SVGs
-
-This gem is installed automatically as a dependency of Vectory.
-
-== Verifying Installation
-
-Test that Vectory can find the required tools:
-
-[source,ruby]
+[source,shell]
 ----
-require 'vectory'
-
-# Check Inkscape availability
-inkscape = Vectory::InkscapeWrapper.instance
-puts "Inkscape found: #{inkscape.executable}"
-puts "Inkscape version: #{inkscape.version}"
-
-# Check Ghostscript availability
-gs = Vectory::GhostscriptWrapper.instance
-puts "Ghostscript found: #{gs.executable}"
+vectory -f svg -o diagram.svg diagram.eps
 ----
 
-== Platform-Specific Notes
+The program answers with the path that it wrote.
 
-=== macOS
-
-Inkscape may require X11 on older versions. On macOS Catalina and later, Inkscape runs without X11 but may timeout during conversions.
-
-To prevent timeouts, Vectory automatically sets `DISPLAY=""` on macOS for headless operation.
-
-[cols="1,2a"]
-|===
-|Tool|macOS Notes
-
-|Inkscape
-|Install via Homebrew; timeout prevention via `DISPLAY=""`
-
-|Ghostscript
-|Install via Homebrew; standard Unix behavior
-
-|emfsvg gem
-|Works natively on macOS
-|===
-
-=== Windows
-
-Windows has specific considerations for external tools:
-
-* Ensure Inkscape and Ghostscript are in your PATH
-* Use Inkscape 1.3.0 for EPS/PS conversion (1.3.1+ has known issues)
-* Process management differs from Unix platforms (taskkill vs Process.kill)
-* Temp file handling uses Windows temp directory
-
-[cols="1,2a"]
-|===
-|Tool|Windows Notes
-
-|Inkscape
-|Install from installer or MSYS2; version 1.3.0 recommended for EPS/PS
-
-|Ghostscript
-|Install from 32-bit or 64-bit installer; must be in PATH
-
-|emfsvg gem
-|Works natively on Windows
-|===
-
-=== Linux
-
-Standard Unix behavior applies on Linux distributions.
-
-[cols="1,2a"]
-|===
-|Tool|Linux Notes
-
-|Inkscape
-|Available in all major distributions; ensure X11 libraries
-
-|Ghostscript
-|Standard package; may need `gsfonts` for full functionality
-
-|emfsvg gem
-|Works natively on Linux
-|===
-
-=== CI/CD Environments
-
-For GitHub Actions, GitLab CI, or similar:
-
-* Install Inkscape and Ghostscript in your workflow
-* Set `DISPLAY=""` for headless environments
-* Consider caching tool installations for faster builds
-
-Example GitHub Actions setup:
-
-[source,yaml]
+[source,shell]
 ----
-- name: Install dependencies
-  run: |
-    sudo apt-get update
-    sudo apt-get install -y inkscape ghostscript
-  env:
-    DISPLAY: ""
+Output file was written to diagram.svg
 ----
 
-== Configuration
+== Installed dependencies
 
-Vectory can be configured via environment variables:
+The gem declares the following runtime dependencies, and Bundler installs them with the gem.
 
-[cols="1,2a"]
+[cols="2,3",options="header"]
 |===
-|Variable|Description
+|Dependency|Purpose in Vectory
+
+|`postsvg`
+|Converts PostScript and EPS to SVG, and converts SVG to PostScript and EPS. The dependency brings the `postscript` gem, which holds the typed PostScript model.
+
+|`emfsvg`
+|Converts EMF to SVG and SVG to EMF. The dependency brings the `emf` gem, which holds the typed EMF model.
+
+|`svgpng`
+|Renders SVG bytes to PNG bytes with explicit fonts. The gem is loaded only when PNG output is requested.
+
+|`leptris`
+|Parses and serializes the XML of SVG documents and of the documents that the SVG mapping processes.
+
+|`yeptris`
+|Reads the YAML of an optional configuration file.
+
+|`thor`
+|Declares the options of the `vectory` program.
+
+|`crass`
+|Parses the CSS selectors whose class names the SVG transforms suffix.
+
+|`image_size`
+|Reads the pixel dimensions of a rendered PNG image.
+
+|`marcel`
+|Detects the media type of a file that the data-URI helpers encode.
+
+|`base64`
+|Encodes and decodes the payload of a data URI.
+|===
+
+No dependency of Vectory is an optional compile tool. Every dependency above is a Ruby gem that Bundler resolves, and the only compiled code in the set is the renderer that the platform-specific `svgpng` package carries.
+
+== The platform packages for PNG rendering
+
+PNG rendering needs a compiled renderer, and that renderer is packaged per platform instead of being compiled at installation.
+
+The seven native targets are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`. On one of those targets RubyGems selects the native package of `svgpng`, and PNG rendering works without a compiler and without a separately installed renderer.
+
+On any other platform RubyGems selects the `ruby` shell package of `svgpng` at the same version. That shell keeps the Ruby interface of the renderer and carries no compiled library. Requiring Vectory still works, and every conversion between EPS, PS, EMF and SVG still works, because those conversions never load the renderer. A request for PNG output raises `Vectory::UnsupportedPlatformError`, which the command line reports with exit status 5.
+
+The renderer is loaded when PNG output is requested and not when Vectory is required. A caller that never requests PNG therefore never loads the compiled library and never learns whether the host has one.
+
+== Configuration that the gem reads
+
+Vectory reads its settings from environment variables. The gem consults the following variables.
+
+[cols="2,3",options="header"]
+|===
+|Variable|Effect
 
 |`VECTORY_LOG`
-|Enable debug logging (set to `1` or `true`)
+|Sets the initial level of the logger that `Vectory.ui` returns. The value is a level name such as `DEBUG`, and the default level is `WARN`, so a conversion prints only warnings and errors. The `vectory` program resets the level to `INFO` after it has loaded the gem, so the variable changes what a library caller sees and does not change what the program prints.
 
-|`INKSCAPE_PATH`
-|Custom path to Inkscape executable
+|`VECTORY_RUNTIME`
+|Selects the engine that executes the SVG transform pipeline of `Vectory::Runtime`. The value is `auto`, `ruby` or `native`. The default `auto` uses the compiled engine when its library loads and uses Ruby otherwise, `ruby` never touches the compiled engine, and `native` demands it and raises `Vectory::Runtime::EngineUnavailableError` when it is absent. Any other value raises `ArgumentError`.
 
-|`GHOSTSCRIPT_PATH`
-|Custom path to Ghostscript executable
+|`VECTORY_NATIVE_LIB`
+|Names the exact file path of the compiled engine library. When the variable is set, no other location is searched.
 |===
+
+The gem also ships `Vectory::Configuration`, which records a timeout, a cache lifetime, a cache switch, a temporary directory and a verbosity flag, and which a caller can populate from the environment or from a YAML file. No conversion path in this version reads those values, because no conversion starts an external process that a timeout could bound. The object is therefore available for a caller that wants to hold those settings, and setting `VECTORY_TIMEOUT` does not change the behaviour of a conversion.
+
+Vectory does not read `INKSCAPE_PATH` or `GHOSTSCRIPT_PATH`. Those variables belonged to an earlier architecture, and the gem no longer contains any code that consults them.
 
 == Troubleshooting
 
-=== Inkscape Not Found
+=== The program is not found
 
-[source,ruby]
+A shell that cannot find `vectory` has no gem executable directory in its `PATH`. The following command prints the directory that Bundler installed the executable into.
+
+[source,shell]
 ----
-Vectory::InkscapeNotFoundError: Inkscape not found in PATH
-----
-
-**Solution**: Install Inkscape or set `INKSCAPE_PATH` environment variable.
-
-=== Conversion Timeout
-
-[source,ruby]
-----
-Vectory::SystemCallError: Command timed out: inkscape
+bundle exec vectory --version
 ----
 
-**Solution**:
-* Check if input file is valid
-* Verify Inkscape version compatibility
-* Increase timeout (default is 60 seconds)
+=== Ruby refuses the gem
 
-=== Ghostscript Errors
+An installation that reports that the gem requires a later Ruby has a Ruby older than the floor of the dependency set. The gem itself declares Ruby 3.1 or later, and its `svgpng` dependency declares Ruby 3.2 or later, so the remedy is a Ruby of version 3.2 or later.
 
-[source,ruby]
-----
-Vectory::SystemCallError: Ghostscript conversion failed
-----
+=== A PNG request reports an unsupported platform
 
-**Solution**: Install Ghostscript or check input EPS/PS file validity.
+`Vectory::UnsupportedPlatformError` means that the installed `svgpng` package is the Ruby shell and not a native package, which in turn means that the host is not one of the seven native targets. Every conversion between EPS, PS, EMF and SVG continues to work. link:../../reference/png/[PNG output] states the consequence in full.
 
-== Next Steps
+== Next steps
 
-After installation, try the link:quick-start[Quick Start] guide to learn basic conversions.
-
-See link:../reference/environment-variables[Environment Variables] for complete configuration options.
+link:../quick-start/[Quick start] performs conversions with the command line and with Ruby.

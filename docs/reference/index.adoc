@@ -6,184 +6,122 @@ has_children: true
 ---
 = Reference
 
-Complete API reference and technical documentation.
+This section documents the two interfaces and each conversion pair.
 
-== Overview
+== Purpose
 
-This section provides comprehensive reference documentation for Vectory's public API, configuration options, and technical details.
+This section is the factual record of Vectory. Each page documents one subject in isolation and states what that subject does, what it returns, and what it refuses. The pages do not explain why the gem is arranged as it is, which is the subject of the link:../understanding/[Understanding] section.
 
-== API Reference
+== The two interfaces
 
-link:api[**Public API**]::
-Complete class and method reference.
-+
-`Vectory::Image`, `Vectory::Vector`, format-specific classes.
+link:cli/[Command-line reference] documents the `vectory` program. The page records the usage line, the conversion table, every option, and every exit status, and it states the three conversions that the program refuses.
 
-link:factory-methods[**Factory Methods**]::
-Class methods for creating image objects.
-+
-`from_path`, `from_content`, `from_datauri`, `from_node`.
+link:api/[Ruby API reference] documents the `Vectory` module. The page records every public class with its factory methods, its conversion methods, and its properties, and it records the SVG mapping and the composed SVG transforms.
 
-link:conversion-methods[**Conversion Methods**]::
-Format conversion methods.
-+
-`to_eps`, `to_ps`, `to_emf`, `to_svg`, `to_pdf`.
+Both interfaces call the same conversion methods, so a conversion that one interface refuses is refused by the other.
 
-== Configuration
+== The conversion pairs
 
-link:environment-variables[**Environment Variables**]::
-All configurable environment variables.
-+
-`VECTORY_LOG`, tool paths, timeout settings.
+The four vector formats form six pairs, and each page documents both directions of one pair. The first three pages cover the pairs that a transformer performs directly, and the second three cover the pairs that pass through SVG.
 
-link:tool-configuration[**External Tool Configuration**]::
-Inkscape and Ghostscript configuration.
-+
-Version requirements, path discovery, compatibility.
+[cols="2,2",options="header"]
+|===
+|Page|Directions that it documents
 
-== Error Reference
+|link:eps-svg/[EPS and SVG]
+|`eps` to `svg`, and `svg` to `eps`
 
-link:error-classes[**Error Classes**]::
-Complete exception hierarchy.
-+
-`Vectory::Error`, `SystemCallError`, `NotWrittenToDiskError`, etc.
+|link:ps-svg/[PS and SVG]
+|`ps` to `svg`, and `svg` to `ps`
 
-link:error-messages[**Error Messages**]::
-Common error messages and their causes.
-+
-Interpretation and resolution strategies.
+|link:emf-svg/[EMF and SVG]
+|`emf` to `svg`, and `svg` to `emf`
 
-== Format Reference
+|link:eps-ps/[EPS and PS]
+|`eps` to `ps`, and `ps` to `eps`
 
-link:format-specs[**Format Specifications**]::
-Technical details for each supported format.
-+
-EPS, PS, EMF, SVG, PDF specifications and limitations.
+|link:eps-emf/[EPS and EMF]
+|`eps` to `emf`, and `emf` to `eps`
 
-link:magic-numbers[**Magic Numbers**]::
-File signatures used for format detection.
-+
-Byte patterns for EPS, PS, EMF identification.
+|link:ps-emf/[PS and EMF]
+|`ps` to `emf`, and `emf` to `ps`
+|===
 
-== External Tools
+Those six pages cover the twelve vector conversions of the link:../features/conversion/[Conversion] table.
 
-link:inkscape[**Inkscape**]::
-Inkscape requirements and compatibility.
-+
-Version differences, command-line options, known issues.
+== The output format
 
-link:ghostscript[**Ghostscript**]::
-Ghostscript requirements and usage.
-+
-EPS/PS to PDF conversion, bounding box handling.
+link:png/[PNG output] documents the one raster format of the gem. The page records the render profile, the explicit font contract, the enforced limits, the reference policy, the error classes, and the platform packages that carry the renderer.
 
-link:emfsvg[**emfsvg**]::
-emfsvg gem integration.
-+
-EMF format support and limitations.
+== The subjects that the reference does not cover
 
-== Platform Reference
+The gem does not read PDF files and does not write them, so no page documents a PDF conversion. The gem does not invoke an external conversion tool, so no page documents the installation of such a tool. link:../features/external-dependencies/[External dependencies] states what the host has to provide.
 
-link:windows[**Windows Platform**]::
-Windows-specific behavior and requirements.
-+
-Path handling, process management, tool compatibility.
+== Quick reference
 
-link:macos[**macOS Platform**]::
-macOS-specific configuration.
-+
-Display environment, X11 requirements.
+=== The conversion table
 
-link:linux[**Linux Platform**]::
-Linux-specific behavior.
-+
-Package requirements, tool availability.
+[cols="1,3",options="header"]
+|===
+|Input format|Output formats
 
-== Quick Reference
+|`eps`
+|`ps`, `emf`, `svg`, `png`
 
-=== Class Hierarchy
+|`ps`
+|`eps`, `emf`, `svg`, `png`
+
+|`emf`
+|`eps`, `ps`, `svg`, `png`
+
+|`svg`
+|`eps`, `ps`, `emf`, `png`
+|===
+
+=== The exit statuses
+
+[cols="1,3",options="header"]
+|===
+|Status|Meaning
+
+|0
+|Success.
+
+|1
+|A usage error, or an unclassified failure.
+
+|2
+|The input format is not supported, or cannot be detected.
+
+|3
+|The output format is not supported.
+
+|4
+|The input could not be converted.
+
+|5
+|A file could not be read or written, or the platform has no PNG renderer.
+
+|7
+|The input format and the output format are the same.
+|===
+
+=== The classes
 
 [source,text]
 ----
-Vectory::Image (base class)
-    └── Vectory::Vector (abstract base)
-            ├── Vectory::Eps
-            ├── Vectory::Ps
-            ├── Vectory::Emf
-            ├── Vectory::Svg
-            └── Vectory::Pdf (intermediate format)
+Vectory::Image
+├── Vectory::Vector
+│   ├── Vectory::Eps
+│   ├── Vectory::Ps
+│   ├── Vectory::Emf
+│   └── Vectory::Svg
+├── Vectory::Png
+└── Vectory::Datauri
 ----
 
-=== Factory Methods
+== See also
 
-All format classes support:
-* `from_path(path)` - Load from file path
-* `from_content(content)` - Load from content string
-* `from_datauri(uri)` - Load from data URI
-* `from_node(node)` - Load from XML node (Metanorma)
-
-=== Conversion Methods
-
-All format classes support:
-* `to_eps` - Convert to EPS
-* `to_ps` - Convert to PS
-* `to_emf` - Convert to EMF
-* `to_svg` - Convert to SVG
-* `to_pdf` - Convert to PDF (intermediate)
-
-=== Properties
-
-* `content` - Raw file content (string)
-* `path` - Current file location (raises error if not written)
-* `initial_path` - Original file location
-* `dimensions` - Array of [width, height]
-* `write(path = nil)` - Write to file (temp directory if no path)
-
-== Method Signatures
-
-=== Vectory::Eps.from_path
-
-[source,ruby]
-----
-def self.from_path(path)
-  # @param path [String] Path to EPS file
-  # @return [Vectory::Eps] EPS image object
-end
-----
-
-=== Vectory::Eps#to_svg
-
-[source,ruby]
-----
-def to_svg
-  # @return [Vectory::Svg] Converted SVG image
-  # @raise [Vectory::ConversionError] If conversion fails
-end
-----
-
-=== Vectory::Eps#dimensions
-
-[source,ruby]
-----
-def dimensions
-  # @return [Array<Integer>] [width, height] in points
-  # @raise [Vectory::InkscapeQueryError] If query fails
-end
-----
-
-=== Vectory::Eps#write
-
-[source,ruby]
-----
-def write(path = nil)
-  # @param path [String, nil] Output path (uses temp if nil)
-  # @return [String] Path to written file
-  # @raise [Vectory::SystemCallError] If write fails
-end
-----
-
-== See Also
-
-* link:../features/[Features] - Feature documentation
-* link:../guides/[Guides] - How-to guides
-* link:../understanding/[Understanding] - Internal architecture
+* link:../features/[Features] states what Vectory does with a loaded drawing.
+* link:../guides/[Guides] resolves failures.
+* link:../understanding/[Understanding] states how the gem is built.

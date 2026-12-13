@@ -1,0 +1,150 @@
+---
+layout: default
+title: PS and SVG
+parent: Reference
+nav_order: 4
+---
+= PS and SVG
+
+This page documents the conversion between PostScript (PS) and Scalable Vector Graphics (SVG) in both directions.
+
+== Purpose
+
+This page records the two conversions that connect a plain PostScript program and SVG, which the `postsvg` transformer performs directly. Each direction is one step, and no intermediate format is involved.
+
+== The two directions
+
+[cols="2,2,2,3",options="header"]
+|===
+|Direction|Ruby method|Transformer|Command
+
+|PS to SVG
+|`Vectory::Ps#to_svg`
+|`Postsvg.convert`
+|`vectory -f svg diagram.ps`
+
+|SVG to PS
+|`Vectory::Svg#to_ps`
+|`Postsvg.to_ps`
+|`vectory -f ps drawing.svg`
+|===
+
+[source,ruby]
+----
+module Vectory
+  class Ps < Vector
+    def to_svg
+      Svg.from_content(Postsvg.convert(content))
+    end
+  end
+
+  class Svg < Vector
+    def to_ps
+      Ps.from_content(Postsvg.to_ps(content))
+    end
+  end
+end
+----
+
+The implementation of `Vectory::Ps#to_svg` is the same statement as the implementation of `Vectory::Eps#to_svg`, because the transformer reads both flavors of PostScript with one parser.
+
+== PS to SVG
+
+The transformer reads the PostScript source with a comment-aware lexer, builds a program of typed records, and renders SVG from those records. A `%%BoundingBox` comment sizes the `viewBox` of the result when the source declares one.
+
+The following command converts a PostScript file and writes an SVG file beside it.
+
+[source,shell]
+----
+vectory -f svg -o diagram.svg diagram.ps
+----
+
+The following Ruby statement returns the SVG bytes as a string.
+
+[source,ruby]
+----
+require "vectory"
+
+Vectory::Ps.from_path("diagram.ps").to_svg.content
+----
+
+A drawing may also start from a string that the caller already holds.
+
+[source,ruby]
+----
+content = File.read("diagram.ps")
+Vectory::Ps.from_content(content).to_svg
+----
+
+=== What the forward direction does not carry
+
+The gaps of the forward direction are the gaps of the `postsvg` transformer at version 0.3.1, and link:../eps-svg/[EPS and SVG] states them. The one that a caller meets most often is text, which becomes an SVG `<text>` element without font metrics. A drawing whose text has to keep its appearance needs that text converted to outlines in the source.
+
+== SVG to PS
+
+The transformer parses the SVG into element value objects, translates those elements into typed records, and serializes the records as a plain PostScript program without the encapsulation header.
+
+The following command converts an SVG file and writes a PostScript file beside it.
+
+[source,shell]
+----
+vectory -f ps -o drawing.ps drawing.svg
+----
+
+The following Ruby statement writes the result and returns the path.
+
+[source,ruby]
+----
+Vectory::Svg.from_path("drawing.svg").to_ps.write("drawing.ps").path
+----
+
+The difference between this conversion and the conversion to EPS is the header alone. `Postsvg.to_ps` writes a plain program, and `Postsvg.to_eps` writes the same program with the EPSF-3.0 header that makes the result an encapsulated file.
+
+== Rendering a PostScript drawing to PNG
+
+A PostScript source reaches PNG through SVG. The `to_png` method of `Vectory::Ps` converts to SVG first and then renders that SVG, so a PostScript drawing that contains text needs an explicit font at the render step.
+
+The following conversion of a fixture of the gem's test suite fails for that reason. The fixture draws its text in Helvetica, and no font was supplied.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png spec/examples/ps2svg/img.ps
+No font face was given for font family "Helvetica"
+----
+
+The status of that command is 4. The remedy is to name a font file for the family that the drawing requests, and the family in the option has to satisfy two conditions at once. It has to equal the family name that the font bytes declare, and it has to equal the family that the drawing requests.
+
+The following example renders a drawing that requests the family Arial with a font file whose metadata declares that family.
+
+[source,shell]
+----
+vectory -f png -o diagram.png \
+  --font 'Arial=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
+----
+
+A family in the option that differs from the family that the font bytes declares is refused rather than registered. The following command names the family `Arial Bold` for a file whose metadata declares `Arial`, and the renderer reports the mismatch.
+
+[source,shell]
+----
+$ vectory -f png -o diagram.png \
+    --font 'Arial Bold=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
+Font face is unreadable, or its own family name differs from the family it was given
+----
+
+link:../png/[PNG output] documents the font contract, the fallback faces and the substitution warnings in full.
+
+== The evidence for the pair
+
+The gem's own suite converts the fixture `spec/examples/ps2svg/img.ps` through `to_svg` and asserts the format of the result against the committed reference file of that fixture. It converts `spec/examples/svg2ps/img.svg` through `to_ps` and asserts the result against the reference file of that fixture.
+
+The `postsvg` transformer proves the reverse direction with a round-trip contract over a pinned SVG corpus, and the manifest of that corpus records the families that the contract covers together with the known gaps of each family.
+
+== The relationship to the EPS pair
+
+EPS is a PostScript program with an encapsulation header and a `%%BoundingBox` comment, and the detection tells the two flavors apart by that header. link:../eps-svg/[EPS and SVG] documents the same two directions for an encapsulated source, and link:../eps-ps/[EPS and PS] documents the conversion between the two flavors.
+
+== Next steps
+
+* link:../eps-svg/[EPS and SVG] documents the same directions for an encapsulated source.
+* link:../eps-ps/[EPS and PS] documents the conversion between the two PostScript flavors.
+* link:../png/[PNG output] documents the render step and its font contract.

@@ -10,137 +10,109 @@ permalink: /
 :toclevels: 2
 
 [.lead]
-Vectory provides pairwise vector image conversion for Ruby applications, supporting EPS, PS, EMF, SVG, and PDF formats through integration with external conversion tools.
+Vectory is a Ruby gem that converts vector drawings between Encapsulated PostScript (EPS), PostScript (PS), Enhanced Metafile (EMF) and Scalable Vector Graphics (SVG) in both directions, and that renders Portable Network Graphics (PNG) output from each of those four formats.
 
 toc::[]
 
-== Welcome
+== The problem Vectory addresses
 
-Vectory helps you:
+Vector drawings arrive in the formats that their authoring tools emit, and those formats rarely agree. A figure prepared in a Microsoft Windows application is an EMF file, a figure exported from a desktop publishing tool is an EPS or a PS file, and a figure written for the web is an SVG file. A document pipeline that accepts figures from several sources therefore has to read all of these formats and has to write the one format that its renderer accepts.
 
-* **Convert** between vector image formats (EPS, PS, EMF, SVG, PDF)
-* **Preserve** document metadata and bounding boxes
-* **Leverage** external tools (Inkscape, Ghostscript) and the emfsvg gem for reliable conversions
-* **Process** images from files, content, or data URIs
-* **Query** image dimensions without full rendering
+The conventional answer to this problem installs a desktop vector editor on the host and drives it from a command line. That answer places a large graphical application on every machine that performs a conversion, including continuous integration machines and container images, and it makes the converted bytes depend on the version of that application.
 
-== Quick Navigation
+Vectory answers the problem inside Ruby. Every conversion is a model-to-model transformation between typed representations of the source format and the target format, and no conversion in Vectory starts an external process. The command-line interface and the Ruby interface call the same conversions, so the two interfaces cannot disagree about what is supported.
 
-=== By Your Role
+== Supported conversions
 
-**Application Developer**::
-Start with link:features/ruby-api/[Ruby API] to integrate Vectory into your applications.
+The input format is detected from the content of the file rather than from its name. Each of the four input formats converts to every other vector format and to PNG, and no format converts to itself. PNG is output-only, so a PNG file is never an input file.
 
-**Metanorma User**::
-Start with link:guides/metanorma-integration[Metanorma Integration] for SVG mapping in XML documents.
+[cols="1,3",options="header"]
+|===
+|Input format|Output formats
 
-**Library Maintainer**::
-Start with link:understanding/architecture[Architecture] to understand Vectory's design.
+|`eps`
+|`ps`, `emf`, `svg`, `png`
 
-=== By Task
+|`ps`
+|`eps`, `emf`, `svg`, `png`
 
-**Convert EPS to SVG**::
-* link:getting-started/quick-start#converting-eps-to-svg[Quick Start: EPS to SVG]
-* link:features/conversion/[Conversion Features]
+|`emf`
+|`eps`, `ps`, `svg`, `png`
 
-**Batch process images**::
-* link:guides/batch-processing[Guide: Batch Processing]
-* link:reference/api[API Reference]
+|`svg`
+|`eps`, `ps`, `emf`, `png`
+|===
 
-**Handle format detection**::
-* link:features/format-detection[Format Detection]
-* link:guides/error-handling[Guide: Error Handling]
+The command `vectory --help` prints the same table, and a specification in the test suite compares the table with the conversion methods that the format classes define, so the table cannot drift away from the code.
 
-**Query image dimensions**::
-* link:guides/dimension-query[Guide: Dimension Query]
+Vectory does not read Portable Document Format (PDF) files and does not write them. The output format `pdf` is refused with exit status 3 and the message that begins `Unsupported output format 'pdf'`.
 
-=== By Format
+== Two interfaces
 
-link:features/formats/eps[**EPS (Encapsulated PostScript)**]::
-PostScript-based vector format with bounding box support
+Vectory exposes one command-line program and one Ruby interface, and both are installed by the same gem.
 
-link:features/formats/ps[**PS (PostScript)**]::
-Full PostScript document format
+The command-line program is `vectory`. It accepts one input file and one output format, it prints its own help text from the conversion table above, and it reports every failure as a message with a documented exit status instead of a stack trace. See link:reference/cli/[Command-line reference].
 
-link:features/formats/emf[**EMF (Enhanced Metafile)**]::
-Windows vector metafile format
+The Ruby interface is the `Vectory` module. A caller loads a drawing into a format object with a factory method and converts it with a `to_<format>` method, and the result is an object of the target format class that can be written to a file, inspected, or converted again. See link:reference/api/[Ruby API reference].
 
-link:features/formats/svg[**SVG (Scalable Vector Graphics)**]::
-XML-based vector format for web graphics
+== Navigation
 
-link:features/formats/pdf[**PDF (Portable Document Format)**]::
-Intermediate format for conversion pipeline
+=== By role
 
-== Learning Path
+Application developer::
+The path begins with link:getting-started/quick-start/[Quick start], which performs a first conversion with the command line and with Ruby, and continues with link:reference/api/[Ruby API reference].
 
-=== Level 1: Get Started (5 minutes)
+Author of a build or continuous integration pipeline::
+The path begins with link:getting-started/installation/[Installation], which states what the host has to provide, and continues with link:reference/cli/[Command-line reference], which lists every option and every exit status.
 
-. link:getting-started/installation[Install Vectory]
-. link:getting-started/quick-start[Try basic examples]
-. link:getting-started/core-concepts[Understand core concepts]
+Maintainer of the gem or of a downstream converter::
+The path begins with link:understanding/architecture/[Architecture], which states how the format classes and the transformer gems are related, and continues with link:understanding/transformers/[Transformer architecture].
 
-=== Level 2: Learn Features (15 minutes)
+=== By task
 
-. link:features/conversion/[Conversion methods]
-. link:features/format-detection/[Automatic format detection]
-. link:features/dimension-query/[Dimension queries]
+Convert one file from the command line::
+link:reference/cli/[Command-line reference] lists the options and the exit statuses.
 
-=== Level 3: Understand Vectory (30 minutes)
+Convert a drawing from Ruby::
+link:reference/api/[Ruby API reference] documents the factory methods, the conversion methods and the image lifecycle.
 
-. link:understanding/architecture[Architecture overview]
-. link:understanding/external-dependencies/[External tools: Inkscape and Ghostscript]
-. link:understanding/conversion-pipeline/[Conversion pipeline]
+Understand one conversion in isolation::
+link:reference/eps-svg/[EPS and SVG], link:reference/ps-svg/[PS and SVG] and link:reference/emf-svg/[EMF and SVG] document the direct transformer lanes, and link:reference/eps-ps/[EPS and PS], link:reference/eps-emf/[EPS and EMF] and link:reference/ps-emf/[PS and EMF] document the conversions that pass through SVG.
 
-=== Level 4: Advanced Topics (As needed)
+Render a PNG image::
+link:reference/png/[PNG output] documents the size options, the explicit font requirement, the enforced limits and the platform packages.
 
-* link:features/speed[Speed optimizations]
-* link:guides/metanorma-integration[Metanorma SVG mapping]
-* link:reference/error-handling[Error handling reference]
+Detect a format from file content::
+link:features/format-detection/[Format detection] documents the byte signatures and the order in which they are tested.
 
-== Popular Topics
+Resolve a failure::
+link:guides/error-handling/[Error handling] lists every error class with its cause, and link:reference/cli/[Command-line reference] lists the exit statuses.
 
-* link:features/conversion/[Supported Conversions] - All format-to-format conversion paths
-* link:reference/api[Public API] - Complete class and method reference
-* link:features/inkscape-version[Inkscape Version Handling] - Version 0.x vs 1.x+ compatibility
-* link:guides/error-handling[Error Handling] - Common errors and solutions
-* link:reference/configuration[Configuration Options] - Environment variables and settings
+=== By format
+
+EPS (Encapsulated PostScript)::
+A PostScript language file that carries a `%%BoundingBox` comment. Vectory reads it with the postsvg transformer. See link:reference/eps-svg/[EPS and SVG].
+
+PS (PostScript)::
+A PostScript language file without the encapsulation header. Vectory reads it with the postsvg transformer. See link:reference/ps-svg/[PS and SVG].
+
+EMF (Enhanced Metafile)::
+A binary Windows metafile of graphics-device-interface records. Vectory reads it with the emfsvg transformer. See link:reference/emf-svg/[EMF and SVG].
+
+SVG (Scalable Vector Graphics)::
+An XML document. Vectory parses it with the leptris XML library, and every conversion between two non-SVG formats passes through it. See link:reference/api/[Ruby API reference].
+
+PNG (Portable Network Graphics)::
+A raster image that Vectory writes and never reads. See link:reference/png/[PNG output].
 
 == Requirements
 
-Vectory requires external tools for vector image conversion:
+The host has to provide a Ruby interpreter and nothing else. The gem declares Ruby 3.1 or later as its `required_ruby_version`, and two of its dependencies declare Ruby 3.2 or later, which are the `svgpng` renderer and the `fontisan` gem that `emfsvg` brings. A Ruby of version 3.2 or later is therefore what the complete dependency set resolves on.
 
-=== Required Tools
+The gem installs its own format transformers as Ruby dependencies, and those transformers are `postsvg` for PostScript and EPS, `emfsvg` for EMF, and `svgpng` for PNG rendering. Vectory does not require a vector editor, a PostScript interpreter, or any other conversion tool on the host. The gem contains no reference to such a tool, and no conversion starts a process outside the Ruby interpreter.
 
-* **Inkscape** (version 0.92 or later recommended)
-** for SVG ↔ EPS/PS/EMF/PDF conversions
-** for dimension queries
-** Version 1.0+ recommended; 1.3.0 for Windows (1.3.1+ has EPS/PS issues)
+PNG rendering is the one operation that needs a compiled library. That library is packaged inside the platform-specific `svgpng` gem for seven targets, which are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`, and no compiler is involved at installation. On any other platform RubyGems selects a Ruby shell package of the same version; every non-PNG conversion continues to work, and a PNG request raises `Vectory::UnsupportedPlatformError`. link:features/external-dependencies/[External dependencies] states the complete requirement.
 
-* **Ghostscript** (version 9.0 or later)
-** for EPS/PS → PDF conversion (bounding box preservation)
-** required for EPS and PS format support
+== Getting help
 
-* **Ruby** (version 3.1 or later)
-** runtime environment for Vectory gem
-
-=== Ruby Gems (installed automatically)
-
-* **emfsvg** (~> 0.1)
-** for EMF → SVG conversion
-** pure-Ruby; provides Windows EMF format support
-
-* **moxml** (~> 0.5)
-** for XML/HTML parsing (Metanorma integration)
-
-See link:getting-started/installation[Installation] for detailed setup instructions including platform-specific requirements.
-
-== Getting Help
-
-**Found a bug?**::
-link:https://github.com/metanorma/vectory/issues[Report an issue on GitHub]
-
-**Have a question?**::
-Search this documentation or check link:reference/glossary[Glossary]
-
-**Want to contribute?**::
-See link:contributing[Contributing to Documentation]
+A defect report or a question belongs in the issue tracker of the repository at https://github.com/claricle/vectory/issues[github.com/claricle/vectory/issues]. The source of this documentation is the `docs` directory of the same repository, and the documentation is published from the `main` branch by the `docs` workflow.

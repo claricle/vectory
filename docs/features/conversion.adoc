@@ -1,207 +1,154 @@
 ---
 layout: default
-title: Conversion Features
+title: Conversion
 parent: Features
 nav_order: 1
 ---
-= Conversion Features
+= Conversion
 
-How Vectory converts between vector image formats.
+This page states which transformer performs which of the twelve vector conversions.
 
-== Overview
+== Purpose
 
-Vectory supports pairwise conversion between EPS, PS, EMF, SVG, and PDF formats. Conversions are performed through external tools (Inkscape, Ghostscript) and the emfsvg gem, with a unified Ruby interface.
+This page explains the conversion capability as a whole. The reference section documents each pair in isolation, and this page states the rule that decides the path of a conversion, so that a reader can predict the path of a conversion that is not written out on the page.
 
-== Conversion Paths
+== The rule that decides the path of a conversion
 
-=== Direct Conversions (via Inkscape)
+Vectory uses three transformers, and each of them converts between one non-SVG format and SVG. The `postsvg` transformer converts PostScript and EPS to SVG and converts SVG to PostScript and EPS. The `emfsvg` transformer converts EMF to SVG and SVG to EMF. SVG is therefore the only format that every transformer can produce and the only format that every transformer can consume.
 
-Inkscape handles direct conversions between SVG and other formats:
+The rule follows from that arrangement. A conversion whose source or target is SVG is performed by one transformer in one step. A conversion whose source and target are both non-SVG formats is performed in two steps through an SVG object in the middle.
 
-* **SVG → EPS**: Export SVG to Encapsulated PostScript
-* **SVG → PS**: Export SVG to PostScript
-* **SVG → PDF**: Export SVG to PDF
-* **EPS → SVG**: Import EPS and export to SVG
-* **PS → SVG**: Import PS and export to SVG
-* **PDF → SVG**: Import PDF and export to SVG
+The twelve vector conversions are the following, and the table names the transformer or the transformers that perform each of them.
 
-[source,ruby]
-----
-# Direct conversion examples
-svg_to_eps = Vectory::Svg.from_path("diagram.svg").to_eps
-eps_to_svg = Vectory::Eps.from_path("diagram.eps").to_svg
-----
-
-=== Direct Conversions (via postsvg)
-
-EPS and PS files are converted to SVG directly by the postsvg gem (pure Ruby, no Ghostscript or Inkscape):
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-svg = eps.to_svg  # Uses postsvg directly
-
-ps = Vectory::Ps.from_path("diagram.ps")
-svg = ps.to_svg   # Also postsvg
-----
-
-postsvg reads the `%%BoundingBox` DSC comment to size the viewBox. Limitations: text/font rendering, image embedding, gradients/patterns, CMYK, and PS Level 2/3 advanced operators are not yet supported by postsvg upstream — EPS/PS files using those features will silently degrade.
-
-=== Two-Step Conversions (EPS/PS → PDF/PS/EMF)
-
-=== EMF Conversions (via emfsvg)
-
-EMF files are converted using the emfsvg gem:
-
-[source,ruby]
-----
-# EMF to SVG conversion
-emf = Vectory::Emf.from_path("chart.emf")
-svg = emf.to_svg  # Uses emfsvg gem
-
-# SVG to EMF conversion (also emfsvg, no Inkscape needed)
-emf = Vectory::Svg.from_path("chart.svg").to_emf
-----
-
-== Conversion Matrix
-
-[cols="2,1a,2a"]
+[cols="1,1,3",options="header"]
 |===
-|Source|Target|Tool Used
+|Source|Target|Path of the conversion
 
-|SVG|EPS|Inkscape
-|SVG|PS|Inkscape
-|SVG|EMF|emfsvg gem
-|SVG|PDF|Inkscape
+|EPS
+|SVG
+|`postsvg` parses the EPS source into a typed program and renders SVG from that program.
 
-|EPS|SVG|postsvg gem
-|EPS|PDF|Ghostscript
-|EPS|PS|Via PDF intermediate
+|EPS
+|PS
+|The conversion to SVG, and then `postsvg` serializes the SVG into PostScript.
 
-|PS|SVG|postsvg gem
-|PS|PDF|Ghostscript
-|PS|EPS|Via PDF intermediate
+|EPS
+|EMF
+|The conversion to SVG, and then `emfsvg` translates the SVG into EMF records.
 
-|EMF|SVG|emfsvg gem
-|EMF|EPS|Via SVG intermediate
-|EMF|PS|Via SVG intermediate
+|PS
+|SVG
+|`postsvg` parses the PS source into a typed program and renders SVG from that program.
 
-|PDF|SVG|Inkscape
-|PDF|EPS|Via SVG intermediate
-|PDF|PS|Via SVG intermediate
+|PS
+|EPS
+|The conversion to SVG, and then `postsvg` serializes the SVG with the EPSF-3.0 header.
+
+|PS
+|EMF
+|The conversion to SVG, and then `emfsvg` translates the SVG into EMF records.
+
+|EMF
+|SVG
+|`emfsvg` parses the metafile into the typed record model of the `emf` gem and renders SVG from those records.
+
+|EMF
+|EPS
+|The conversion to SVG, and then `postsvg` serializes the SVG with the EPSF-3.0 header.
+
+|EMF
+|PS
+|The conversion to SVG, and then `postsvg` serializes the SVG into PostScript.
+
+|SVG
+|EPS
+|`postsvg` parses the SVG and serializes it with the EPSF-3.0 header.
+
+|SVG
+|PS
+|`postsvg` parses the SVG and serializes it into PostScript.
+
+|SVG
+|EMF
+|`emfsvg` parses the SVG, translates it into EMF records, and serializes those records with the model of the `emf` gem.
 |===
 
-== Quality Considerations
+The rule is visible in the implementation of the format classes. `Vectory::Eps#to_emf` is implemented as `to_svg.to_emf`, and `Vectory::Emf#to_ps` is implemented as `to_svg.to_ps`, and `Vectory::Svg#to_eps` calls `Postsvg.to_eps` directly.
 
-=== BoundingBox Preservation
+== What a conversion produces
 
-Ghostscript preserves exact BoundingBox dimensions from EPS/PS files when converting to PDF:
+A conversion method returns an object of the target class and does not write a file. The bytes of the drawing are held in memory until a caller invokes `write`, which gives the caller the choice between inspecting the intermediate result, converting it again, and storing it.
 
 [source,ruby]
 ----
+require "vectory"
+
 eps = Vectory::Eps.from_path("diagram.eps")
-pdf = eps.to_pdf  # BoundingBox preserved exactly
+
+# The intermediate SVG object is an ordinary object.
+svg = eps.to_svg
+svg.class     # Vectory::Svg
+svg.content   # the SVG bytes
+
+# The second hop consumes that object.
+emf = svg.to_emf
+emf.class     # Vectory::Emf
 ----
 
-=== Font Handling
+The composed expression and the direct method reach the same target class.
 
-* **Ghostscript**: Embeds fonts in PDF intermediate
-* **Inkscape**: May convert fonts to paths for SVG output
+[source,ruby]
+----
+eps.to_emf.class        # Vectory::Emf
+eps.to_svg.to_emf.class # Vectory::Emf
+----
 
-=== Precision
+== PNG output
 
-Vector graphics maintain full precision through conversions. Rasterization does not occur.
+PNG is output-only, and every vector class renders to PNG. The four `to_png` methods take the same keyword arguments, which are the render profile and the two font collections, and the three methods on `Vectory::Eps`, `Vectory::Ps` and `Vectory::Emf` convert to SVG first and then render that SVG.
+
+[source,ruby]
+----
+png = Vectory::Emf.from_path("chart.emf").to_png(
+  profile: { width: 1200, background: "#ffffff" },
+  fonts: {},
+  fallback_fonts: [],
+)
+png.class  # Vectory::Png
+----
+
+The renderer does not search the fonts of the host, so a drawing that contains text needs a font file that the caller names. link:../../reference/png/[PNG output] documents the profile, the font contract, the enforced limits and the error classes.
+
+== The conversions that Vectory refuses
+
+Three conversions are refused, and the command line reports each of them with its own status.
+
+A file is not converted to its own format, because a conversion to the same format is not a transformation of the drawing. The command line reports this case with exit status 7.
+
+A PNG file is not an input file, because PNG is a raster format and Vectory converts vector drawings. The command line reports a PNG input with exit status 2.
+
+PDF is neither an input format nor an output format. The command line reports `-f pdf` with exit status 3 and the message that begins `Unsupported output format 'pdf'`.
+
+The reference section documents each conversion pair with its path. link:../../reference/eps-svg/[EPS and SVG], link:../../reference/ps-svg/[PS and SVG] and link:../../reference/emf-svg/[EMF and SVG] cover the direct lanes, and link:../../reference/eps-ps/[EPS and PS], link:../../reference/eps-emf/[EPS and EMF] and link:../../reference/ps-emf/[PS and EMF] cover the pairs that pass through SVG.
+
+== How compatibility is established
+
+Each transformer proves its own compatibility, and Vectory inherits that evidence rather than replacing it with an assertion of its own.
+
+The `emfsvg` transformer enforces compatibility with strict byte comparisons against a pinned corpus and against committed SVG artifacts, and it treats a lossy semantic matcher as a diagnostic tool rather than as an acceptance gate. The `postsvg` transformer proves its reverse direction with a round-trip contract over a pinned SVG corpus, and it compares the program that it built from the SVG with the program that it parsed from the PostScript it emitted.
+
+Vectory adds its own specification suite over the composition, which is the part that neither transformer can test. That suite converts each fixture of the repository through the documented path of its pair and asserts the result against the committed reference file of that pair. The assertion differs by pair. A conversion from SVG or EMF that ends in PostScript or EPS is compared as normalized text, in which a creation date and a creator string are substituted before the comparison. EMF to SVG is compared as equivalent XML. A conversion that starts from EPS or PS is asserted by the format signature of its result, and the reference file of that pair records a bounding-box comment that differs from the one that the current transformer emits. The suite also checks the conversion table of the command line against the public conversion methods of the format classes, so a method and the help text cannot disagree.
 
 == Performance
 
-=== Conversion Speed
+No conversion in Vectory starts an external process, so the cost of a conversion is the cost of parsing the source into a model and serializing the target from that model. Two consequences follow.
 
-* **Direct conversions** (via Inkscape): ~1-3 seconds for typical files
-* **Two-step conversions** (EPS/PS → SVG): ~2-5 seconds (Ghostscript + Inkscape)
-* **EMF conversions** (via emfsvg): ~1-2 seconds
+A conversion that passes through SVG parses the source twice, once into the intermediate SVG and once out of it, because the intermediate hop serializes the SVG bytes and the second transformer parses those bytes again. A caller who needs the same drawing in several formats therefore converts from SVG once instead of converting the non-SVG source repeatedly.
 
-=== Caching
+The two transformers take seconds to load, and the command line loads them only when a conversion needs one. The `--version` and `--help` options of the program do not load a transformer at all.
 
-Vectory caches external tool information:
+== Next steps
 
-* **Inkscape version**: Detected once per session
-* **Tool paths**: Discovered once and cached
-
-[source,ruby]
-----
-# Version detection is cached
-inkscape = Vectory::InkscapeWrapper.instance
-puts inkscape.version  # Cached result
-----
-
-== Common Conversion Tasks
-
-=== Batch Conversions
-
-Convert multiple files in a directory:
-
-[source,ruby]
-----
-Dir["diagrams/*.eps"].each do |eps_file|
-  svg = Vectory::Eps.from_path(eps_file).to_svg
-  svg.write(eps_file.sub(".eps", ".svg"))
-end
-----
-
-=== Content Conversion
-
-Convert from content string without writing to disk:
-
-[source,ruby]
-----
-eps_content = File.read("diagram.eps")
-svg = Vectory::Eps.from_content(eps_content).to_svg
-svg_content = svg.content
-----
-
-=== Dimension-Preserving Conversion
-
-Query dimensions before conversion:
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-width, height = eps.dimensions
-puts "Original size: #{width}x#{height}"
-
-svg = eps.to_svg
-svg_width, svg_height = svg.dimensions
-puts "Converted size: #{svg_width}x#{svg_height}"
-----
-
-== Error Handling
-
-=== Conversion Failures
-
-[source,ruby]
-----
-begin
-  svg = Vectory::Eps.from_path("invalid.eps").to_svg
-rescue Vectory::ConversionError => e
-  puts "Conversion failed: #{e.message}"
-  puts "Diagnostics: #{e.diagnostics}"
-end
-----
-
-=== Tool Not Found
-
-[source,ruby]
-----
-begin
-  svg = Vectory::Eps.from_path("diagram.eps").to_svg
-rescue Vectory::InkscapeNotFoundError => e
-  puts "Inkscape not found: #{e.message}"
-  puts "Install Inkscape or set INKSCAPE_PATH"
-end
-----
-
-== See Also
-
-* link:../understanding/conversion-pipeline/[Conversion Pipeline] - Internal conversion architecture
-* link:../guides/error-handling/[Error Handling Guide] - Common errors and solutions
-* link:../reference/api/[API Reference] - Conversion method documentation
+* link:../../reference/cli/[Command-line reference] lists the options and the exit statuses of the program.
+* link:../../reference/api/[Ruby API reference] documents the conversion methods of each class.
+* link:../../understanding/transformers/[Transformer architecture] states how each transformer is built.

@@ -1,0 +1,131 @@
+---
+layout: default
+title: EPS and SVG
+parent: Reference
+nav_order: 3
+---
+= EPS and SVG
+
+This page documents the conversion between Encapsulated PostScript (EPS) and Scalable Vector Graphics (SVG) in both directions.
+
+== Purpose
+
+This page records the two conversions that connect EPS and SVG, which the `postsvg` transformer performs directly. Each direction is one step, and no intermediate format is involved.
+
+== The two directions
+
+[cols="2,2,2,3",options="header"]
+|===
+|Direction|Ruby method|Transformer|Command
+
+|EPS to SVG
+|`Vectory::Eps#to_svg`
+|`Postsvg.convert`
+|`vectory -f svg diagram.eps`
+
+|SVG to EPS
+|`Vectory::Svg#to_eps`
+|`Postsvg.to_eps`
+|`vectory -f eps drawing.svg`
+|===
+
+The two methods are the only implementations of the pair. `Vectory::Eps#to_svg` wraps the result of the transformer in an SVG object, and `Vectory::Svg#to_eps` wraps its result in an EPS object.
+
+[source,ruby]
+----
+module Vectory
+  class Eps < Vector
+    def to_svg
+      Svg.from_content(Postsvg.convert(content))
+    end
+  end
+
+  class Svg < Vector
+    def to_eps
+      Eps.from_content(Postsvg.to_eps(content))
+    end
+  end
+end
+----
+
+== EPS to SVG
+
+The transformer reads the EPS source with a comment-aware lexer, builds a program of typed records, and renders SVG from those records. The `%%BoundingBox` comment of the source sizes the `viewBox` of the result.
+
+The following command converts an EPS file and writes an SVG file beside it.
+
+[source,shell]
+----
+vectory -f svg -o diagram.svg diagram.eps
+----
+
+The following Ruby statement returns the SVG bytes as a string.
+
+[source,ruby]
+----
+require "vectory"
+
+Vectory::Eps.from_path("diagram.eps").to_svg.content
+----
+
+The intrinsic size of the source is available before the conversion, and the size of the result is available after it. The EPS object reads its size from the `%%BoundingBox` comment, and the SVG object reads its size from the `width` and `height` attributes of its root element.
+
+[source,ruby]
+----
+eps = Vectory::Eps.from_path("diagram.eps")
+eps.width     # the width that the bounding box declares
+eps.height    # the height that the bounding box declares
+
+svg = eps.to_svg
+svg.width     # the width of the SVG root element
+----
+
+=== What the forward direction does not carry
+
+The `postsvg` transformer documents its own gaps at version 0.3.1, and a conversion that meets one of them does not fail. The transformer emits a result that omits the effect, which is why the gaps are stated here rather than left to be discovered.
+
+* Text rendering is stubbed. The `show` operator becomes an SVG `<text>` element without font metrics, so a drawing whose text has to keep its appearance needs that text converted to outlines in the source.
+* A raster image and an image mask become an SVG `<image>` element with a placeholder.
+* Level 3 shading of types 4 to 7, and forms, are stubbed.
+* A user-defined procedure is parsed, and only a first-order one executes.
+* Document-level structuring comments other than `%%BoundingBox` and `%%HiResBoundingBox` are captured and are not re-emitted.
+
+== SVG to EPS
+
+The transformer parses the SVG into element value objects, translates those elements into the same typed records, and serializes the records with the EPSF-3.0 header that makes the result an encapsulated file.
+
+The following command converts an SVG file and writes an EPS file beside it.
+
+[source,shell]
+----
+vectory -f eps -o drawing.eps drawing.svg
+----
+
+The following Ruby statement writes the result and returns the path.
+
+[source,ruby]
+----
+Vectory::Svg.from_path("drawing.svg").to_eps.write("drawing.eps").path
+----
+
+=== What the reverse direction covers
+
+The `postsvg` transformer documents the SVG elements that its reverse direction handles, which are `svg`, `g`, `path` with the full command set of movement, lines, curves and arcs, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `image`, `defs` and `clipPath`. An arc path is emitted as the equivalent PostScript arc operator through the endpoint-to-center conversion of the SVG specification.
+
+The same transformer documents the elements whose paint it does not preserve. A linear or radial gradient that a `url()` value names is flattened to a plain fill, and the manifest of its round-trip corpus records that flattening as an intentional loss rather than as a defect.
+
+== The evidence for the pair
+
+The gem's own suite converts the fixture `spec/examples/eps2svg/img.eps` through `to_svg` and asserts the format of the result against the committed reference file of that fixture. It converts `spec/examples/svg2eps/img.svg` through `to_eps` and compares the normalized text of the result with the committed reference file of that fixture.
+
+The `postsvg` transformer proves the reverse direction with a round-trip contract over a pinned SVG corpus. That contract turns an SVG document into PostScript and back, and it compares the program that it built with the program that it parsed.
+
+== The relationship to the PS pair
+
+EPS and PS differ in one respect that matters to a conversion, which is the encapsulation header. The two classes of Vectory share the same conversion code for that reason, and link:../ps-svg/[PS and SVG] documents the same two directions for a plain PostScript source. link:../eps-ps/[EPS and PS] documents the conversion between the two PostScript flavors, which passes through SVG.
+
+== Next steps
+
+* link:../ps-svg/[PS and SVG] documents the same directions for a plain PostScript source.
+* link:../eps-ps/[EPS and PS] documents the conversion between the two PostScript flavors.
+* link:../../features/format-detection/[Format detection] states how an EPS file is told apart from a PS file.

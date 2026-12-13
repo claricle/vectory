@@ -6,207 +6,61 @@ has_children: true
 ---
 = Features
 
-Explore Vectory's conversion capabilities and format support.
+This section explains what Vectory does with a file after the file has been loaded.
 
-== Overview
+== Purpose
 
-Vectory provides pairwise vector image conversion between EPS, PS, EMF, SVG, and PDF formats. This section covers all supported formats, conversion methods, and special features.
+This section covers the three capabilities that a caller invokes: the conversion of a drawing between formats, the detection of a format from file content, and the declaration of what the host has to provide. The reference section documents each conversion pair in isolation, and this section explains the capabilities as a whole.
 
-== Supported Formats
+== The scope of the gem
 
-=== Input Formats
+Vectory converts a vector drawing between EPS, PS, EMF and SVG in both directions, and it renders PNG output from each of those four formats. The gem does not read or write PDF files, and it does not invoke an external conversion tool.
 
-link:formats/eps[**EPS (Encapsulated PostScript)**]::
-PostScript-based vector format with bounding box support.
+The two boundaries are deliberate. A conversion that passes through an intermediate rasterization or through an external interpreter loses the structure of the drawing and makes the output depend on the version of a program that the host happens to have, and Vectory avoids both by converting between typed models of the formats.
 
-link:formats/ps[**PS (PostScript)**]::
-Full PostScript document format.
+== Conversion
 
-link:formats/emf[**EMF (Enhanced Metafile)**]::
-Windows vector metafile format.
+link:conversion/[Conversion] states which transformer performs which of the twelve vector conversions, and how a conversion whose source and target are both non-SVG formats passes through an SVG object.
 
-link:formats/svg[**SVG (Scalable Vector Graphics)**]::
-XML-based vector format for web graphics.
+The three transformers are the following gems, and the gem declares each of them as a dependency.
 
-=== Output Formats
-
-All input formats can be converted to:
-* link:formats/eps[EPS]
-* link:formats/ps[PS]
-* link:formats/emf[EMF]
-* link:formats/svg[SVG]
-* link:formats/pdf[PDF] (intermediate format)
-
-== Key Features
-
-link:conversion/[**Pairwise Conversion**]::
-Convert any supported format to any other format.
-+
-Transparent conversion through PDF intermediate format when needed.
-
-link:format-detection/[**Automatic Format Detection**]::
-Detect image format from file content, not just extension.
-+
-Uses magic numbers for EPS, PS, EMF; content inspection for SVG.
-
-link:dimension-query/[**Dimension Queries**]::
-Query image dimensions without full rendering.
-+
-Fast dimension retrieval using external tools.
-
-link:content-sources/[**Multiple Input Sources**]::
-Load images from files, content strings, or data URIs.
-
-link:speed/[**Performance**]::
-Efficient caching and external tool management.
-+
-Singleton pattern for Inkscape wrapper, version detection.
-
-== Conversion Paths
-
-Vectory uses different external tools depending on the source and target formats.
-
-=== Direct Conversions (via Inkscape)
-
-* **SVG → EPS/PS/PDF** (via Inkscape export)
-* **PDF → SVG** (via Inkscape import)
-
-Inkscape handles direct conversions to and from SVG format.
-
-=== Direct Conversions (via emfsvg)
-
-* **SVG ↔ EMF** (via emfsvg gem, both directions)
-
-The emfsvg gem provides bidirectional EMF ↔ SVG conversion in pure Ruby, with no external tool dependency.
-
-=== Direct Conversions (via postsvg)
-
-* **EPS → SVG** (via postsvg gem)
-* **PS → SVG** (via postsvg gem)
-
-The postsvg gem converts PS/EPS to SVG in pure Ruby, with no external tool dependency.
-
-=== Two-Step Conversions (via Ghostscript + Inkscape)
-
-* **EPS → PDF → SVG** (legacy path; replaced by postsvg for `Eps#to_svg`)
-* **PS → PDF → SVG** (legacy path; replaced by postsvg for `Ps#to_svg`)
-
-EPS/PS → PDF and EPS/PS → PS/EMF (via PDF intermediate) still go through Ghostscript.
-
-=== Conversion Tool Matrix
-
-[cols="2,2a"]
+[cols="2,3",options="header"]
 |===
-|Conversion|Tool Used
+|Transformer|Conversions that it performs
 
-|SVG ↔ EPS
-|Inkscape
+|`postsvg`
+|PostScript and EPS to SVG, and SVG to PostScript and EPS. The transformer reads the source with a comment-aware lexer and builds a typed program, and it emits SVG from that program or emits PostScript from a parsed SVG.
 
-|SVG ↔ PS
-|Inkscape
+|`emfsvg`
+|EMF to SVG, and SVG to EMF. The transformer reads the metafile into the typed record model of the `emf` gem and renders SVG from those records, and it translates a parsed SVG into records that the same model serializes.
 
-|SVG ↔ EMF
-|emfsvg gem (both directions)
-
-|SVG ↔ PDF
-|Inkscape
-
-|EPS → PDF
-|Ghostscript (preserves BoundingBox)
-
-|PS → PDF
-|Ghostscript (preserves BoundingBox)
-
-|EPS/PS → SVG
-|Ghostscript + Inkscape (two-step)
-
-|EMF → SVG
-|emfsvg gem (SVG → EMF also uses emfsvg)
+|`svgpng`
+|SVG bytes to PNG bytes. The transformer is the only compiled component, and it renders nothing until PNG output is requested.
 |===
 
-See link:conversion/[Conversion Features] for detailed conversion paths and options.
+No transformer starts an external process. Each of them parses the source into typed objects and serializes the target from those objects, which is what makes a conversion a model-to-model transformation rather than a transcription of bytes.
 
-== External Tool Integration
+== Format detection
 
-Vectory relies on external tools for actual conversion operations. The library provides a unified Ruby interface while delegating the heavy lifting to specialized tools.
+link:format-detection/[Format detection] states how `Vectory::FileMagic.detect` reads the first bytes of a file and returns a format symbol.
 
-link:inkscape-version/[**Inkscape Version Handling**]::
-Automatic version detection for 0.x vs 1.x+ syntax differences.
-+
-Vectory detects the installed Inkscape version and uses appropriate command-line syntax.
+The detection is independent of the file name, which matters because a file often carries a wrong extension. A fixture of the gem's own test suite is named `eps_but_svg_extension.svg`, and its content begins with the EPS signature, so the detection returns `:eps` and the command line converts the file as EPS.
 
-link:external-dependencies/[**External Dependencies**]::
-Comprehensive guide to all external tools and gems.
-+
-* **Inkscape** - Primary conversion engine for SVG, EPS, PS, EMF, PDF
-* **Ghostscript** - EPS/PS to PDF conversion with BoundingBox preservation
-* **emfsvg** - EMF format support via pure-Ruby gem
-* **moxml** - XML/HTML parsing for Metanorma integration
+== External dependencies
 
-link:timeout-handling/[**Timeout and Error Handling**]::
-Robust error handling for external tool failures.
-+
-Automatic tool discovery, timeout management, platform-specific process handling.
+link:external-dependencies/[External dependencies] states what the host has to provide, which is Ruby 3.1 or later and no conversion tool.
 
-== Special Features
+The page also states the one case in which a compiled package applies, which is PNG rendering on the seven platforms that have a native `svgpng` package, and it states the consequence for a host on any other platform.
 
-link:metadata/[**Metadata Preservation**]::
-Preserves document metadata during conversions.
+== What this section does not cover
 
-link:bounding-box/[**Bounding Box Handling**]::
-Maintains EPS/PS bounding box information through conversion pipeline.
+The reference section documents each conversion pair with the engine that performs it and the intermediate object that it produces. link:../reference/eps-svg/[EPS and SVG], link:../reference/ps-svg/[PS and SVG] and link:../reference/emf-svg/[EMF and SVG] cover the direct lanes, and link:../reference/eps-ps/[EPS and PS], link:../reference/eps-emf/[EPS and EMF] and link:../reference/ps-emf/[PS and EMF] cover the pairs that pass through SVG.
 
-link:metanorma-integration/[**Metanorma Integration**]::
-SVG mapping features for XML/HTML document processing.
-+
-Link rewriting, ID preservation, namespace handling.
+The command-line interface and the Ruby interface are documented in the reference section as well. link:../reference/cli/[Command-line reference] lists every option and every exit status, and link:../reference/api/[Ruby API reference] lists every public class and method.
 
-== Quick Examples
+== Next steps
 
-=== Convert EPS to SVG
-
-[source,ruby]
-----
-require 'vectory'
-
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
-svg.write("diagram.svg")
-----
-
-=== Detect Format from Content
-
-[source,ruby]
-----
-content = File.read("unknown_file")
-format = Vectory::FileMagic.detect_format(content)
-# => :eps, :ps, :emf, :svg, or :unknown
-----
-
-=== Query Dimensions
-
-[source,ruby]
-----
-eps = Vectory::Eps.from_path("diagram.eps")
-width, height = eps.dimensions
-puts "Size: #{width}x#{height}"
-----
-
-== Common Use Cases
-
-**Batch conversion**::
-Use link:guides/batch-processing[batch processing guide] for multiple files.
-
-**Format validation**::
-Use link:format-detection[format detection] to verify file types.
-
-**Dimension extraction**::
-Use link:dimension-query[dimension queries] for fast size retrieval.
-
-**Metanorma documents**::
-Use link:metanorma-integration[SVG mapping] for XML integration.
-
-== See Also
-
-* link:../understanding/[Understanding Vectory] - How features work internally
-* link:../guides/[Guides] - Practical how-to guides
-* link:../reference/[Reference] - Complete API documentation
+* link:conversion/[Conversion] explains the twelve vector conversions.
+* link:format-detection/[Format detection] explains the byte signatures.
+* link:external-dependencies/[External dependencies] states the requirement of the host.
+* link:../understanding/architecture/[Architecture] states how the transformers and the typed models are composed.

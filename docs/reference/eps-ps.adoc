@@ -1,0 +1,128 @@
+---
+layout: default
+title: EPS and PS
+parent: Reference
+nav_order: 6
+---
+= EPS and PS
+
+This page documents the conversion between Encapsulated PostScript (EPS) and plain PostScript (PS) in both directions.
+
+== Purpose
+
+This page records the two conversions that connect the two flavors of PostScript. Both directions pass through SVG, because the `postsvg` transformer converts between PostScript and SVG and does not convert between the two flavors directly.
+
+== The two directions
+
+[cols="2,2,3",options="header"]
+|===
+|Direction|Ruby method|Command
+
+|EPS to PS
+|`Vectory::Eps#to_ps`
+|`vectory -f ps diagram.eps`
+
+|PS to EPS
+|`Vectory::Ps#to_eps`
+|`vectory -f eps diagram.ps`
+|===
+
+Both methods are implemented as two hops. The first hop produces an SVG object and the second hop produces the target.
+
+[source,ruby]
+----
+module Vectory
+  class Eps < Vector
+    def to_ps
+      to_svg.to_ps
+    end
+  end
+
+  class Ps < Vector
+    def to_eps
+      to_svg.to_eps
+    end
+  end
+end
+----
+
+== The path of the conversion
+
+The conversion runs the forward direction of the transformer and then its reverse direction.
+
+[source,text]
+----
+EPS ──postsvg──▶ SVG ──postsvg──▶ PS
+PS ──postsvg──▶ SVG ──postsvg──▶ EPS
+----
+
+The intermediate hop serializes the SVG bytes, and the second hop parses those bytes again. The conversion therefore parses its input twice, and it uses one transformer for both hops.
+
+== EPS to PS
+
+The result is a plain PostScript program without the encapsulation header.
+
+[source,shell]
+----
+vectory -f ps -o diagram.ps diagram.eps
+----
+
+[source,ruby]
+----
+Vectory::Eps.from_path("diagram.eps").to_ps.content
+----
+
+The intermediate SVG object is an ordinary object that a caller can hold and convert again.
+
+[source,ruby]
+----
+svg = Vectory::Eps.from_path("diagram.eps").to_svg
+svg.class          # Vectory::Svg
+svg.to_ps.class    # Vectory::Ps
+----
+
+== PS to EPS
+
+The result is a PostScript program with the EPSF-3.0 header, which is what makes a file encapsulated. The reverse direction of the transformer writes that header when it serializes the records.
+
+[source,shell]
+----
+vectory -f eps -o diagram.eps diagram.ps
+----
+
+[source,ruby]
+----
+Vectory::Ps.from_path("diagram.ps").to_eps.write("diagram.eps").path
+----
+
+== What the pair preserves and what it changes
+
+The pair preserves the geometry, the fills, the strokes and the transforms that the reverse direction of the transformer covers. link:../eps-svg/[EPS and SVG] states the SVG elements that the reverse direction handles and the paint that it flattens.
+
+Every PostScript result of the pair carries a `%%BoundingBox` comment, which the reverse direction of the transformer writes. The comment of the result is not a copy of the comment of the source, because the emitted program wraps the drawing in a translation and a flip of the y axis and the comment describes the drawing after that wrapper. The following pair of values comes from the fixture `spec/examples/ps2eps/img.ps` and from the result of converting it.
+
+[source,text]
+----
+source  %%BoundingBox: 26 74 514 605
+result  %%BoundingBox: 26 -500 514 605
+----
+
+A caller who needs the size of the source therefore reads it from the source object rather than from the comment of the result.
+
+The pair also does not preserve what the forward direction of the transformer does not carry, which link:../eps-svg/[EPS and SVG] states. Text is the case that a caller meets most often, because the forward direction emits an SVG `<text>` element without font metrics.
+
+== The evidence for the pair
+
+The gem's own suite converts the fixture `spec/examples/eps2ps/img.eps` through `to_ps` and asserts the format of the result against the committed reference file of that fixture. It converts `spec/examples/ps2eps/img.ps` through `to_eps` and asserts the format of the result, where the assertion checks the PostScript signature of the result.
+
+The comparison for this pair is a check of the format and not a comparison of the content. The committed reference file of the `ps2eps` fixture records a bounding-box comment of `26 -500 488 531`, and the result of the current transformer records `26 -500 514 605`, so the reference file and the current output differ. A caller who needs a content comparison for this pair performs one against a reference that the current transformer produced.
+
+== The pairs that involve a third format
+
+Both PostScript flavors reach EMF through SVG as well, and those conversions use two transformers instead of one. link:../eps-emf/[EPS and EMF] documents the pair that starts from an encapsulated source, and link:../ps-emf/[PS and EMF] documents the pair that starts from a plain source.
+
+== Next steps
+
+* link:../eps-svg/[EPS and SVG] states what each hop preserves.
+* link:../ps-svg/[PS and SVG] states the same for a plain PostScript source.
+* link:../api/[Ruby API reference] documents the conversion methods of each class.
