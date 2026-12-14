@@ -53,9 +53,14 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      # continue-on-error while the crates.io Trusted Publisher registrations
+      # are pending: the release-PR creation only needs GITHUB_TOKEN; the
+      # publish (on release-PR merge) needs the exchanged token and fails
+      # loudly there if the registration is still missing.
       - name: Exchange the OIDC token for a crates.io publish token
         uses: rust-lang/crates-io-auth-action@v1
         id: auth
+        continue-on-error: true
 
       - name: Run release-plz
         uses: MarcoIeni/release-plz-action@v0.5
