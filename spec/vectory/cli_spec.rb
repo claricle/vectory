@@ -75,6 +75,17 @@ RSpec.describe Vectory::CLI do
       let(:reference) { "spec/examples/ps2eps/ref.eps" }
 
       it_behaves_like "converter", "eps"
+
+      it "writes EPS content matching the reference" do
+        with_tmp_dir do |dir|
+          output = File.join(dir, "output.eps")
+          status = described_class.start(["-f", "eps", "-o", output, input])
+
+          expect(status).to be Vectory::CLI::STATUS_SUCCESS
+          expect(File.binread(output))
+            .to be_equivalent_eps_to File.read(reference)
+        end
+      end
     end
 
     context "ps to emf" do

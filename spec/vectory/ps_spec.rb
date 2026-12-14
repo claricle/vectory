@@ -1,19 +1,18 @@
 require "spec_helper"
 
-# NOTE: Fixtures can be regenerated using external tools (Ghostscript, Inkscape, cairo):
+# NOTE: PS to SVG fixtures can be regenerated using external tools:
 # bundle exec ruby spec/support/fixture_generator.rb
 
 RSpec.describe Vectory::Ps do
   describe "#to_eps" do
     let(:input)     { "spec/examples/ps2eps/img.ps" }
-    # let(:reference) { "spec/examples/ps2eps/ref.eps" }
+    let(:reference) { "spec/examples/ps2eps/ref.eps" }
 
     it "returns eps content" do
       expect(described_class.from_path(input).to_eps.content)
         .to be_eps
-      # Commented out due to Cairo version differences between environments
-      # expect(Vectory::Ps.from_path(input).to_eps.content)
-      #   .to be_equivalent_eps_to File.read(reference)
+      expect(described_class.from_path(input).to_eps.content)
+        .to be_equivalent_eps_to File.read(reference)
     end
   end
 
