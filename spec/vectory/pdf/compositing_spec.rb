@@ -148,7 +148,19 @@ RSpec.describe Vectory::Pdf::Compositing do
   it "sets independent fill and stroke alpha before the path" do
     pdf = document(rect('fill-opacity="0.25" stroke="red" stroke-opacity="0.75"'))
     expect(states(pdf)).to include(include(ca: 0.25, CA: 0.75))
-    expect(pdf.pages[0].decoded_content).to match(%r{/GS1 gs\n.*0 0 80 60 re\nB\n}m)
+    expect(pdf.pages[0].decoded_content).to match(%r{/GS1 gs\n.*0 0 80 60 re\nf\n0 0 80 60 re\nS\n}m)
+  end
+
+  it "paints a translucent stroke over the fill instead of knocking it out" do
+    shape = '<rect x="20" y="20" width="60" height="60" fill="blue" stroke="red" stroke-width="20" stroke-opacity="0.5"/>'
+    content = document(shape).pages[0].decoded_content
+    expect(content).to end_with("20 20 60 60 re\nf\n20 20 60 60 re\nS\nQ\n")
+    expect(content).not_to include("\nB\n")
+  end
+
+  it "keeps one fill-and-stroke operator when the stroke is opaque" do
+    shape = '<rect width="80" height="60" stroke="red" fill-opacity="0.5"/>'
+    expect(document(shape).pages[0].decoded_content).to end_with("0 0 80 60 re\nB\nQ\n")
   end
 
   it "writes small opacity values using valid PDF decimal syntax" do

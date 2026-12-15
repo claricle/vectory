@@ -241,9 +241,20 @@ module Vectory
       def draw_shape(element, canvas, paint)
         @compositing.paint(canvas, element)
         state = paint.prepare(canvas, diagonal: Geometry.diagonal(@user_size), fill: element.name != "line")
-        return unless Geometry.new(canvas, @user_size).draw(element)
+        geometry = Geometry.new(canvas, @user_size)
+        return unless geometry.draw(element)
 
-        paint.finish(canvas, *state)
+        fill, stroke = state
+        if fill && stroke && @compositing.properties(element).alpha("stroke-opacity") < 1
+          # B is a knockout group (ISO 32000-1, 11.7.4.4): a translucent
+          # stroke would replace the fill beneath it. SVG paints the stroke
+          # over the fill, so fill and stroke the path separately.
+          paint.finish(canvas, fill, nil)
+          geometry.draw(element)
+          paint.finish(canvas, nil, stroke)
+        else
+          paint.finish(canvas, fill, stroke)
+        end
         true
       end
 
