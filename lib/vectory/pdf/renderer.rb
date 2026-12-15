@@ -279,8 +279,26 @@ module Vectory
         document.trailer[:ID] = [identifier, identifier]
         output = StringIO.new("".b)
         document.fonts.subset_fonts!
+        update_truetype_lengths(document)
         Writer.write(document, output)
         output.string
+      end
+
+      # Remove once pdfrb updates Length1 for FontFile2 when subsetting.
+      def update_truetype_lengths(document)
+        document.pages.pages_root.value.dig(:Resources, :Font)&.each_value do |ref|
+          stream = truetype_stream(document, ref)
+          next unless stream
+
+          stream.value[:Length1] = stream.decoded_stream.bytesize
+        end
+      end
+
+      def truetype_stream(document, ref)
+        font = document.resolve(ref)
+        descriptor = document.resolve(font.value[:FontDescriptor])
+        file = descriptor.value[:FontFile2]
+        document.resolve(file) if file
       end
 
       def viewport_matrix(width, height)
