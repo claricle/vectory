@@ -192,10 +192,30 @@ module Vectory
       end
 
       def font_file(face)
-        @font_files[face] ||= Pdfrb::Font::TrueType::File.new(face.bytes)
+        @font_files[face] ||= begin
+          raise FontError unless complete_font_tables?(face.bytes)
+
+          Pdfrb::Font::TrueType::File.new(face.bytes)
+        end
       rescue StandardError
         # pdfrb exposes malformed font directories as Ruby parser errors.
         raise FontError, "Font face is unreadable: #{face.source_id}"
+      end
+
+      # pdfrb loads tables lazily and can silently treat a short cmap as
+      # missing glyph coverage. Check every declared table before lookup,
+      # measurement or embedding gets a chance to read incomplete bytes.
+      def complete_font_tables?(bytes)
+        return false if bytes.bytesize < 12
+
+        count = bytes.unpack1("@4n")
+        directory_end = 12 + (16 * count)
+        return false if count.zero? || directory_end > bytes.bytesize
+
+        count.times.all? do |index|
+          offset, length = bytes.unpack("@#{12 + (16 * index) + 8}NN")
+          offset >= directory_end && offset + length <= bytes.bytesize
+        end
       end
 
       def add_run(element, paint, style, string, face)

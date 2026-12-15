@@ -99,6 +99,25 @@ RSpec.describe Vectory::CLI do
       end
     end
 
+    [2000, 10_000].each do |length|
+      it "reports a PDF font truncated to #{length} bytes as exit 4 without writing output" do
+        with_tmp_dir do |dir|
+          input = File.join(dir, "text.svg")
+          output = File.join(dir, "output.pdf")
+          font = File.join(dir, "truncated.ttf")
+          fixture = Gem.find_files("rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf").first
+          File.write(input, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" font-family="Code"><text y="20">Hi</text></svg>')
+          File.binwrite(font, File.binread(fixture).byteslice(0, length))
+          expect(Vectory.ui).to receive(:error).with("Font face is unreadable: #{font}")
+
+          status = described_class.start(["-f", "pdf", "-o", output, "--font", "Code=#{font}", input])
+
+          expect(status).to eq(4)
+          expect(File).not_to exist(output)
+        end
+      end
+    end
+
     %w[fallback-font width height scale background].each do |option|
       it "rejects --#{option} for PDF output" do
         with_tmp_dir do |dir|

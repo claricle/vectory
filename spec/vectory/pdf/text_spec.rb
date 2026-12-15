@@ -150,6 +150,20 @@ RSpec.describe Vectory::Pdf::Text do
     end
   end
 
+  [500, 2000, 10_000, 30_000, 60_000, 100_000].each do |length|
+    context "with a TrueType font truncated to #{length} bytes" do
+      let(:body) { "<text>Hi</text>" }
+      let(:face) do
+        Svgpng::FontFace.new(bytes: File.binread(path).byteslice(0, length), source_id: "truncated-font")
+      end
+
+      it "reports an unreadable font instead of a parser or glyph coverage error" do
+        expect { svg.to_pdf(fonts: fonts) }
+          .to raise_error(Vectory::FontError, "Font face is unreadable: truncated-font")
+      end
+    end
+  end
+
   it "does not substitute an unrelated family" do
     expect { svg.to_pdf(fonts: { "Other" => [face] }) }.to raise_error(Vectory::FontError)
   end
