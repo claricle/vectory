@@ -1,0 +1,14 @@
+[package]
+name = "claricle-svg"
+version = "0.1.0"
+edition = "2021"
+license = "BSD-2-Clause"
+repository = "https://github.com/claricle/vectory"
+description = "The claricle SVG model: byte-faithful decode and serialize + the vector-manipulation engine"
+
+[lib]
+name = "claricle_svg"
+
+[dependencies]
+eikogram = { path = "../eikogram", version = "0.1.0" }
+quick-xml = "0.42"

@@ -1,45 +1,38 @@
-# The vectory-rs workspace — the Rust SVG model + vector-manipulation program
-# (umbrella: claricle/vectory#96, lane 1: claricle/vectory#97).
+# The vectory-rs workspace — the claricle vector format models and
+# super-models (issue claricle/vectory#143; architecture ruling
+# claricle/claricle#125).
 #
 # In-repo workspace (the emf-rs precedent): lives under vectory-rs/ inside the
-# vectory repository and can be extracted to a standalone repo later if the
-# owner opts for one. The published crate name is `vectory` (owner decision,
-# 2026-11-25 — the etassia precedent: published crate takes the repo name).
-# Publication: release-plz (release-pr on push to main, crates.io Trusted
-# Publishing); emf-to-eikogram and eikogram-to-emf stay publish = false until
-# the emf crate publishes.
+# vectory repository. Publication: release-plz (release-pr on push to main,
+# crates.io Trusted Publishing).
 #
 # Crates:
-#   vectory      — the SVG model (decode + serialize, claricle/vectory#97)
-#   eikogram — the Vector Image Model, the format-neutral drawing
-#                  super-model (claricle/vectory#102)
-#   vim-to-svg   — the VIM → SVG-model transformer (drawing → the SVG
-#                  serialization tree, through the existing EmfsvgSvgBuilder
-#                  serialize profile)
-#   emf-to-eikogram — the EMF-model → VIM transformer (the conversion
-#                  hub's EMF lane; emf-core is a pinned git dependency on
-#                  claricle/emf@main until it publishes)
-#   svg-to-eikogram — the SVG-model → VIM transformer (the reverse lane,
-#                  claricle/emf#90: ingests the SVG model into the VIM with
-#                  the Ruby translation's exact choices)
-#   eikogram-to-emf — the VIM → EMF-model transformer (the reverse lane:
-#                  lowers drawings onto the emf-core model, whose serializer
-#                  writes the bytes)
-#   emf88-parity  — the byte-parity acceptance harness (the emf#88 gate)
-#   vectory-ffi   — the C ABI over the SVG model (the Ruby gem's native
-#                   engine, claricle/vectory#99)
-#   eikogram-ffi  — the C ABI over the EMF -> VIM -> SVG conversion (the
-#                   Ruby gem's native render engine, claricle/emf#91)
-#   emf90-parity  — the round-trip acceptance harness (the emf#90 gate:
-#                  EMF → VIM → SVG → VIM → EMF against the Ruby pipeline)
+#   eikogram        — the Eikogram Drawing Model (EKM), the format-free
+#                     vector drawing super-model; owns the projection traits
+#                     (ToDrawing / FromDrawing) and LossReport
+#                     (claricle/vectory#102)
+#   claricle-svg    — the SVG format model: byte-faithful decode + serialize
+#                     and the vector-manipulation engine; owns its eikogram
+#                     projection (claricle/vectory#97)
+#   claricle        — the hub: the unified conversion entry point
+#                     (claricle::convert)
+#   emf-to-eikogram — the EMF-model -> EKM transformer (stays here until the
+#                     EMF pair moves into claricle/emf)
+#   eikogram-to-emf — the EKM -> EMF-model transformer (stays here until the
+#                     EMF pair moves into claricle/emf)
+#   emf88-parity    — the byte-parity acceptance harness (the emf#88 gate)
+#   emf90-parity    — the round-trip acceptance harness (the emf#90 gate)
+#   vectory-ffi     — the C ABI over the claricle-svg SVG model (kept until
+#                     the claricle-ffi collapse; the C ABI symbols stay)
+#   eikogram-ffi    — the C ABI over the EMF -> EKM -> claricle-svg
+#                     conversion (kept until the claricle-ffi collapse)
 [workspace]
 resolver = "2"
 members = [
-    "crates/vectory",
     "crates/eikogram",
-    "crates/eikogram-to-svg",
+    "crates/claricle-svg",
+    "crates/claricle",
     "crates/emf-to-eikogram",
-    "crates/svg-to-eikogram",
     "crates/eikogram-to-emf",
     "crates/emf88-parity",
     "crates/emf90-parity",

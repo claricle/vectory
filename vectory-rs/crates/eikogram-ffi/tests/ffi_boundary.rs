@@ -1,6 +1,6 @@
 //! The FFI boundary is byte-transparent (claricle/emf#91): rendering through
 //! the LOADED cdylib must equal the direct transformer chain
-//! (emf-core -> emf-to-eikogram -> eikogram-to-svg) byte for byte, over a
+//! (emf-core -> emf-to-eikogram -> claricle-svg) byte for byte, over a
 //! deterministic corpus subset. An empty/short input answers the named
 //! parse failure; the free path accepts the zeroed buffer.
 //!
@@ -118,7 +118,7 @@ fn direct_render(emf: &[u8]) -> Result<String, String> {
         .map_err(|error| format!("parse: {error}"))?;
     let drawing = emf_to_eikogram::render(&document, &emf_to_eikogram::RenderOptions::default())
         .map_err(|error| format!("render: {error}"))?;
-    Ok(eikogram_to_svg::drawing_to_svg(&drawing))
+    Ok(claricle_svg::eikogram::drawing_to_svg(&drawing))
 }
 
 /// The built cdylib, or `None` when none exists (the examples skip loudly;

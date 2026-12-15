@@ -14,14 +14,14 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use eikogram_to_svg::drawing_to_svg;
+use claricle_svg::eikogram::drawing_to_svg;
 use emf_to_eikogram::{render, RenderOptions};
 
 /// The SVG model's documented non-representable quirk normalization: the
 /// reference renderer emits whitespace inside the tag grammar that XML
 /// parsing discards (extra spaces between attributes, `style ="..."`,
 /// space before `/>`). Byte comparison applies the same normalization to
-/// both sides, exactly as the vectory crate's emfsvg fidelity contract
+/// both sides, exactly as the claricle-svg crate's emfsvg fidelity contract
 /// defines it. Attribute values are never touched (quoted regions are
 /// verbatim), so quirks inside values — `translate(0.0000, 0.00 00)`, path
 /// `d` spacing — compare byte-for-byte.
