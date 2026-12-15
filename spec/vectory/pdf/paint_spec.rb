@@ -106,6 +106,19 @@ RSpec.describe Vectory::Pdf::Paint do
     end
   end
 
+  it "treats a transparent fill as no fill and keeps the stroke" do
+    output = stream(rect('fill="transparent" stroke="red"'))
+    expect(output).to include("0 0 10 10 re\n1 0 0 RG\n")
+    expect(output).to end_with("S\nQ\n")
+    expect(output).not_to match(/ rg$/)
+  end
+
+  it "resolves percentage stroke widths and dashes against the viewport diagonal" do
+    output = stream(rect('stroke="red" stroke-width="1%" stroke-dasharray="2% 1%"'))
+    expect(output).to match(/^1\.58113883\d* w$/)
+    expect(output).to match(/^\[3\.16227766\d* 1\.58113883\d*\] 0 d$/)
+  end
+
   ["1e308 1e308", "1e39"].each do |dash|
     it "rejects dash arrays that overflow PDF reals: #{dash}" do
       expect { stream(%(<line x2="10" stroke="red" stroke-dasharray="#{dash}"/>)) }

@@ -14,9 +14,15 @@ module Vectory
                 "in" => 96, "cm" => 96 / 2.54, "mm" => 96 / 25.4,
                 "q" => 96 / 101.6 }.freeze
 
-      def self.length(value)
-        match = /\A(#{NUMBER})([a-z]*)\z/io.match(value.to_s.strip)
-        factor = match && UNITS[match[2].downcase]
+      # Attributes whose percentages resolve against the viewport width (0)
+      # or height (1); any other length uses the normalized diagonal.
+      AXIS = { "x" => 0, "cx" => 0, "x1" => 0, "x2" => 0, "width" => 0, "rx" => 0,
+               "y" => 1, "cy" => 1, "y1" => 1, "y2" => 1, "height" => 1, "ry" => 1 }.freeze
+
+      # A percentage needs +reference+, the viewport extent it is relative to.
+      def self.length(value, reference = nil)
+        match = /\A(#{NUMBER})([a-z]*|%)\z/io.match(value.to_s.strip)
+        factor = match && unit_factor(match[2].downcase, reference)
         number = match && match[1].to_f
         unless factor && number.finite?
           raise ParsingError, "Unsupported SVG length: #{value.inspect}"
@@ -38,8 +44,21 @@ module Vectory
         [Math.cos(radians), Math.sin(radians)]
       end
 
-      def initialize(canvas)
+      def self.unit_factor(unit, reference)
+        return UNITS[unit] unless unit == "%"
+
+        reference && (reference / 100.0)
+      end
+
+      # SVG 2, 8.9: sqrt((width^2 + height^2) / 2).
+      def self.diagonal(size)
+        Math.sqrt(size.sum { |extent| extent**2 } / 2.0)
+      end
+
+      # +viewport+ is the [width, height] that percentages resolve against.
+      def initialize(canvas, viewport)
         @canvas = canvas
+        @viewport = viewport
       end
 
       def draw(element)
@@ -57,7 +76,12 @@ module Vectory
       private
 
       def coordinates(element, *names)
-        names.map { |name| Geometry.length(element[name] || "0") }
+        names.map { |name| Geometry.length(element[name] || "0", reference(name)) }
+      end
+
+      def reference(name)
+        index = AXIS[name]
+        index ? @viewport[index] : Geometry.diagonal(@viewport)
       end
 
       def rectangle(element)
@@ -76,7 +100,9 @@ module Vectory
       def rectangle_radii(element, size)
         values = [element["rx"] || element["ry"] || "0",
                   element["ry"] || element["rx"] || "0"]
-        values.zip(size).map { |value, limit| Geometry.length(value).clamp(0, limit / 2) }
+        values.zip(size, @viewport).map do |value, limit, extent|
+          Geometry.length(value, extent).clamp(0, limit / 2)
+        end
       end
 
       def rounded_rectangle(origin, size, radii)

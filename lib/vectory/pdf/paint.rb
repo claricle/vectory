@@ -16,6 +16,7 @@ module Vectory
       }.freeze
       CAPS = { "butt" => 0, "round" => 1, "square" => 2 }.freeze
       JOINS = { "miter" => 0, "round" => 1, "bevel" => 2 }.freeze
+      NO_PAINT = %w[none transparent].freeze
       NAMED_COLORS = {
         "aliceblue" => "f0f8ff", "antiquewhite" => "faebd7", "aqua" => "00ffff",
         "aquamarine" => "7fffd4", "azure" => "f0ffff", "beige" => "f5f5dc",
@@ -81,10 +82,13 @@ module Vectory
         @properties["color"] = inherited["color"] if @properties["color"].casecmp?("currentColor")
       end
 
-      def apply(canvas, fill: true)
+      # +diagonal+ is the normalized viewport diagonal that percentage
+      # stroke widths and dash lengths resolve against.
+      def apply(canvas, diagonal:, fill: true)
+        @diagonal = diagonal
         fill_color = fill ? color(@properties["fill"]) : nil
         stroke_color = color(@properties["stroke"])
-        stroke_color = nil unless Geometry.length(@properties["stroke-width"]).positive?
+        stroke_color = nil unless length(@properties["stroke-width"]).positive?
         canvas.fill_color([:rgb, *fill_color]) if fill_color
         if stroke_color
           canvas.stroke_color([:rgb, *stroke_color])
@@ -94,6 +98,10 @@ module Vectory
       end
 
       private
+
+      def length(value)
+        Geometry.length(value, @diagonal)
+      end
 
       def declarations(element)
         DEFAULTS.keys.to_h { |name| [name, element[name]] }
@@ -138,14 +146,19 @@ module Vectory
       end
 
       def color(value)
-        value = solid_paint(value)
-        value = @properties["color"].downcase if value == "currentcolor"
-        return if value == "none"
+        value = paint_value(value)
+        # CSS transparent is rgba(0, 0, 0, 0): it paints nothing, like none.
+        return if NO_PAINT.include?(value)
         return hex_color(NAMED_COLORS[value]) if NAMED_COLORS.key?(value)
         return hex_color(value.delete_prefix("#")) if /\A#(?:[\da-f]{3}|[\da-f]{6})\z/.match?(value)
         return rgb_color(Regexp.last_match(1)) if /\Argb\((.*)\)\z/ =~ value
 
         raise ParsingError, "Unsupported SVG color: #{value.inspect}"
+      end
+
+      def paint_value(value)
+        value = solid_paint(value)
+        value == "currentcolor" ? @properties["color"].downcase : value
       end
 
       def hex_color(value)
@@ -168,7 +181,7 @@ module Vectory
       end
 
       def stroke_settings(canvas)
-        canvas.line_width = Geometry.length(@properties["stroke-width"])
+        canvas.line_width = length(@properties["stroke-width"])
         canvas.line_cap = CAPS.fetch(@properties["stroke-linecap"], 0)
         canvas.line_join = JOINS.fetch(@properties["stroke-linejoin"], 0)
         canvas.miter_limit = Geometry.length(@properties["stroke-miterlimit"])
@@ -177,7 +190,7 @@ module Vectory
 
       def dash_pattern
         pattern = dash_array
-        offset = pattern.empty? ? 0 : Geometry.length(@properties["stroke-dashoffset"]) % pattern.sum
+        offset = pattern.empty? ? 0 : length(@properties["stroke-dashoffset"]) % pattern.sum
         [pattern, offset]
       end
 
@@ -192,7 +205,7 @@ module Vectory
       end
 
       def dash_lengths(value)
-        pattern = value.split(/[\s,]+/).map { |part| Geometry.length(part) }
+        pattern = value.split(/[\s,]+/).map { |part| length(part) }
         raise ParsingError, "SVG dash lengths must be nonnegative" if pattern.any?(&:negative?)
         raise ParsingError, "SVG dash lengths are out of range" unless pattern.sum.finite?
 

@@ -236,6 +236,36 @@ RSpec.describe Vectory::Pdf::Geometry do
     end
   end
 
+  describe "percentage lengths" do
+    it "resolves a full-viewport background rectangle against the viewBox" do
+      expect(stream('<rect width="100%" height="100%" fill="white"/>'))
+        .to include("0 0 200 100 re\n1 1 1 rg\nf\n")
+    end
+
+    it "resolves x and y lengths against the viewport width and height" do
+      expect(stream('<rect x="10%" y="50%" width="25%" height="10%"/>'))
+        .to include("20 50 50 10 re\n")
+      expect(stream('<line x1="0" y1="0" x2="50%" y2="50%" stroke="black"/>'))
+        .to include("0 0 m\n100 50 l\n")
+    end
+
+    it "resolves other lengths against the normalized viewport diagonal" do
+      # sqrt((200^2 + 100^2) / 2) = 158.113883
+      expect(stream('<circle cx="50%" cy="50%" r="10%"/>'))
+        .to include("115.811388 50 m\n")
+    end
+
+    it "uses the CSS pixel viewport when there is no viewBox" do
+      svg = '<svg width="200" height="100"><rect width="50%" height="100%"/></svg>'
+      expect(Pdfrb.parse(Vectory::Pdf::Renderer.render(svg).content).pages[0].decoded_content)
+        .to include("0 0 100 100 re\n")
+    end
+
+    it "still rejects percentages in point lists" do
+      expect { stream('<polygon points="10% 0 1 1 2 2"/>') }.to raise_error(Vectory::ParsingError)
+    end
+  end
+
   ["A1e308 1e308 0 0 1 10 0", "A1e-320 1e-320 0 0 1 10 0"].each do |arc|
     it "rejects arc parameters that overflow: #{arc}" do
       expect { path("M0 0 #{arc}") }.to raise_error(Vectory::ParsingError)

@@ -112,6 +112,7 @@ module Vectory
         canvas.concat(1, 0, 0, -1, 0, height)
         viewport = viewport_matrix(width, height)
         canvas.concat(*viewport) unless viewport == Viewport::IDENTITY
+        @user_size = user_size(width, height)
         draw_root(canvas)
         Pdf.from_content(write(document))
       end
@@ -143,10 +144,23 @@ module Vectory
           paint = Paint.new(element, inherited)
           if element.name == "g"
             draw_children(element, canvas, paint)
-          elsif Geometry.new(canvas).draw(element)
-            paint.apply(canvas, fill: element.name != "line")
+          else
+            draw_shape(element, canvas, paint)
           end
         end
+      end
+
+      def draw_shape(element, canvas, paint)
+        return unless Geometry.new(canvas, @user_size).draw(element)
+
+        paint.apply(canvas, diagonal: Geometry.diagonal(@user_size), fill: element.name != "line")
+      end
+
+      # The viewport in user units, which percentage lengths refer to: the
+      # viewBox size, or the page size in CSS pixels without a viewBox.
+      def user_size(width, height)
+        viewbox(svg_root["viewBox"])&.last(2) ||
+          [width, height].map { |points| points / Viewport::PIXEL }
       end
 
       def write(document)
