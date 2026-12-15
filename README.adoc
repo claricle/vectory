@@ -175,6 +175,34 @@ Vectory::Datauri.new(uri).to_vector.to_emf.to_uri.content
 ----
 
 
+==== Publish a figure
+
+Use a separate output directory for each EMF, PS, EPS or SVG figure.
+The default targets are `:html` (SVG) and `:print` (EPS and PNG).
+
+[source,ruby]
+----
+require "vectory"
+
+receipt = Vectory::Publish.call("diagram.svg", out_dir: "build/diagram")
+receipt["outputs"].each { |file| puts [file["path"], file["conformance"]["status"]].join(" ") }
+----
+
+Install `svg_conform` for HTML and `png_conform` for print. Only the requested
+targets load their validators. A missing validator raises
+`Vectory::ConformanceUnavailable`. Pass `targets: [:html]` or `targets: [:print]`
+to publish just one target.
+
+The returned hash is also written to `receipt.json`. Each output records its
+path, format and SHA-256 hash. SVG uses the `base` profile and PNG uses `strict`.
+Their conformance entries record the profile, validator version, `pass` or
+`fail`, and the number of errors and warnings. EPS carries no conformance
+verdict. Its status is `unchecked` because no EPS/PS conformance basis exists
+(claricle D22). The hash identifies the bytes only.
+
+PNG output with text needs explicit `fonts:` and optional `fallback_fonts:`
+as shown below. Missing font coverage raises `Vectory::FontError`.
+
 ==== Binary PNG results
 
 `to_png` returns a `Vectory::Png` from any supported vector class. Pass explicit

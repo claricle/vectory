@@ -51,6 +51,7 @@ module Vectory
   autoload :SvgTransform, "vectory/svg_transform"
   autoload :SvgTransformPipeline, "vectory/svg_transform_pipeline"
   autoload :FileMagic, "vectory/file_magic"
+  autoload :Publish, "vectory/publish"
 
   # Define additional module methods
   def self.ui
