@@ -21,7 +21,8 @@ module Vectory
                                                "or cannot be detected",
       STATUS_UNSUPPORTED_OUTPUT_FORMAT_ERROR => "the output format is not supported",
       STATUS_CONVERSION_ERROR => "the input could not be converted, including " \
-                                 "PNG-only options with a non-PNG output format",
+                                 "PNG-only options with a non-PNG output format, " \
+                                 "or a published file failed conformance",
       STATUS_SYSTEM_CALL_ERROR => "the input or a font file cannot be read, the " \
                                   "output cannot be written, or the platform has " \
                                   "no PNG renderer",
@@ -111,7 +112,7 @@ module Vectory
         return true if HELP_ARGUMENTS.include?(arguments.first)
 
         # "vectory convert help" names an input file, not the help command.
-        arguments.first == "convert" && HELP_FLAGS.include?(arguments[1])
+        %w[convert publish].include?(arguments.first) && HELP_FLAGS.include?(arguments[1])
       end
 
       def print_version
@@ -123,12 +124,13 @@ module Vectory
       def print_help
         $stdout.puts(usage_text)
         print_options(Thor::Base.shell.new, convert_options)
+        print_options(Thor::Base.shell.new, all_commands.fetch("publish").options.values)
         $stdout.puts(statuses_text)
 
         STATUS_SUCCESS
       end
 
-      # The options of the only command, in Thor's own listing, so that help
+      # The conversion options, in Thor's own listing, so that help
       # cannot drift from the declared options.
       def convert_options
         all_commands.fetch("convert").options.values
@@ -149,6 +151,7 @@ module Vectory
           "",
           "Usage:",
           "  vectory [-o OUTPUT_FILE_NAME] -f FORMAT INPUT_FILE_NAME",
+          "  vectory publish INPUT --targets html,print --out DIR [--json]",
           "  vectory --version",
           "  vectory --help",
           "",
@@ -219,6 +222,31 @@ module Vectory
       handle_vectory_error(e)
     end
     default_task :convert
+
+    desc "publish INPUT", "Publish a figure and print its receipt"
+    option :targets, type: :string, required: true,
+                     desc: "comma-separated publish targets: html,print"
+    option :out, type: :string, required: true, desc: "output directory"
+    option :json, type: :boolean, default: false,
+                  desc: "print the receipt as compact JSON"
+    def publish(input)
+      targets = options[:targets].split(",", -1).map { |target| target.strip.to_sym }
+      receipt = Vectory::Publish.call(input, targets: targets, out_dir: options[:out])
+      $stdout.puts(options[:json] ? JSON.generate(receipt) : JSON.pretty_generate(receipt))
+
+      failed = receipt.fetch("outputs").any? do |output|
+        output.fetch("conformance").fetch("status") == "fail"
+      end
+      failed ? STATUS_CONVERSION_ERROR : STATUS_SUCCESS
+    rescue Vectory::Error => e
+      handle_vectory_error(e)
+    rescue ArgumentError => e
+      Vectory.ui.error(e.message)
+      STATUS_UNKNOWN_ERROR
+    rescue ::SystemCallError, IOError => e
+      Vectory.ui.error(e.message)
+      STATUS_SYSTEM_CALL_ERROR
+    end
 
     private
 
