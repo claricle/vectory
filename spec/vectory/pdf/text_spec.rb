@@ -47,6 +47,14 @@ RSpec.describe Vectory::Pdf::Text do
     expect(program.bytesize).to be_between(1, face.bytes.bytesize - 1)
   end
 
+  it "sets Length1 to the decoded size of the embedded TrueType subset" do
+    font = document.resolve(page.value[:Resources][:Font].values.first)
+    descriptor = document.resolve(font.value[:FontDescriptor])
+    stream = document.resolve(descriptor.value[:FontFile2])
+
+    expect(stream.value[:Length1]).to eq(stream.decoded_stream.bytesize)
+  end
+
   it "round trips the text through pdfrb" do
     expect(Pdfrb::Task::ExtractText.call(document)).to eq(["Café?"])
   end
