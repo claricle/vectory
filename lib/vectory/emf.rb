@@ -32,6 +32,10 @@ module Vectory
       to_svg.to_png(profile: profile, fonts: fonts, fallback_fonts: fallback_fonts)
     end
 
+    def to_pdf
+      to_svg.to_pdf
+    end
+
     def to_svg
       Svg.from_content(Emfsvg.from_bytes(content))
     end

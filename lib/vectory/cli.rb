@@ -39,7 +39,7 @@ module Vectory
     HELP_ARGUMENTS = [*HELP_FLAGS, "help"].freeze
 
     DESCRIPTION = "Perform pairwise vector image conversions for common " \
-                  "vector image formats (EPS, PS, EMF, SVG) and PNG output".freeze
+                  "vector image formats (EPS, PS, EMF, SVG) and PNG/PDF output".freeze
 
     module SupportedInputFormats
       EPS = :eps
@@ -62,8 +62,9 @@ module Vectory
       SVG = "svg".freeze
       EMF = "emf".freeze
       PNG = "png".freeze
+      PDF = "pdf".freeze
 
-      ORDER = [EPS, PS, EMF, SVG, PNG].freeze
+      ORDER = [EPS, PS, EMF, SVG, PNG, PDF].freeze
 
       def self.all
         ORDER
@@ -71,14 +72,14 @@ module Vectory
     end
 
     # Every conversion the CLI performs, as "input format => output formats".
-    # PNG is output-only and no format converts to itself, so both the input
+    # PNG and PDF are output-only and no format converts to itself, so both the input
     # and the output format of a pair are always different. The specs check
     # this table against the conversion methods of the format classes.
     SUPPORTED_CONVERSIONS = {
-      SupportedInputFormats::EPS => %w[ps emf svg png].freeze,
-      SupportedInputFormats::PS => %w[eps emf svg png].freeze,
-      SupportedInputFormats::EMF => %w[eps ps svg png].freeze,
-      SupportedInputFormats::SVG => %w[eps ps emf png].freeze,
+      SupportedInputFormats::EPS => %w[ps emf svg png pdf].freeze,
+      SupportedInputFormats::PS => %w[eps emf svg png pdf].freeze,
+      SupportedInputFormats::EMF => %w[eps ps svg png pdf].freeze,
+      SupportedInputFormats::SVG => %w[eps ps emf png pdf].freeze,
     }.freeze
 
     def self.exit_on_failure?
@@ -154,6 +155,7 @@ module Vectory
           "Supported conversions (input file: output formats):",
           *conversion_lines,
           "",
+          "PDF is output-only: it is never an input file.",
           "PNG is output-only: it is never an input file. The input format is",
           "detected from the file content, not from its name. Converting to the",
           "input's own format is an error.",
