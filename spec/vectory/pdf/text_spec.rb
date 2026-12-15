@@ -133,6 +133,15 @@ RSpec.describe Vectory::Pdf::Text do
     expect { svg.to_pdf }.to raise_error(Vectory::FontError, /Code/)
   end
 
+  context "with malformed TrueType bytes" do
+    let(:face) { Svgpng::FontFace.new(bytes: "garbage" * 10, source_id: "invalid-font") }
+
+    it "reports an unreadable font through the library API" do
+      expect { svg.to_pdf(fonts: fonts) }
+        .to raise_error(Vectory::FontError, /Font face is unreadable.*invalid-font/)
+    end
+  end
+
   it "does not substitute an unrelated family" do
     expect { svg.to_pdf(fonts: { "Other" => [face] }) }.to raise_error(Vectory::FontError)
   end

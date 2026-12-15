@@ -83,6 +83,22 @@ RSpec.describe Vectory::CLI do
       end
     end
 
+    it "reports malformed PDF font bytes as conversion exit 4 without writing output" do
+      with_tmp_dir do |dir|
+        input = File.join(dir, "text.svg")
+        output = File.join(dir, "output.pdf")
+        font = File.join(dir, "junk.ttf")
+        File.write(input, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" font-family="Code"><text y="20">cli</text></svg>')
+        File.binwrite(font, "not a font at all")
+        expect(Vectory.ui).to receive(:error).with(/Font face is unreadable.*junk\.ttf/)
+
+        status = described_class.start(["-f", "pdf", "-o", output, "--font", "Code=#{font}", input])
+
+        expect(status).to eq(4)
+        expect(File).not_to exist(output)
+      end
+    end
+
     %w[fallback-font width height scale background].each do |option|
       it "rejects --#{option} for PDF output" do
         with_tmp_dir do |dir|

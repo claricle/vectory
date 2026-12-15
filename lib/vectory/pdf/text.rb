@@ -193,6 +193,9 @@ module Vectory
 
       def font_file(face)
         @font_files[face] ||= Pdfrb::Font::TrueType::File.new(face.bytes)
+      rescue StandardError
+        # pdfrb exposes malformed font directories as Ruby parser errors.
+        raise FontError, "Font face is unreadable: #{face.source_id}"
       end
 
       def add_run(element, paint, style, string, face)
