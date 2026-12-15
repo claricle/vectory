@@ -4,10 +4,12 @@ require "digest"
 require "leptris"
 require "pdfrb"
 require "stringio"
+require_relative "geometry"
+require_relative "paint"
 
 module Vectory
   class Pdf < Vector
-    # Page skeleton only: SVG child elements are not painted yet.
+    # Deterministic SVG vector rendering onto a single PDF page.
     class Renderer
       POINTS_PER_UNIT = {
         "" => 0.75, "px" => 0.75, "pt" => 1.0, "pc" => 12.0,
@@ -30,10 +32,42 @@ module Vectory
         document = Pdfrb::Document.new
         page = document.pages.add(media_box: [0, 0, width, height])
         page.canvas.concat(1, 0, 0, -1, 0, height)
+        draw_root(page.canvas)
         Pdf.from_content(write(document))
       end
 
       private
+
+      def draw_root(canvas)
+        root = svg_root
+        paint = Paint.new(root)
+        if root["transform"]
+          canvas.save_graphics_state do
+            Geometry.transform(canvas, root["transform"])
+            draw_children(root, canvas, paint)
+          end
+        else
+          draw_children(root, canvas, paint)
+        end
+      end
+
+      def draw_children(element, canvas, paint)
+        element.element_children.each { |child| draw(child, canvas, paint) }
+      end
+
+      def draw(element, canvas, inherited)
+        return unless element.name == "g" || Geometry::SHAPES.include?(element.name)
+
+        canvas.save_graphics_state do
+          Geometry.transform(canvas, element["transform"])
+          paint = Paint.new(element, inherited)
+          if element.name == "g"
+            draw_children(element, canvas, paint)
+          elsif Geometry.new(canvas).draw(element)
+            paint.apply(canvas, fill: element.name != "line")
+          end
+        end
+      end
 
       def write(document)
         # Use 128 bits of the SVG hash for both PDF file identifiers. A fresh
@@ -64,9 +98,11 @@ module Vectory
       end
 
       def svg_root
+        return @root if @root
+
         SvgInputPolicy.validate!(@content)
         root = Leptris::XML.parse(@content).root
-        return root if root&.name == "svg"
+        return @root = root if root&.name == "svg"
 
         raise ParsingError, "PDF rendering requires an SVG root"
       rescue Leptris::XML::ParseError

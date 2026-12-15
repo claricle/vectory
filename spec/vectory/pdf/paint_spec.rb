@@ -1,0 +1,92 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "pdfrb"
+require "vectory/pdf/renderer"
+
+RSpec.describe Vectory::Pdf::Paint do
+  def stream(body, attributes = "")
+    pdf = Vectory::Pdf::Renderer.render(%(<svg viewBox="0 0 200 100" #{attributes}>#{body}</svg>))
+    Pdfrb.parse(pdf.content).pages[0].decoded_content
+  end
+
+  def rect(attributes = "")
+    %(<rect width="10" height="10" #{attributes}/>)
+  end
+
+  it "defaults to black fill and no stroke" do
+    expect(stream(rect)).to include("0 0 0 rg\nf\n")
+    expect(stream(rect)).not_to include("RG", "S\n")
+  end
+
+  it "inherits root and nested group presentation attributes and inline styles" do
+    output = stream(%(<g stroke="blue" style="fill: red; stroke-width: 3"><g fill="inherit">#{rect('style="fill: inherit"')}</g></g>), 'fill="green"')
+    expect(output).to include("1 0 0 rg\n", "0 0 1 RG\n", "3 w\n", "B\n")
+  end
+
+  it "lets inline style override presentation attributes and honors important declarations" do
+    expect(stream(rect('fill="blue" style="fill: red !important; fill: green"')))
+      .to include("1 0 0 rg\nf\n")
+  end
+
+  it "restores paint for siblings" do
+    output = stream(%(<g fill="red">#{rect}</g>#{rect}))
+    expect(output.scan(/^[\d. ]+ rg$/)).to eq(["1 0 0 rg", "0 0 0 rg"])
+  end
+
+  it "uses evenodd for fill and combined fill/stroke" do
+    expect(stream(rect('fill-rule="evenodd"'))).to include("f*\n")
+    expect(stream(rect('fill-rule="evenodd" stroke="red"'))).to include("B*\n")
+  end
+
+  it "supports fill none, stroke none and invisible paths without leaking paths" do
+    expect(stream(rect('fill="none" stroke="red"'))).to include("S\n")
+    expect(stream(rect('fill="none" stroke="none"') + rect)).to include("re\nn\nQ\nq\n")
+  end
+
+  it "does not fill line elements or stroke zero-width outlines" do
+    expect(stream('<line x2="10" y2="10" stroke="none"/>')).to include("n\n")
+    expect(stream(rect('stroke="red" stroke-width="0"'))).to include("f\n")
+    expect(stream(rect('stroke="red" stroke-width="0"'))).not_to include("B\n")
+  end
+
+  {
+    "RED" => "1 0 0", "#f00" => "1 0 0", "#00FF00" => "0 1 0",
+    "rgb(255, 0, 0)" => "1 0 0", "rgb(100%,0%,0%)" => "1 0 0",
+    "rgb(300,-10,0)" => "1 0 0", "aliceblue" => "0.9411764705882353 0.9725490196078431 1",
+    "darkslategrey" => "0.1843137254901961 0.30980392156862746 0.30980392156862746"
+  }.each do |color, rgb|
+    it "converts #{color} to RGB" do
+      expect(stream(rect(%(fill="#{color}")))).to include("#{rgb} rg\n")
+    end
+  end
+
+  it "resolves inherited currentColor" do
+    expect(stream(rect('fill="currentColor"'), 'style="color: #00f"'))
+      .to include("0 0 1 rg\n")
+  end
+
+  it "emits inherited stroke width, caps, joins, miter and dashes" do
+    output = stream(%(<g style="fill:none;stroke:black;stroke-width:2;stroke-linecap:round;stroke-linejoin:bevel;stroke-miterlimit:8;stroke-dasharray:3,2,1;stroke-dashoffset:2">#{rect}</g>))
+    expect(output).to include("2 w\n", "1 J\n", "2 j\n", "8 M\n", "[3 2 1 3 2 1] 2 d\n", "S\n")
+  end
+
+  it "supports square caps and round joins" do
+    expect(stream(rect('stroke="black" stroke-linecap="square" stroke-linejoin="round"')))
+      .to include("2 J\n", "1 j\n")
+  end
+
+  it "resets dash arrays for none or all-zero arrays" do
+    %w[none 0,0].each do |dash|
+      expect(stream(%(<g stroke="black" stroke-dasharray="4 2">#{rect(%(stroke-dasharray="#{dash}"))}</g>)))
+        .to include("[] 0 d\n")
+    end
+  end
+
+  it "keeps painted and transformed output byte-deterministic" do
+    svg = '<svg viewBox="0 0 100 100"><g fill="#abc" transform="rotate(30)"><path stroke="red" stroke-dasharray="2 3" d="M1 2Q3 4 5 6A10 20 30 1 0 30 40z"/></g></svg>'
+    first = Vectory::Pdf::Renderer.render(svg).content
+    allow(Time).to receive(:now).and_return(Time.utc(2030, 1, 1))
+    expect(Vectory::Pdf::Renderer.render(svg).content).to eq(first)
+  end
+end
