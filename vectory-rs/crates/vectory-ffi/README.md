@@ -1,4 +1,4 @@
-# vectory-ffi — the C ABI over the vectory SVG model
+# vectory-ffi — the C ABI over the claricle-svg SVG model
 
 The native engine behind the Ruby gem's runtime switch (`Vectory::Runtime`,
 `lib/vectory/runtime.rb`): decode + serialize with the two serializer

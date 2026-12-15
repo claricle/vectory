@@ -4,7 +4,7 @@
 # drift from the Ruby producer: every golden must still equal what the
 # vectory writer produces today — Leptris::XML.parse(content).root.to_xml.
 #
-# The Rust side of the same contract is vectory-rs/crates/vectory/tests/
+# The Rust side of the same contract is vectory-rs/crates/claricle-svg/tests/
 # roundtrip_corpus.rs (cargo test), which asserts the Rust serializer
 # reproduces these bytes byte-for-byte.
 

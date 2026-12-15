@@ -1,4 +1,4 @@
-//! # vectory-ffi — the C ABI over the vectory SVG model
+//! # vectory-ffi — the C ABI over the claricle-svg SVG model
 //!
 //! Lane 3 (claricle/vectory#99): the native engine behind the Ruby gem's
 //! runtime switch (`Vectory::Runtime`, lib/vectory/runtime.rb).
@@ -61,8 +61,8 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::slice;
 
+use claricle_svg::{Error, SvgTransform, SvgTransformPipeline};
 use serde::Deserialize;
-use vectory::{Error, SvgTransform, SvgTransformPipeline};
 
 /// Statuses the ABI answers with. Distinct from the JSON error body so the
 /// loader can raise named Ruby classes without string-matching.
@@ -109,7 +109,7 @@ pub unsafe extern "C" fn vectory_v1_roundtrip(
     let Some(profile) = wire_profile(profile) else {
         return write_invalid_argument(out, &format!("unknown profile {profile}"));
     };
-    respond(vectory::roundtrip(content, profile), out)
+    respond(claricle_svg::roundtrip(content, profile), out)
 }
 
 /// Execute a transform pipeline: bytes -> the spec'd profile steps -> bytes.
@@ -172,10 +172,10 @@ unsafe fn read_input<'a>(input: *const c_char, len: usize) -> Option<&'a str> {
     std::str::from_utf8(bytes).ok()
 }
 
-fn wire_profile(profile: i32) -> Option<vectory::serialize::Profile> {
+fn wire_profile(profile: i32) -> Option<claricle_svg::serialize::Profile> {
     match profile {
-        PROFILE_RUBY_XML => Some(vectory::serialize::Profile::RubyXml),
-        PROFILE_EMFSVG_SVG_BUILDER => Some(vectory::serialize::Profile::EmfsvgSvgBuilder),
+        PROFILE_RUBY_XML => Some(claricle_svg::serialize::Profile::RubyXml),
+        PROFILE_EMFSVG_SVG_BUILDER => Some(claricle_svg::serialize::Profile::EmfsvgSvgBuilder),
         _ => None,
     }
 }

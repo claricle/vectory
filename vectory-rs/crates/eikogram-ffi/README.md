@@ -8,7 +8,7 @@ the full landed pipeline, composed here — never re-implemented:
 ```text
 EMF bytes -> emf-core (the EMF model, claricle/emf)
           -> emf-to-eikogram (the VIM, the conversion hub)
-          -> eikogram-to-svg (the SVG model, EmfsvgSvgBuilder profile)
+          -> claricle-svg (its eikogram module, EmfsvgSvgBuilder profile)
           -> SVG bytes
 ```
 

@@ -19,6 +19,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "claricle"
+version = "0.1.0"
+dependencies = [
+ "claricle-svg",
+ "eikogram",
+ "eikogram-to-emf",
+ "emf-core",
+ "emf-to-eikogram",
+]
+
+[[package]]
+name = "claricle-svg"
+version = "0.1.0"
+dependencies = [
+ "eikogram",
+ "quick-xml",
+]
+
+[[package]]
 name = "eikogram"
 version = "0.1.0"
 
@@ -26,12 +45,11 @@ version = "0.1.0"
 name = "eikogram-ffi"
 version = "0.1.0"
 dependencies = [
- "eikogram-to-svg",
+ "claricle-svg",
  "emf-core",
  "emf-to-eikogram",
  "libloading",
  "serde_json",
- "vectory",
 ]
 
 [[package]]
@@ -41,14 +59,6 @@ dependencies = [
  "eikogram",
  "emf-core",
  "libz-sys",
-]
-
-[[package]]
-name = "eikogram-to-svg"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "vectory",
 ]
 
 [[package]]
@@ -69,7 +79,7 @@ dependencies = [
 name = "emf88-parity"
 version = "0.1.0"
 dependencies = [
- "eikogram-to-svg",
+ "claricle-svg",
  "emf-core",
  "emf-to-eikogram",
 ]
@@ -78,11 +88,10 @@ dependencies = [
 name = "emf90-parity"
 version = "0.1.0"
 dependencies = [
+ "claricle-svg",
  "eikogram-to-emf",
- "eikogram-to-svg",
  "emf-core",
  "emf-to-eikogram",
- "svg-to-eikogram",
 ]
 
 [[package]]
@@ -214,14 +223,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
-name = "svg-to-eikogram"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "vectory",
-]
-
-[[package]]
 name = "syn"
 version = "3.0.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -245,19 +246,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
-name = "vectory"
-version = "0.1.0"
-dependencies = [
- "quick-xml",
-]
-
-[[package]]
 name = "vectory-ffi"
 version = "0.1.0"
 dependencies = [
+ "claricle-svg",
  "serde",
  "serde_json",
- "vectory",
 ]
 
 [[package]]
