@@ -1,0 +1,178 @@
+# frozen_string_literal: true
+
+module Vectory
+  class Pdf < Vector
+    # An absolute position starts a new SVG text chunk. Anchor the whole
+    # chunk, even when its spans have different fonts, sizes or colours.
+    class Text
+      Style = Data.define(:family, :size, :anchor) do
+        def self.for(element)
+          parent = element.parent
+          inherited = parent&.element? ? self.for(parent) : new("", 16, "start")
+          inherited.apply(element)
+        end
+
+        def apply(element)
+          attributes = declarations(element)
+          length = attributes["font-size"]
+          self.class.new(attributes["font-family"] || family,
+                         length ? Geometry.length(length, size) : size,
+                         attributes["text-anchor"] || anchor)
+        end
+
+        private
+
+        def declarations(element)
+          attributes = %w[font-family font-size text-anchor].to_h { |key| [key, element[key]] }
+          Crass.parse_properties(element["style"].to_s).each do |property|
+            next unless property[:node] == :property
+
+            attributes[property[:name]] = property[:value]
+          end
+          attributes.delete_if { |_, value| %w[inherit unset].include?(value) }
+        end
+      end
+
+      Run = Data.define(:element, :paint, :style, :string, :font, :width)
+      ANCHORS = { "middle" => 0.5, "end" => 1 }.freeze
+
+      def initialize(fonts, viewport, compositing)
+        @fonts = fonts.transform_keys { |key| key.to_s.downcase }
+        @viewport = viewport
+        @compositing = compositing
+        @cmaps = {}
+        @resources = {}
+      end
+
+      def draw(element, canvas, paint)
+        @canvas = canvas
+        @x = @y = 0
+        @runs = []
+        @drawn = false
+        @space = false
+        @started = false
+        collect(element, paint, Style.for(element))
+        flush
+        @drawn
+      end
+
+      private
+
+      def collect(element, paint, style)
+        position(element)
+        element.children.each do |node|
+          if node.text? || node.cdata?
+            append(node.text, element, paint, style)
+          elsif span?(node)
+            collect(node, Paint.new(node, paint), style.apply(node))
+          end
+        end
+      end
+
+      def span?(node)
+        return false unless node.element? && node.name == "tspan"
+
+        namespace = node.namespace&.href
+        namespace == Svg::SVG_NS || (namespace.nil? && node.document.root.namespace.nil?)
+      end
+
+      def position(element)
+        return unless element["x"] || element["y"]
+
+        flush
+        @x = Geometry.length(element["x"], @viewport[0]) if element["x"]
+        @y = Geometry.length(element["y"], @viewport[1]) if element["y"]
+      end
+
+      def collapse(text)
+        string = text.gsub(/[ \t\r\n]+/, " ")
+        prefix = @started && (@space || string.start_with?(" "))
+        @space = string.end_with?(" ")
+        string = string.strip
+        return if string.empty?
+
+        @started = true
+        prefix ? " #{string}" : string
+      end
+
+      def append(text, element, paint, style)
+        string = collapse(text)
+        return unless string && style.size.positive?
+
+        faces = candidates(style.family)
+        string.each_char.chunk { |char| face_for(char, faces, style.family) }.each do |face, chars|
+          add_run(element, paint, style, chars.join, face)
+        end
+      end
+
+      def candidates(family)
+        family.split(",").flat_map do |name|
+          @fonts.fetch(name.strip.sub(/\A(["'])(.*)\1\z/, '\2').downcase, [])
+        end
+      end
+
+      def face_for(char, faces, family)
+        encoding = Pdfrb::Font::Encoding
+        if encoding.reverse_table_for(:WinAnsiEncoding).key?(char.ord)
+          face = faces.find { |candidate| cmap(candidate).glyph_id_for(char.ord).positive? }
+          return face if face
+        end
+
+        raise FontError, format("No supplied font for %<family>s covers U+%<cp>04X",
+                                family: family.inspect, cp: char.ord)
+      end
+
+      def cmap(face)
+        @cmaps[face] ||= Pdfrb::Font::TrueType::File.new(face.bytes).cmap
+      end
+
+      def add_run(element, paint, style, string, face)
+        fonts = @canvas.document.fonts
+        font = @resources[face] ||= fonts.add(StringIO.new(face.bytes))
+        @runs << Run.new(element, paint, style, string, font, advance(font, string, style.size))
+      end
+
+      def advance(font, string, size)
+        # Use the same WinAnsi byte indices and rounded widths as the PDF reader.
+        widths = @canvas.document.resolve(font_refs.fetch(font)).value[:Widths]
+        encoded = Pdfrb::Font::Encoding.encode(:WinAnsiEncoding, string)
+        encoded.each_byte.sum { |byte| widths.fetch(byte) } * size / 1000.0
+      end
+
+      def flush
+        return if @runs.empty?
+
+        @x -= @runs.sum(&:width) * ANCHORS.fetch(@runs.first.style.anchor, 0)
+        @runs.each do |run|
+          @drawn = draw_run(run) || @drawn
+          @x += run.width
+        end
+        @runs.clear
+      end
+
+      def font_refs
+        @canvas.document.pages.pages_root.value.fetch(:Resources).fetch(:Font)
+      end
+
+      # The page and form have local resources which shadow the page tree.
+      def attach_font(font)
+        resources = @canvas.stream.value[:Resources]
+        (resources[:Font] ||= {})[font] = font_refs.fetch(font)
+      end
+
+      def draw_run(run)
+        @canvas.draw_element do
+          fill, = run.paint.prepare(@canvas, diagonal: Geometry.diagonal(@viewport), fill: true)
+          next false unless fill
+
+          @compositing.paint(@canvas, run.element)
+          attach_font(run.font)
+          # Cancel the page's Y flip for the glyphs while preserving the SVG baseline.
+          @canvas.concat(1, 0, 0, -1, @x, @y)
+          @canvas.text(run.string, at: [0, 0], font: run.font, size: run.style.size)
+          true
+        end
+      end
+    end
+  end
+end

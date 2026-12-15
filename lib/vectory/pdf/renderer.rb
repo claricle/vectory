@@ -7,6 +7,7 @@ require "stringio"
 require_relative "geometry"
 require_relative "paint"
 require_relative "compositing"
+require_relative "text"
 
 module Vectory
   class Pdf < Vector
@@ -167,12 +168,13 @@ module Vectory
         end
       end
 
-      def self.render(content)
-        new(content).render
+      def self.render(content, fonts: {})
+        new(content, fonts: fonts).render
       end
 
-      def initialize(content)
+      def initialize(content, fonts: {})
         @content = content
+        @fonts = fonts
       end
 
       def render
@@ -199,6 +201,7 @@ module Vectory
         canvas.concat(*viewport) unless viewport == Viewport::IDENTITY
         @user_size = user_size(width, height)
         @compositing = Compositing.new(svg_root, @user_size)
+        @text = Text.new(@fonts, @user_size, @compositing)
         draw_root(canvas)
       end
 
@@ -223,15 +226,18 @@ module Vectory
       end
 
       def draw(element, canvas, inherited)
-        return unless element.name == "g" || Geometry::SHAPES.include?(element.name)
+        return unless %w[g text].include?(element.name) || Geometry::SHAPES.include?(element.name)
         return unless svg_namespace?(element)
 
         canvas.draw_element do
           Geometry.transform(canvas, element["transform"])
           paint = Paint.new(element, inherited)
           @compositing.draw(canvas, element) do |target|
-            if element.name == "g"
+            case element.name
+            when "g"
               draw_children(element, target, paint)
+            when "text"
+              @text.draw(element, target, paint)
             else
               draw_shape(element, target, paint)
             end
@@ -272,8 +278,7 @@ module Vectory
         identifier = Digest::SHA256.digest(@content)[0, 16]
         document.trailer[:ID] = [identifier, identifier]
         output = StringIO.new("".b)
-        # This skips Document#write's fonts.subset_fonts! step. The text card
-        # must run it again or go back to Document#write.
+        document.fonts.subset_fonts!
         Writer.write(document, output)
         output.string
       end
