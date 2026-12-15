@@ -175,10 +175,27 @@ Vectory::Datauri.new(uri).to_vector.to_emf.to_uri.content
 ----
 
 
-==== Publish a figure
+==== Publication pipeline
 
-Use a separate output directory for each EMF, PS, EPS or SVG figure.
-The default targets are `:html` (SVG) and `:print` (EPS and PNG).
+`Vectory::Publish` turns one EMF, PS, EPS or SVG figure into the formats a
+publication target needs and issues a conformance receipt. It has three entry
+points: the Ruby API, the `vectory publish` command and an Asciidoctor
+extension. All three use the same pipeline and write the same `receipt.json`.
+
+===== Targets and formats
+
+[cols="1,2",options="header"]
+|===
+| Target | Output files
+
+| `html` | SVG
+| `print` | EPS and PNG
+|===
+
+The default is both targets (`:html` and `:print`). Use a separate output
+directory for each figure, because every run replaces `receipt.json` and the
+files beside it. Output files are named after the input, for example
+`diagram.svg`, `diagram.eps` and `diagram.png`.
 
 [source,ruby]
 ----
@@ -186,22 +203,123 @@ require "vectory"
 
 receipt = Vectory::Publish.call("diagram.svg", out_dir: "build/diagram")
 receipt["outputs"].each { |file| puts [file["path"], file["conformance"]["status"]].join(" ") }
+
+# one target only
+Vectory::Publish.call("diagram.svg", out_dir: "build/html", targets: [:html])
 ----
 
-Install `svg_conform` for HTML and `png_conform` for print. Only the requested
-targets load their validators. A missing validator raises
-`Vectory::ConformanceUnavailable`. Pass `targets: [:html]` or `targets: [:print]`
-to publish just one target.
+PNG output with text needs explicit fonts: pass `fonts:` (a Hash of family
+name to an array of `Svgpng::FontFace`) and optional `fallback_fonts:` (an
+ordered Array of `Svgpng::FontFace`), as shown under "Binary PNG results".
+Both default to empty, which is enough for a figure without text. Vectory does
+not load or look up fonts. When no font covers the text, `Vectory::FontError`
+is raised and no receipt is issued.
 
-The returned hash is also written to `receipt.json`. Each output records its
-path, format and SHA-256 hash. SVG uses the `base` profile and PNG uses `strict`.
-Their conformance entries record the profile, validator version, `pass` or
-`fail`, and the number of errors and warnings. EPS carries no conformance
-verdict. Its status is `unchecked` because no EPS/PS conformance basis exists
-(claricle D22). The hash identifies the bytes only.
+===== Receipt fields
 
-PNG output with text needs explicit `fonts:` and optional `fallback_fonts:`
-as shown below. Missing font coverage raises `Vectory::FontError`.
+The returned hash is also written to `receipt.json` in the output directory.
+
+[source,json]
+----
+{
+  "input": "diagram.svg",
+  "outputs": [
+    {
+      "path": "build/diagram/diagram.svg",
+      "format": "svg",
+      "sha256": "...",
+      "conformance": {
+        "profile": "base",
+        "validator_version": "...",
+        "status": "pass",
+        "findings_count": 0
+      }
+    },
+    {
+      "path": "build/diagram/diagram.eps",
+      "format": "eps",
+      "sha256": "...",
+      "conformance": {
+        "status": "unchecked",
+        "reason": "no EPS/PS conformance basis exists (claricle D22)"
+      }
+    }
+  ]
+}
+----
+
+`input`:: The input path as given.
+`outputs[].path`, `outputs[].format`:: The written file and its format (`svg`, `eps` or `png`).
+`outputs[].sha256`:: SHA-256 hash of the written bytes.
+`conformance.profile`:: The validator profile used: `base` for SVG, `strict` for PNG.
+`conformance.validator_version`:: The version of the validator gem.
+`conformance.status`:: `pass` or `fail`; `unchecked` for EPS.
+`conformance.findings_count`:: The number of errors plus warnings the validator reported.
+
+EPS figures carry no conformance verdict. Their status is `unchecked` with a
+fixed reason, because no EPS/PS conformance basis exists (claricle D22). The
+hash identifies the bytes only.
+
+A failed check is recorded in the receipt and does not raise. A conversion error
+raises and no receipt is issued; a receipt left by an earlier run is deleted
+first, so it never describes new files.
+
+===== Optional conformance gems
+
+The validators are not dependencies of `vectory`. Add them to your own Gemfile:
+
+[source,ruby]
+----
+gem "svg_conform"  # needed for the html target (SVG)
+gem "png_conform"  # needed for the print target (PNG)
+----
+
+Only the requested targets load their validators. A missing validator raises
+`Vectory::ConformanceUnavailable`.
+
+===== `vectory publish` command
+
+[source,sh]
+----
+vectory publish diagram.svg --targets html,print --out build/diagram
+vectory publish diagram.svg --targets html --out build/html --json
+----
+
+`--targets` and `--out` are required. The receipt is printed to standard
+output, as pretty JSON or, with `--json`, as compact JSON. The exit status is
+`0` when no output failed conformance and `4` when any output has the status
+`fail`. Other failures use the statuses listed by `vectory --help`; for
+example a missing validator gem exits with `1`. The command takes no font
+options, so use the Ruby API for figures with text that publish to PNG.
+
+===== Asciidoctor extension
+
+Load the extension with `-r vectory/asciidoctor`. It needs Asciidoctor and the
+validator gems for the targets in use.
+
+[source,sh]
+----
+asciidoctor -r vectory/asciidoctor document.adoc
+asciidoctor -r vectory/asciidoctor -b html5 -a vectory-conformance=error document.adoc
+----
+
+For each block image whose local target ends in `.emf`, `.ps`, `.eps` or
+`.svg`, the extension publishes the figure and points the image at the
+published file. The backend chooses the target: `html5` uses `html` (SVG);
+`pdf` and `docx` use `print` (PNG). Other backends are left untouched.
+
+Output goes beside the source image in `vectory/<file name>/<target>/`, with its
+`receipt.json`. The block gets a `vectory-receipt` attribute with the receipt
+path. Remote targets and a remote `imagesdir` are not touched.
+
+The `vectory-conformance` document attribute chooses what a failed check does:
+
+`warn` (default):: Log a warning and continue.
+`error`:: Raise `Vectory::Asciidoctor::ConformanceError` and stop the conversion.
+
+Any other value raises `ArgumentError`. EPS outputs are `unchecked` and never
+fail. The extension uses the empty font defaults, so a figure with text
+converted for `pdf` or `docx` needs the Ruby API with explicit fonts.
 
 ==== Binary PNG results
 
