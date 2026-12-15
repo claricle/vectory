@@ -6,6 +6,7 @@ require "pdfrb"
 require "stringio"
 require_relative "geometry"
 require_relative "paint"
+require_relative "compositing"
 
 module Vectory
   class Pdf < Vector
@@ -47,11 +48,54 @@ module Vectory
         end
       end
 
+      # A document writer whose object dictionaries (ExtGState alphas, form
+      # BBoxes) use DecimalSerializer, like the content streams do.
+      class Writer < Pdfrb::Writer
+        def initialize(document, io)
+          super
+          @serializer = DecimalSerializer.new(
+            compress_streams: document.config["writer.compress_streams"],
+            compress_min_size: document.config["writer.compress_min_size"],
+            **Pdfrb::Writer.serializer_encrypter_opts_for(document),
+          )
+        end
+      end
+
       # A page canvas whose operands use DecimalSerializer.
       class Canvas < Pdfrb::Content::Canvas
-        def initialize(...)
-          super
+        attr_reader :page_bounds, :matrix
+
+        def initialize(stream, document:, page_bounds:, matrix: Pdfrb::Content::TransformationMatrix.new)
+          super(stream, document: document)
           @serializer = DecimalSerializer.new
+          @page_bounds = page_bounds
+          @matrix = matrix
+        end
+
+        def concat(*values)
+          @matrix = @matrix.multiply(Pdfrb::Content::TransformationMatrix.new(*values))
+          super
+        end
+
+        def save_graphics_state(&block)
+          original = @matrix
+          super
+        ensure
+          @matrix = original
+        end
+
+        def compositing_state(**fields)
+          emit_op(Pdfrb::Content::Operator::ApplyExtGState, create_ext_g_state(**fields))
+        end
+
+        # A form must cover the visible page in its own user coordinates,
+        # including negative origins and transformed groups outside the viewport.
+        def visible_bounds
+          determinant = matrix_determinant
+          return if determinant.zero?
+
+          xs, ys = page_corners.map { |x, y| inverse_point(x, y, determinant) }.transpose
+          [xs.min, ys.min, xs.max, ys.max]
         end
 
         # Empty geometry must discard even the enclosing q/Q and transform.
@@ -60,6 +104,24 @@ module Vectory
           drawn = false
           save_graphics_state { drawn = yield }
           stream.stream = stream.stream.byteslice(0, offset) unless drawn
+          drawn
+        end
+
+        private
+
+        def matrix_determinant
+          (@matrix.a * @matrix.d) - (@matrix.b * @matrix.c)
+        end
+
+        def page_corners
+          xs = @page_bounds.values_at(0, 2).map { |x| x - @matrix.e }
+          ys = @page_bounds.values_at(1, 3).map { |y| y - @matrix.f }
+          xs.product(ys)
+        end
+
+        def inverse_point(pos_x, pos_y, determinant)
+          [((@matrix.d * pos_x) - (@matrix.c * pos_y)) / determinant,
+           ((@matrix.a * pos_y) - (@matrix.b * pos_x)) / determinant]
         end
       end
 
@@ -115,8 +177,7 @@ module Vectory
       def render
         width, height = page_size
         document = Pdfrb::Document.new
-        page = document.pages.add(media_box: [0, 0, width, height])
-        canvas = Canvas.new(page.canvas.stream, document: document)
+        canvas = page_canvas(document, width, height)
         canvas.concat(1, 0, 0, -1, 0, height)
         draw_svg(canvas, width, height) if svg_namespace?(svg_root)
         Pdf.from_content(write(document))
@@ -124,20 +185,30 @@ module Vectory
 
       private
 
+      def page_canvas(document, width, height)
+        bounds = [0, 0, width, height]
+        page = document.pages.add(media_box: bounds)
+        canvas = Canvas.new(page.canvas.stream, document: document, page_bounds: bounds)
+        page.value[:Resources] = canvas.stream.value[:Resources] = {}
+        canvas
+      end
+
       def draw_svg(canvas, width, height)
         viewport = viewport_matrix(width, height)
         canvas.concat(*viewport) unless viewport == Viewport::IDENTITY
         @user_size = user_size(width, height)
+        @compositing = Compositing.new(svg_root, @user_size)
         draw_root(canvas)
       end
 
       def draw_root(canvas)
         root = svg_root
         paint = Paint.new(root)
-        if root["transform"]
-          canvas.save_graphics_state do
+        state = @compositing.properties(root)
+        if root["transform"] || state.values["clip-path"] != "none" || state.alpha("opacity") != 1
+          canvas.draw_element do
             Geometry.transform(canvas, root["transform"])
-            draw_children(root, canvas, paint)
+            @compositing.draw(canvas, root) { |target| draw_children(root, target, paint) }
           end
         else
           draw_children(root, canvas, paint)
@@ -145,7 +216,9 @@ module Vectory
       end
 
       def draw_children(element, canvas, paint)
-        element.element_children.each { |child| draw(child, canvas, paint) }
+        drawn = false
+        element.element_children.each { |child| drawn = draw(child, canvas, paint) || drawn }
+        drawn
       end
 
       def draw(element, canvas, inherited)
@@ -155,15 +228,18 @@ module Vectory
         canvas.draw_element do
           Geometry.transform(canvas, element["transform"])
           paint = Paint.new(element, inherited)
-          if element.name == "g"
-            draw_children(element, canvas, paint)
-          else
-            draw_shape(element, canvas, paint)
+          @compositing.draw(canvas, element) do |target|
+            if element.name == "g"
+              draw_children(element, target, paint)
+            else
+              draw_shape(element, target, paint)
+            end
           end
         end
       end
 
       def draw_shape(element, canvas, paint)
+        @compositing.paint(canvas, element)
         state = paint.prepare(canvas, diagonal: Geometry.diagonal(@user_size), fill: element.name != "line")
         return unless Geometry.new(canvas, @user_size).draw(element)
 
@@ -184,7 +260,7 @@ module Vectory
         identifier = Digest::SHA256.digest(@content)[0, 16]
         document.trailer[:ID] = [identifier, identifier]
         output = StringIO.new("".b)
-        document.write(io: output)
+        Writer.write(document, output)
         output.string
       end
 
