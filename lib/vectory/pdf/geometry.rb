@@ -9,6 +9,7 @@ module Vectory
       SHAPES = %w[rect circle ellipse line polyline polygon path].freeze
       NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
       KAPPA = 4 * (Math.sqrt(2) - 1) / 3
+      AXES = [[1, 0], [0, 1], [-1, 0], [0, -1]].freeze
       UNITS = { "" => 1, "px" => 1, "pt" => 4.0 / 3, "pc" => 16,
                 "in" => 96, "cm" => 96 / 2.54, "mm" => 96 / 25.4,
                 "q" => 96 / 101.6 }.freeze
@@ -26,6 +27,15 @@ module Vectory
 
       def self.transform(canvas, value)
         Transform.new(canvas).apply(value) if value
+      end
+
+      # Exact axis vectors keep quarter turns and arc joins on their axes.
+      def self.unit_vector(radians)
+        quarter = Math::PI / 2
+        turns = (radians / quarter).round
+        return AXES[turns % 4] if radians == turns * quarter
+
+        [Math.cos(radians), Math.sin(radians)]
       end
 
       def initialize(canvas)
@@ -302,9 +312,7 @@ module Vectory
           rx, ry, rotation, @large, @sweep = parameters
           @rx = rx.abs
           @ry = ry.abs
-          angle = rotation * Math::PI / 180
-          @cos = Math.cos(angle)
-          @sin = Math.sin(angle)
+          @cos, @sin = Geometry.unit_vector(rotation * (Math::PI / 180))
         end
 
         def draw
@@ -376,8 +384,9 @@ module Vectory
         end
 
         def ellipse_point(center, angle, tangent = 0)
-          x = @rx * (Math.cos(angle) - (tangent * Math.sin(angle)))
-          y = @ry * (Math.sin(angle) + (tangent * Math.cos(angle)))
+          cos, sin = Geometry.unit_vector(angle)
+          x = @rx * (cos - (tangent * sin))
+          y = @ry * (sin + (tangent * cos))
           map_point(x, y).zip(center).map { |value, offset| value + offset }
         end
 
@@ -456,23 +465,9 @@ module Vectory
         def rotate(values)
           angle, cx, cy = values
           @canvas.concat(1, 0, 0, 1, cx, cy) if cx
-          cos, sin = rotation_components(angle)
+          cos, sin = Geometry.unit_vector((angle % 360) * (Math::PI / 180))
           @canvas.concat(cos, sin, -sin, cos, 0, 0)
           @canvas.concat(1, 0, 0, 1, -cx, -cy) if cx
-        end
-
-        # Quarter turns map the axes exactly. Converting them to radians
-        # would introduce a small nonzero component on the perpendicular axis.
-        def rotation_components(angle)
-          case angle % 360
-          when 0 then [1, 0]
-          when 90 then [0, 1]
-          when 180 then [-1, 0]
-          when 270 then [0, -1]
-          else
-            radians = angle * Math::PI / 180
-            [Math.cos(radians), Math.sin(radians)]
-          end
         end
       end
     end

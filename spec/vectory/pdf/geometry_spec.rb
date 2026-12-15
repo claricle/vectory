@@ -22,6 +22,18 @@ RSpec.describe Vectory::Pdf::Geometry do
     stream(%(<path d="#{data}"/>))
   end
 
+  {
+    "relative arc" => '<path d="M0 0 a10 10 0 1110 10"/>',
+    "circle near the origin" => '<circle cx="0.00000001" cy="5" r="3"/>',
+    "rectangle near the origin" => '<rect x="0.0000001" y="0" width="5" height="5"/>',
+  }.each do |shape, body|
+    it "emits plain decimal coordinates for a #{shape}" do
+      output = raw_stream(body)
+      expect(output).not_to match(/\d[eE][+-]?\d/)
+      expect(output).to match(/ (?:c|re)$/)
+    end
+  end
+
   it "emits a rectangle" do
     expect(stream('<rect x="2" y="3" width="20" height="10"/>'))
       .to include("2 3 20 10 re\n")
