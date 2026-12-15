@@ -84,7 +84,7 @@ module Vectory
 
       # +diagonal+ is the normalized viewport diagonal that percentage
       # stroke widths and dash lengths resolve against.
-      def apply(canvas, diagonal:, fill: true)
+      def prepare(canvas, diagonal:, fill:)
         @diagonal = diagonal
         fill_color = fill ? color(@properties["fill"]) : nil
         stroke_color = color(@properties["stroke"])
@@ -94,7 +94,20 @@ module Vectory
           canvas.stroke_color([:rgb, *stroke_color])
           stroke_settings(canvas)
         end
-        finish(canvas, fill_color, stroke_color)
+        [fill_color, stroke_color]
+      end
+
+      def finish(canvas, fill, stroke)
+        rule = @properties["fill-rule"] == "evenodd" ? :even_odd : :nonzero
+        if fill && stroke
+          canvas.fill_stroke(rule: rule)
+        elsif fill
+          canvas.fill(rule: rule)
+        elsif stroke
+          canvas.stroke
+        else
+          canvas.end_path
+        end
       end
 
       private
@@ -163,13 +176,15 @@ module Vectory
 
       def color(value)
         value = paint_value(value)
-        # CSS transparent is rgba(0, 0, 0, 0): it paints nothing, like none.
         return if NO_PAINT.include?(value)
         return hex_color(NAMED_COLORS[value]) if NAMED_COLORS.key?(value)
-        return hex_color(value.delete_prefix("#")) if /\A#(?:[\da-f]{3}|[\da-f]{6})\z/.match?(value)
-        return rgb_color(Regexp.last_match(1)) if /\Argb\((.*)\)\z/ =~ value
 
-        raise ParsingError, "Unsupported SVG color: #{value.inspect}"
+        case value
+        when /\A#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\z/
+          hex_color(Regexp.last_match(1))
+        when /\A(rgb|rgba)\((.*)\)\z/
+          rgb_color(Regexp.last_match(2), Regexp.last_match(1) == "rgba")
+        end
       end
 
       def paint_value(value)
@@ -178,20 +193,21 @@ module Vectory
       end
 
       def hex_color(value)
-        value = value.chars.map { |char| char * 2 }.join if value.size == 3
-        value.scan(/../).map { |component| component.to_i(16) / 255.0 }
+        value = value.chars.map { |char| char * 2 }.join if value.size <= 4
+        value[0, 6].scan(/../).map { |component| component.to_i(16) / 255.0 }
       end
 
-      def rgb_color(value)
+      def rgb_color(value, alpha)
         components = value.strip.split(/\s*,\s*|\s+/)
-        raise ParsingError, "SVG rgb() requires three components" unless components.size == 3
+        return unless components.size == (alpha ? 4 : 3)
 
-        components.map { |component| rgb_component(component) }
+        channels = components.map { |component| rgb_component(component) }
+        channels.first(3) if channels.all?
       end
 
       def rgb_component(component)
         match = /\A(#{Geometry::NUMBER})(%)?\z/o.match(component)
-        raise ParsingError, "Invalid SVG RGB component" unless match && match[1].to_f.finite?
+        return unless match && match[1].to_f.finite?
 
         (match[1].to_f / (match[2] ? 100 : 255)).clamp(0, 1)
       end
@@ -226,19 +242,6 @@ module Vectory
         raise ParsingError, "SVG dash lengths are out of range" unless pattern.sum.finite?
 
         pattern
-      end
-
-      def finish(canvas, fill, stroke)
-        rule = @properties["fill-rule"] == "evenodd" ? :even_odd : :nonzero
-        if fill && stroke
-          canvas.fill_stroke(rule: rule)
-        elsif fill
-          canvas.fill(rule: rule)
-        elsif stroke
-          canvas.stroke
-        else
-          canvas.end_path
-        end
       end
     end
   end

@@ -24,7 +24,7 @@ RSpec.describe Vectory::Pdf::Paint do
   end
 
   it "uses the fallback color of an unresolved paint server" do
-    expect(stream(rect('fill="url(#g) red"'))).to include("1 0 0 rg\nf\n")
+    expect(stream(rect('fill="url(#g) red"'))).to include("1 0 0 rg\n0 0 10 10 re\nf\n")
   end
 
   it "resolves inherited paint server fallbacks for fill and stroke" do
@@ -38,7 +38,7 @@ RSpec.describe Vectory::Pdf::Paint do
   end
 
   it "defaults to black fill and no stroke" do
-    expect(stream(rect)).to include("0 0 0 rg\nf\n")
+    expect(stream(rect)).to include("0 0 0 rg\n0 0 10 10 re\nf\n")
     expect(stream(rect)).not_to include("RG", "S\n")
   end
 
@@ -49,12 +49,40 @@ RSpec.describe Vectory::Pdf::Paint do
 
   it "lets inline style override presentation attributes and honors important declarations" do
     expect(stream(rect('fill="blue" style="fill: red !important; fill: green"')))
-      .to include("1 0 0 rg\nf\n")
+      .to include("1 0 0 rg\n0 0 10 10 re\nf\n")
   end
 
   it "restores paint for siblings" do
     output = stream(%(<g fill="red">#{rect}</g>#{rect}))
     expect(output.scan(/^[\d. ]+ rg$/)).to eq(["1 0 0 rg", "0 0 0 rg"])
+  end
+
+  it "sets all graphics state before starting the PDF path" do
+    output = stream('<path d="M10 10L20 20" stroke="red" stroke-dasharray="2 1"/>')
+    expect(output).to include(<<~OPERATORS)
+      q
+      0 0 0 rg
+      1 0 0 RG
+      1 w
+      0 J
+      0 j
+      4 M
+      [2 1] 0 d
+      10 10 m
+      20 20 l
+      B
+      Q
+    OPERATORS
+  end
+
+  it "emits nothing for a shape without drawable geometry" do
+    empty = '<rect width="0" height="10" stroke="red" transform="scale(2)"/>'
+    expect(stream(empty + rect)).to eq(stream(rect))
+  end
+
+  it "treats unparseable colours as none and continues painting siblings" do
+    body = rect('fill="unknown" stroke="red"') + rect('fill="rgb(bad,0,0)"') + rect
+    expect(stream(body)).to eq(stream(rect('fill="none" stroke="red"') + rect('fill="none"') + rect))
   end
 
   it "uses evenodd for fill and combined fill/stroke" do
@@ -104,6 +132,7 @@ RSpec.describe Vectory::Pdf::Paint do
   end
 
   {
+    "rgba(255,0,0,0.5)" => "1 0 0", "#f008" => "1 0 0", "#ff000080" => "1 0 0",
     "RED" => "1 0 0", "#f00" => "1 0 0", "#00FF00" => "0 1 0",
     "rgb(255, 0, 0)" => "1 0 0", "rgb(100%,0%,0%)" => "1 0 0",
     "rgb(300,-10,0)" => "1 0 0", "aliceblue" => "0.9411764705882353 0.9725490196078431 1",
@@ -138,8 +167,8 @@ RSpec.describe Vectory::Pdf::Paint do
 
   it "treats a transparent fill as no fill and keeps the stroke" do
     output = stream(rect('fill="transparent" stroke="red"'))
-    expect(output).to include("0 0 10 10 re\n1 0 0 RG\n")
-    expect(output).to end_with("S\nQ\n")
+    expect(output).to include("1 0 0 RG\n1 w\n")
+    expect(output).to end_with("0 0 10 10 re\nS\nQ\n")
     expect(output).not_to match(/ rg$/)
   end
 

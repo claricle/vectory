@@ -64,7 +64,7 @@ RSpec.describe Vectory::Pdf::Geometry do
     output = stream('<circle cx="20" cy="30" r="10"/>')
     expect(output).to include("30 30 m\n", "30 35.522847 25.522847 40 20 40 c\n")
     expect(output.lines.grep(/ c$/).size).to eq(4)
-    expect(output).to include("h\n0 0 0 rg\nf\n")
+    expect(output).to include("0 0 0 rg\n30 30 m\n", "h\nf\n")
   end
 
   it "emits an ellipse with independent radii" do
@@ -209,7 +209,7 @@ RSpec.describe Vectory::Pdf::Geometry do
   it "nests transforms in graphics states and restores them before siblings" do
     output = stream('<g transform="translate(10 20)"><g transform="scale(2)"><path transform="matrix(1 0 0 1 3 4)" d="M0 0L1 1"/></g></g><path d="M5 5L6 6"/>')
     expect(output).to include("q\n1 0 0 1 10 20 cm\nq\n2 0 0 2 0 0 cm\nq\n1 0 0 1 3 4 cm\n")
-    expect(output).to include("Q\nQ\nQ\nq\n5 5 m\n6 6 l\n")
+    expect(output).to include("Q\nQ\nQ\nq\n0 0 0 rg\n5 5 m\n6 6 l\n")
   end
 
   it "supports transform lists, rotation about a point and skew" do
@@ -296,7 +296,7 @@ RSpec.describe Vectory::Pdf::Geometry do
   describe "percentage lengths" do
     it "resolves a full-viewport background rectangle against the viewBox" do
       expect(stream('<rect width="100%" height="100%" fill="white"/>'))
-        .to include("0 0 200 100 re\n1 1 1 rg\nf\n")
+        .to include("1 1 1 rg\n0 0 200 100 re\nf\n")
     end
 
     it "resolves x and y lengths against the viewport width and height" do

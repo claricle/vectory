@@ -53,6 +53,14 @@ module Vectory
           super
           @serializer = DecimalSerializer.new
         end
+
+        # Empty geometry must discard even the enclosing q/Q and transform.
+        def draw_element
+          offset = stream.stream.bytesize
+          drawn = false
+          save_graphics_state { drawn = yield }
+          stream.stream = stream.stream.byteslice(0, offset) unless drawn
+        end
       end
 
       # Maps SVG user units onto the page in PDF points: CSS pixels become
@@ -144,7 +152,7 @@ module Vectory
         return unless element.name == "g" || Geometry::SHAPES.include?(element.name)
         return unless svg_namespace?(element)
 
-        canvas.save_graphics_state do
+        canvas.draw_element do
           Geometry.transform(canvas, element["transform"])
           paint = Paint.new(element, inherited)
           if element.name == "g"
@@ -156,9 +164,11 @@ module Vectory
       end
 
       def draw_shape(element, canvas, paint)
+        state = paint.prepare(canvas, diagonal: Geometry.diagonal(@user_size), fill: element.name != "line")
         return unless Geometry.new(canvas, @user_size).draw(element)
 
-        paint.apply(canvas, diagonal: Geometry.diagonal(@user_size), fill: element.name != "line")
+        paint.finish(canvas, *state)
+        true
       end
 
       # The viewport in user units, which percentage lengths refer to: the
