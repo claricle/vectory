@@ -48,6 +48,28 @@ RSpec.describe Vectory::CLI do
       end
     end
 
+    {
+      "svg" => "spec/examples/svg2emf/img.svg",
+      "emf" => "spec/examples/emfsvg/img.emf",
+      "eps" => "spec/examples/eps2svg/img.eps",
+      "ps" => "spec/examples/ps2svg/img.ps",
+    }.each do |format, input|
+      it "writes PDF bytes from a #{format} fixture" do
+        with_tmp_dir do |dir|
+          output = File.join(dir, "output.pdf")
+          status = described_class.start(["-f", "pdf", "-o", output, input])
+
+          expect(status).to be described_class::STATUS_SUCCESS
+          expect(File.binread(output)).to start_with("%PDF-")
+        end
+      end
+    end
+
+    it "advertises PDF output in help" do
+      expect { described_class.start(["--help"]) }
+        .to output(include("PDF is output-only", "png, pdf")).to_stdout
+    end
+
     context "eps to ps" do
       let(:input)     { "spec/examples/eps2ps/img.eps" }
       let(:reference) { "spec/examples/eps2ps/ref.ps" }
@@ -221,7 +243,7 @@ RSpec.describe Vectory::CLI do
           expect(Vectory.ui).to receive(:error)
             .with("Could not convert '#{input}' to the same format " \
                   "'#{format}'. Please choose one of the other output " \
-                  "formats: 'eps', 'ps', 'svg', 'png'.")
+                  "formats: 'eps', 'ps', 'svg', 'png', 'pdf'.")
 
           status = described_class.start(["-f", format, input])
 
