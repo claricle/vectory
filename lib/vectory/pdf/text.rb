@@ -100,8 +100,7 @@ module Vectory
         @x = @y = 0
         @runs = []
         @drawn = false
-        @space = false
-        @started = false
+        @strings = collapse(element).each
         collect(element, paint, Style.for(element))
         flush
         @drawn
@@ -113,7 +112,7 @@ module Vectory
         position(element)
         element.children.each do |node|
           if node.text? || node.cdata?
-            append(node.text, element, paint, style)
+            append(@strings.next, element, paint, style)
           elsif span?(node)
             collect(node, Paint.new(node, paint), style.apply(node))
           end
@@ -140,20 +139,34 @@ module Vectory
         Geometry.length(list.strip.split(/[\s,]+/, 2).first, extent)
       end
 
-      def collapse(text)
-        string = text.gsub(/[ \t\r\n]+/, " ")
-        prefix = @started && (@space || string.start_with?(" "))
-        @space = string.end_with?(" ")
-        string = string.strip
-        return if string.empty?
-
-        @started = true
-        prefix ? " #{string}" : string
+      def text_content(element)
+        element.children.flat_map do |node|
+          if node.text? || node.cdata?
+            [node.text]
+          elsif span?(node)
+            text_content(node)
+          else
+            []
+          end
+        end
       end
 
-      def append(text, element, paint, style)
-        string = collapse(text)
-        return unless string && style.size.positive?
+      # Normalize the whole text before positioning chunks. Keep each retained
+      # space in its source node so it uses that node's position and font size.
+      def collapse(element)
+        space = true
+        strings = text_content(element).map do |text|
+          string = text.gsub(/[ \t\r\n]+/, " ")
+          string.delete_prefix!(" ") if space
+          space = string.end_with?(" ") unless string.empty?
+          string
+        end
+        strings.reverse.find { |string| !string.empty? }&.delete_suffix!(" ")
+        strings
+      end
+
+      def append(string, element, paint, style)
+        return if string.empty? || !style.size.positive?
 
         faces = candidates(style.family)
         string.each_char.chunk { |char| face_for(char, faces, style.family) }.each do |face, chars|

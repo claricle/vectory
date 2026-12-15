@@ -29,6 +29,15 @@ RSpec.describe Vectory::Pdf::Text do
     page.decoded_content
   end
 
+  it "loads the fixture fonts from a declared development and test dependency" do
+    dependency = Bundler.definition.dependencies.find { |gem| gem.name == "rdoc" }
+
+    expect(dependency&.groups).to contain_exactly(:development, :test)
+    expect(Gem.loaded_specs.fetch("rdoc").contains_requirable_file?(
+             "rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf",
+           )).to be(true)
+  end
+
   it "embeds a smaller TrueType program with a six-letter subset tag" do
     font = document.resolve(page.value[:Resources][:Font].values.first)
     descriptor = document.resolve(font.value[:FontDescriptor])
@@ -161,6 +170,52 @@ RSpec.describe Vectory::Pdf::Text do
     it "counts unpainted advances when anchoring the new baseline" do
       expect(content).to include("1 0 0 -1 32 40 cm")
       expect(content).not_to include("(D) Tj")
+    end
+  end
+
+  context "with indented, absolutely positioned lines" do
+    let(:body) do
+      <<~SVG
+        <text font-size="10">
+          <tspan x="10" y="20">Line one</tspan>
+          <tspan x="10" y="40">Line two</tspan>
+        </text>
+      SVG
+    end
+
+    it "starts both lines at their supplied x without a leading space" do
+      expect(content).to include("1 0 0 -1 10 20 cm", "1 0 0 -1 10 40 cm", "(Line two) Tj")
+      expect(content).not_to include("( Line two) Tj")
+    end
+  end
+
+  context "with whitespace before an absolute x" do
+    let(:body) { '<text font-size="10" y="10">A <tspan x="50">B</tspan></text>' }
+
+    it "keeps the space in the previous chunk" do
+      expect(content).to include("(A ) Tj", "1 0 0 -1 50 10 cm", "(B) Tj")
+    end
+  end
+
+  context "with a trailing space in an end-anchored chunk" do
+    let(:body) do
+      '<text font-size="10" text-anchor="end"><tspan x="50">AB </tspan>' \
+        '<tspan x="100">CD</tspan></text>'
+    end
+
+    it "includes the space in the first chunk's anchor width" do
+      expect(content).to include("1 0 0 -1 32 0 cm", "(AB ) Tj", "1 0 0 -1 88 0 cm", "(CD) Tj")
+    end
+  end
+
+  context "with whitespace spanning differently sized inline spans" do
+    let(:body) do
+      '<text font-size="10" text-anchor="end" x="100">  A ' \
+        '<tspan font-size="20"> B </tspan>  </text>'
+    end
+
+    it "measures the retained space with its original font size and trims the text ends" do
+      expect(content).to include("1 0 0 -1 76 0 cm", "(A ) Tj", "1 0 0 -1 88 0 cm", "(B) Tj")
     end
   end
 
