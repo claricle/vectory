@@ -7,6 +7,13 @@ RSpec::Core::RakeTask.new(:spec)
 
 task default: :spec
 
+desc "Benchmark SVG operations and check performance budgets"
+task :bench do
+  mkdir_p "tmp"
+  ruby "bench/transform.rb", out: "tmp/summary.json"
+  ruby "bench/check_budgets.rb", "tmp/summary.json"
+end
+
 # rb-sys-dock's default cross-gem build command is
 # `rake native:$RUBY_TARGET gem` (oxidize-rb/rb-sys gem/exe/rb-sys-dock):
 # the native:<platform> tasks (rakelib/native.rake) package the platform
