@@ -63,9 +63,24 @@ module Vectory
         end
       end
 
+      # Pdfrb::Content::Canvas#polyline, for the stand-in canvases that
+      # Geometry#draw writes <polyline> and <polygon> through.
+      module Polyline
+        def polyline(points, close: false)
+          return self if points.empty?
+
+          move_to(*points.first)
+          points.drop(1).each { |pos_x, pos_y| line_to(pos_x, pos_y) }
+          close_path if close
+          self
+        end
+      end
+
       # Transform clip coordinates before emitting the PDF path. A cm, q or Q
       # between path segments is not a valid PDF path-construction sequence.
       class ClipGeometry
+        include Polyline
+
         def initialize(canvas)
           @canvas = canvas
           @matrix = Pdfrb::Content::TransformationMatrix.new
@@ -112,6 +127,8 @@ module Vectory
       # Geometric bounds exclude stroke and clipping. Cubic extrema, rather
       # than control points, define the objectBoundingBox coordinate system.
       class Bounds
+        include Polyline
+
         def initialize
           @points = []
         end

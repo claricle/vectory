@@ -56,6 +56,21 @@ RSpec.describe Vectory::Pdf::Compositing do
     PDF
   end
 
+  it "clips with polygon and polyline children" do
+    polygon = document(clip_definition('<polygon points="0 0 30 0 30 40"/>') + rect('clip-path="url(#clip)"'))
+    expect(polygon.pages[0].decoded_content).to include("q\n0 0 m\n30 0 l\n30 40 l\nh\nW\nn\n0 0 0 rg\n")
+    polyline = document(clip_definition('<polyline points="0 0 30 0 30 40"/>') + rect('clip-path="url(#clip)"'))
+    expect(polyline.pages[0].decoded_content).to include("q\n0 0 m\n30 0 l\n30 40 l\nW\nn\n0 0 0 rg\n")
+  end
+
+  it "measures polygon and polyline elements for objectBoundingBox clips" do
+    clip = clip_definition('<rect width="0.5" height="1"/>', 'clipPathUnits="objectBoundingBox"')
+    %w[polygon polyline].each do |name|
+      pdf = document(clip + %(<#{name} clip-path="url(#clip)" points="10 20 50 20 50 80"/>))
+      expect(pdf.pages[0].decoded_content).to include("10 20 m\n30 20 l\n30 80 l\n10 80 l\nh\nW\nn\n")
+    end
+  end
+
   it "honors inherited clip-rule and a child's inline override" do
     path = '<path d="M0 0H30V30H0Z M10 10H20V20H10Z"/>'
     inherited = document(clip_definition(path, 'clip-rule="evenodd"') + rect('clip-path="url(#clip)"'))
