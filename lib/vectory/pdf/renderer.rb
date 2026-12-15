@@ -23,10 +23,15 @@ module Vectory
       # Float#to_s writes 1.0e-05 and 1.0e+20. Write every real as a plain
       # decimal with the same shortest round-trip digits.
       class DecimalSerializer < Pdfrb::Serializer
+        # Largest real a conforming reader must accept (ISO 32000-1, C.2).
+        MAXIMUM = 3.403e38
+
         private
 
         def serialize_real(value)
-          return super unless value.finite?
+          unless value.abs <= MAXIMUM
+            raise ParsingError, "SVG geometry produced a number outside the PDF range"
+          end
           return value.to_i.to_s if value == value.truncate
 
           text = value.to_s
@@ -50,6 +55,47 @@ module Vectory
         end
       end
 
+      # Maps SVG user units onto the page in PDF points: CSS pixels become
+      # points without a viewBox; otherwise the viewBox is fitted to the
+      # page as preserveAspectRatio describes (SVG 2, 8.2).
+      class Viewport
+        IDENTITY = [1, 0, 0, 1, 0, 0].freeze
+        PIXEL = Renderer::POINTS_PER_UNIT.fetch("px")
+        ALIGN = { "Min" => 0, "Mid" => 0.5, "Max" => 1 }.freeze
+        ASPECT = /\A\s*(?:defer\s+)?(?:none|x(Min|Mid|Max)Y(Min|Mid|Max))(?:\s+(meet|slice))?\s*\z/
+
+        def initialize(viewbox, aspect, size)
+          @viewbox = viewbox
+          @aspect = ASPECT.match(aspect.to_s) || ASPECT.match("xMidYMid")
+          @size = size
+        end
+
+        def matrix
+          return [PIXEL, 0, 0, PIXEL, 0, 0] unless @viewbox
+
+          origin = @viewbox.first(2)
+          scales, offsets = fit(@viewbox.last(2))
+          [scales[0], 0, 0, scales[1],
+           *offsets.zip(origin, scales).map { |offset, start, scale| offset - (start * scale) }]
+        end
+
+        private
+
+        def fit(extent)
+          scales = @size.zip(extent).map { |page, view| page / view }
+          return [scales, [0, 0]] if @aspect[0].strip.end_with?("none")
+
+          scale = @aspect[3] == "slice" ? scales.max : scales.min
+          [[scale, scale], align(extent, scale)]
+        end
+
+        def align(extent, scale)
+          @size.zip(extent, @aspect.captures.first(2)).map do |page, view, position|
+            ALIGN.fetch(position) * (page - (view * scale))
+          end
+        end
+      end
+
       def self.render(content)
         new(content).render
       end
@@ -64,6 +110,8 @@ module Vectory
         page = document.pages.add(media_box: [0, 0, width, height])
         canvas = Canvas.new(page.canvas.stream, document: document)
         canvas.concat(1, 0, 0, -1, 0, height)
+        viewport = viewport_matrix(width, height)
+        canvas.concat(*viewport) unless viewport == Viewport::IDENTITY
         draw_root(canvas)
         Pdf.from_content(write(document))
       end
@@ -111,12 +159,17 @@ module Vectory
         output.string
       end
 
+      def viewport_matrix(width, height)
+        root = svg_root
+        Viewport.new(viewbox(root["viewBox"]), root["preserveAspectRatio"], [width, height]).matrix
+      end
+
       def page_size
         root = svg_root
-        viewbox = viewbox_dimensions(root["viewBox"])
+        dimensions = viewbox(root["viewBox"])&.last(2)
         %w[width height].each_with_index.map do |name, index|
           # Missing viewport lengths fall back to viewBox units as PDF points.
-          value = root[name] ? length_in_points(root[name]) : viewbox&.[](index)
+          value = root[name] ? length_in_points(root[name]) : dimensions&.[](index)
           unless positive_length?(value)
             raise ParsingError, "SVG #{name} must resolve to a positive length"
           end
@@ -141,7 +194,7 @@ module Vectory
         raise ParsingError, "Could not parse SVG for PDF rendering"
       end
 
-      def viewbox_dimensions(value)
+      def viewbox(value)
         return unless value
 
         parts = value.strip.split(/[\s,]+/).map do |part|
@@ -151,7 +204,7 @@ module Vectory
         end
         raise ArgumentError unless valid_viewbox?(parts)
 
-        parts.last(2)
+        parts
       rescue ArgumentError
         raise ParsingError, "SVG viewBox must contain four finite numbers with positive dimensions"
       end

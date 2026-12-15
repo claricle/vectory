@@ -194,6 +194,7 @@ module Vectory
       def dash_lengths(value)
         pattern = value.split(/[\s,]+/).map { |part| Geometry.length(part) }
         raise ParsingError, "SVG dash lengths must be nonnegative" if pattern.any?(&:negative?)
+        raise ParsingError, "SVG dash lengths are out of range" unless pattern.sum.finite?
 
         pattern
       end

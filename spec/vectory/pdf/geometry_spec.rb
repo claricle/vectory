@@ -194,6 +194,58 @@ RSpec.describe Vectory::Pdf::Geometry do
     MATRICES
   end
 
+  describe "viewport mapping" do
+    def page(svg)
+      Pdfrb.parse(Vectory::Pdf::Renderer.render(svg).content).pages[0]
+    end
+
+    def mapped(svg)
+      page(svg).decoded_content.lines.first(2).join
+    end
+
+    it "scales CSS pixels to points when there is no viewBox" do
+      expect(mapped('<svg width="1in" height="1in"><rect width="1in" height="1in"/></svg>'))
+        .to eq("1 0 0 -1 0 72 cm\n0.75 0 0 0.75 0 0 cm\n")
+      expect(mapped('<svg width="100" height="100"><rect width="100" height="100"/></svg>'))
+        .to eq("1 0 0 -1 0 75 cm\n0.75 0 0 0.75 0 0 cm\n")
+    end
+
+    it "scales the viewBox to fill the viewport" do
+      expect(mapped('<svg width="200" height="200" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'))
+        .to eq("1 0 0 -1 0 150 cm\n15 0 0 15 0 0 cm\n")
+    end
+
+    it "moves the viewBox origin to the page corner" do
+      expect(mapped('<svg viewBox="50 50 100 100"><rect x="50" y="50" width="10" height="10"/></svg>'))
+        .to eq("1 0 0 -1 0 100 cm\n1 0 0 1 -50 -50 cm\n")
+    end
+
+    it "centres a uniformly scaled viewBox by default" do
+      expect(mapped('<svg width="40" height="20" viewBox="0 0 10 10"/>'))
+        .to eq("1 0 0 -1 0 15 cm\n1.5 0 0 1.5 7.5 0 cm\n")
+    end
+
+    it "honours preserveAspectRatio alignment, slice and none" do
+      base = 'width="40" height="20" viewBox="0 0 10 10"'
+      expect(mapped(%(<svg #{base} preserveAspectRatio="xMaxYMin meet"/>)))
+        .to eq("1 0 0 -1 0 15 cm\n1.5 0 0 1.5 15 0 cm\n")
+      expect(mapped(%(<svg #{base} preserveAspectRatio="xMinYMid slice"/>)))
+        .to eq("1 0 0 -1 0 15 cm\n3 0 0 3 0 -7.5 cm\n")
+      expect(mapped(%(<svg #{base} preserveAspectRatio="none"/>)))
+        .to eq("1 0 0 -1 0 15 cm\n3 0 0 1.5 0 0 cm\n")
+    end
+  end
+
+  ["A1e308 1e308 0 0 1 10 0", "A1e-320 1e-320 0 0 1 10 0"].each do |arc|
+    it "rejects arc parameters that overflow: #{arc}" do
+      expect { path("M0 0 #{arc}") }.to raise_error(Vectory::ParsingError)
+    end
+  end
+
+  it "rejects coordinates beyond the PDF real range" do
+    expect { path("M0 0 L1e39 0") }.to raise_error(Vectory::ParsingError)
+  end
+
   it "does not draw definitions or unknown containers" do
     expect(stream('<defs><rect width="10" height="10"/></defs>'))
       .to eq("1 0 0 -1 0 100 cm\n")

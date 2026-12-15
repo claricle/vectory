@@ -319,7 +319,12 @@ module Vectory
           return if @start == @finish
           return @canvas.line_to(*@finish) if @rx.zero? || @ry.zero?
 
-          draw_segments(*center_parameters)
+          parameters = center_parameters
+          unless parameters.flatten.all?(&:finite?)
+            raise ParsingError, "SVG arc parameters are out of range"
+          end
+
+          draw_segments(*parameters)
         end
 
         private

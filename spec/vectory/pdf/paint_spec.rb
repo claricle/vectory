@@ -106,6 +106,13 @@ RSpec.describe Vectory::Pdf::Paint do
     end
   end
 
+  ["1e308 1e308", "1e39"].each do |dash|
+    it "rejects dash arrays that overflow PDF reals: #{dash}" do
+      expect { stream(%(<line x2="10" stroke="red" stroke-dasharray="#{dash}"/>)) }
+        .to raise_error(Vectory::ParsingError)
+    end
+  end
+
   it "keeps painted and transformed output byte-deterministic" do
     svg = '<svg viewBox="0 0 100 100"><g fill="#abc" transform="rotate(30)"><path stroke="red" stroke-dasharray="2 3" d="M1 2Q3 4 5 6A10 20 30 1 0 30 40z"/></g></svg>'
     first = Vectory::Pdf::Renderer.render(svg).content
