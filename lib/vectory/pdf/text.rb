@@ -5,6 +5,39 @@ module Vectory
     # An absolute position starts a new SVG text chunk. Anchor the whole
     # chunk, even when its spans have different fonts, sizes or colours.
     class Text
+      # pdfrb 0.8.13 cannot resolve indirect format 4 cmap segments (as in
+      # Arial and Georgia): it reads an idRangeOffset address it never
+      # stored (NoMethodError) and drops the glyph it would find (no
+      # return). pdfrb's own widths and subsetting use the same lookup.
+      # Remove once Vectory requires a pdfrb with the fixed lookup.
+      module CmapFormatFour
+        private
+
+        def lookup_format_four(unicode)
+          index = @f4 && @f4[:end_codes].index { |code| unicode <= code }
+          return 0 unless index && unicode >= @f4[:start_codes][index]
+
+          glyph = segment_glyph(index, unicode)
+          glyph ? (glyph + @f4[:id_deltas][index]) & 0xFFFF : 0
+        end
+
+        # nil when an indirect segment maps the code to .notdef.
+        def segment_glyph(index, unicode)
+          return unicode if @f4[:id_range_offsets][index].zero?
+
+          glyph = u16(indirect_glyph_address(index, unicode))
+          glyph unless glyph.zero?
+        end
+
+        # The glyph array directly follows the idRangeOffset array.
+        def indirect_glyph_address(index, unicode)
+          range_address = @f4[:glyph_ids_off] - (2 * (@f4[:seg_count] - index))
+          range_address + @f4[:id_range_offsets][index] + (2 * (unicode - @f4[:start_codes][index]))
+        end
+      end
+      private_constant :CmapFormatFour
+      Pdfrb::Font::TrueType::Cmap.prepend(CmapFormatFour)
+
       DEFAULT_SIZE = 16
       ABSOLUTE_SIZES = {
         "xx-small" => 9, "x-small" => 10, "small" => 13, "medium" => DEFAULT_SIZE,
