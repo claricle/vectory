@@ -98,11 +98,19 @@ module Vectory
       end
 
       def rectangle_radii(element, size)
-        values = [element["rx"] || element["ry"] || "0",
-                  element["ry"] || element["rx"] || "0"]
-        values.zip(size, @viewport).map do |value, limit, extent|
-          Geometry.length(value, extent).clamp(0, limit / 2)
+        rx, ry = %w[rx ry].map { |name| rectangle_radius(element, name) }
+        # Copy the resolved length before clamping: percentages on the other
+        # axis must not reinterpret a missing or auto radius.
+        rx ||= ry || 0
+        ry ||= rx
+        [rx, ry].zip(size).map do |radius, limit|
+          radius.clamp(0, limit / 2)
         end
+      end
+
+      def rectangle_radius(element, name)
+        value = element[name]&.strip
+        Geometry.length(value, reference(name)) if value && value != "auto"
       end
 
       def rounded_rectangle(origin, size, radii)
@@ -386,7 +394,7 @@ module Vectory
         end
 
         def correct_radii(point)
-          scale = Math.sqrt(((point[0] / @rx)**2) + ((point[1] / @ry)**2))
+          scale = Math.hypot(point[0] / @rx, point[1] / @ry)
           return unless scale > 1
 
           @rx *= scale

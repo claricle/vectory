@@ -92,6 +92,39 @@ RSpec.describe Vectory::Pdf::Geometry do
     expect(output.lines.grep(/ c$/).size).to eq(4)
   end
 
+  { 'rx="10%"' => 20, 'ry="10%"' => 10 }.each do |attributes, radius|
+    it "copies the resolved rectangle radius for #{attributes}" do
+      output = stream(%(<rect width="100" height="80" #{attributes}/>))
+      expect(output).to eq(stream(%(<rect width="100" height="80" rx="#{radius}" ry="#{radius}"/>)))
+      expect(output).to include("#{radius} 0 m\n", "100 #{80 - radius} l\n")
+    end
+  end
+
+  it "resolves independently specified percentage rectangle radii on their own axes" do
+    expect(stream('<rect width="100" height="80" rx="10%" ry="10%"/>'))
+      .to eq(stream('<rect width="100" height="80" rx="20" ry="10"/>'))
+  end
+
+  [
+    ['rx="2" ry="auto"', 'rx="2" ry="2"'],
+    ['rx="auto" ry="2"', 'rx="2" ry="2"'],
+    ['rx="10%" ry="auto"', 'rx="20" ry="20"'],
+    ['rx="auto" ry="10%"', 'rx="10" ry="10"'],
+    ['rx="auto" ry="auto"', 'rx="0" ry="0"'],
+    ['rx="auto"', 'rx="0" ry="0"'],
+    ['ry="auto"', 'rx="0" ry="0"'],
+  ].each do |attributes, resolved|
+    it "resolves auto rectangle radii for #{attributes}" do
+      expect(stream(%(<rect width="100" height="80" #{attributes}/>)))
+        .to eq(stream(%(<rect width="100" height="80" #{resolved}/>)))
+    end
+  end
+
+  it "copies the resolved rectangle radius before clamping each axis" do
+    expect(stream('<rect width="10" height="80" rx="10%"/>'))
+      .to eq(stream('<rect width="10" height="80" rx="5" ry="20"/>'))
+  end
+
   it "does not paint zero-sized shapes" do
     output = stream('<rect width="0" height="5"/><circle r="0"/><ellipse rx="2" ry="0"/>')
     expect(output.lines.grep(/ (?:re|m|c)$/)).to be_empty
@@ -129,6 +162,18 @@ RSpec.describe Vectory::Pdf::Geometry do
   it "corrects undersized arc radii" do
     expect(path("M0 0 A1 1 0 0 1 20 0"))
       .to eq(path("M0 0 A10 10 0 0 1 20 0"))
+  end
+
+  it "corrects tiny arc radii without overflowing the squared ratios" do
+    output = path("M0 0 A1e-200 1e-200 0 0 1 10 0")
+    expect(output).to eq(path("M0 0 A5 5 0 0 1 10 0"))
+    expect(output.lines.grep(/ c$/).size).to eq(2)
+    expect(output).to include("5 -5 c\n", "10 0 c\n")
+  end
+
+  it "preserves the aspect ratio when correcting tiny elliptical arc radii" do
+    expect(path("M0 0 A1e-200 2e-200 90 0 1 10 0"))
+      .to eq(path("M0 0 A2.5 5 90 0 1 10 0"))
   end
 
   it "accepts adjacent arc flags and coordinates" do

@@ -105,7 +105,20 @@ module Vectory
 
       def declarations(element)
         DEFAULTS.keys.to_h { |name| [name, element[name]] }
+          .reject { |name, value| negative_stroke_width?(name, value) }
           .merge(inline_style(element["style"].to_s))
+      end
+
+      def negative_stroke_width?(name, value)
+        return false unless name == "stroke-width" && value
+        return false if %w[inherit unset initial].include?(value.strip)
+
+        # Only the sign matters here; a positive percentage reference lets
+        # invalid widths be discarded before the cascade and inheritance.
+        Geometry.length(value, 100).negative?
+      rescue ParsingError
+        # Leave unsupported values to the existing post-cascade validation.
+        false
       end
 
       def resolve_property(name, value, inherited)
@@ -131,7 +144,10 @@ module Vectory
       end
 
       def style_properties(style)
-        Crass.parse_properties(style).select { |property| property[:node] == :property }
+        Crass.parse_properties(style).select do |property|
+          property[:node] == :property &&
+            !negative_stroke_width?(property[:name].downcase, property[:value])
+        end
       end
 
       # Paint servers are unsupported. Consume the URL as one CSS component

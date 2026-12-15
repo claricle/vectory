@@ -73,6 +73,36 @@ RSpec.describe Vectory::Pdf::Paint do
     expect(stream(rect('stroke="red" stroke-width="0"'))).not_to include("B\n")
   end
 
+  it "uses the initial stroke width when a negative width is ignored" do
+    expect(stream(rect('stroke="red" stroke-width="-1"')))
+      .to include("1 0 0 RG\n", "1 w\n", "B\n")
+  end
+
+  ['stroke-width="-1"', 'style="stroke-width: -2px"', 'style="stroke-width: -3%"'].each do |attributes|
+    it "inherits the stroke width when #{attributes} is ignored" do
+      output = stream(%(<g stroke-width="4"><g #{attributes}>#{rect('stroke="red"')}</g></g>))
+      expect(output).to include("1 0 0 RG\n", "4 w\n", "B\n")
+    end
+  end
+
+  it "keeps a presentation stroke width when the inline width is negative" do
+    expect(stream(rect('stroke="red" stroke-width="3" style="stroke-width: -1"')))
+      .to include("3 w\n", "B\n")
+  end
+
+  it "allows inline style to replace an unsupported presentation stroke width" do
+    expect(stream(rect('stroke="red" stroke-width="2em" style="stroke-width: 3"')))
+      .to include("3 w\n", "B\n")
+  end
+
+  ["stroke-width: 3; stroke-width: -1 !important",
+   "stroke-width: -1 !important; stroke-width: 3"].each do |style|
+    it "ignores a negative important width in #{style}" do
+      expect(stream(rect(%(stroke="red" style="#{style}"))))
+        .to include("3 w\n", "B\n")
+    end
+  end
+
   {
     "RED" => "1 0 0", "#f00" => "1 0 0", "#00FF00" => "0 1 0",
     "rgb(255, 0, 0)" => "1 0 0", "rgb(100%,0%,0%)" => "1 0 0",
