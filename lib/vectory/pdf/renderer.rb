@@ -50,6 +50,7 @@ module Vectory
 
       # A document writer whose object dictionaries (ExtGState alphas, form
       # BBoxes) use DecimalSerializer, like the content streams do.
+      # Can be removed together with DecimalSerializer once pdfrb writes decimals.
       class Writer < Pdfrb::Writer
         def initialize(document, io)
           super
@@ -271,6 +272,8 @@ module Vectory
         identifier = Digest::SHA256.digest(@content)[0, 16]
         document.trailer[:ID] = [identifier, identifier]
         output = StringIO.new("".b)
+        # This skips Document#write's fonts.subset_fonts! step. The text card
+        # must run it again or go back to Document#write.
         Writer.write(document, output)
         output.string
       end
