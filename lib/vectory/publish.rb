@@ -20,6 +20,7 @@ module Vectory
     def initialize(input_path, out_dir, fonts, fallback_fonts)
       @input = input_path.to_s
       @out_dir = out_dir
+      @receipt_path = File.join(out_dir, "receipt.json")
       @stem = File.basename(@input, ".*")
       @png_options = { fonts: fonts, fallback_fonts: fallback_fonts, profile: {} }
     end
@@ -31,6 +32,7 @@ module Vectory
       load_validators(formats)
       @image = source.from_path(@input)
       FileUtils.mkdir_p(@out_dir)
+      invalidate_receipt
       write_receipt(formats.map { |format| emit(format) })
     end
 
@@ -42,9 +44,19 @@ module Vectory
       end.uniq
     end
 
+    # Invalidate before the first overwrite so a later failure cannot leave
+    # old hashes or verdicts attached to new bytes.
+    def invalidate_receipt
+      raise ArgumentError, "Receipt would overwrite input: #{@input}" if File.identical?(@input, @receipt_path)
+
+      File.delete(@receipt_path)
+    rescue Errno::ENOENT
+      nil
+    end
+
     def write_receipt(outputs)
       receipt = { "input" => @input, "outputs" => outputs }
-      File.write(File.join(@out_dir, "receipt.json"), JSON.pretty_generate(receipt))
+      File.write(@receipt_path, JSON.pretty_generate(receipt))
       receipt
     end
 

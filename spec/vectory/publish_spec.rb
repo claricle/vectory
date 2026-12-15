@@ -88,6 +88,16 @@ RSpec.describe Vectory::Publish do
     expect(check["findings_count"]).to be_positive
   end
 
+  it "removes the previous receipt when re-publishing fails during PNG rendering" do
+    svg.write(input)
+    described_class.call(input, out_dir: out_dir)
+    expect(File.exist?(receipt_path)).to be(true)
+
+    File.write(input, svg.content.sub(drawing, '<text y="20">Hi</text>'))
+    expect { described_class.call(input, out_dir: out_dir) }.to raise_error(Vectory::FontError)
+    expect(File.exist?(receipt_path)).to be(false)
+  end
+
   context "with text" do
     let(:drawing) { '<text font-family="Lato" y="20">Hello</text>' }
 
