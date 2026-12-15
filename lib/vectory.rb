@@ -38,6 +38,7 @@ module Vectory
   autoload :Ps, "vectory/ps"
   autoload :Emf, "vectory/emf"
   autoload :Png, "vectory/png"
+  autoload :Pdf, "vectory/pdf"
   autoload :PngRenderer, "vectory/png_renderer"
   autoload :SvgInputPolicy, "vectory/svg_input_policy"
   autoload :Svg, "vectory/svg"
