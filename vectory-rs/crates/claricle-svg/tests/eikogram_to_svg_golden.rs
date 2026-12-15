@@ -406,9 +406,9 @@ fn degenerate_y_repair_emits_the_literal_zeroed_preamble() {
     let drawing = Drawing::new(canvas);
     let svg = drawing_to_svg(&drawing);
     assert!(svg.contains("<g transform=\"translate(0.0000, 0.00 00)\">"));
-    assert!(svg.contains(
-        "width=\"473.5000\" height=\"528.5000\" viewBox=\"0 0 473.5000 528.5000\">"
-    ));
+    assert!(
+        svg.contains("width=\"473.5000\" height=\"528.5000\" viewBox=\"0 0 473.5000 528.5000\">")
+    );
 }
 
 #[test]
