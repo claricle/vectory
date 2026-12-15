@@ -1,0 +1,14 @@
+= Changelog
+
+All notable changes to `vectory` will be documented in this file.
+
+== [0.13.7] — 2026-12-15
+
+=== Deprecated
+
+* The `vectory` gem is frozen and the `vectory` name is retired
+  (claricle/claricle#125). The Ruby hub and CLI is the `claricle` gem
+  (https://github.com/claricle/claricle); the conversion routing lives there.
+  `gem install vectory` now prints a deprecation notice pointing at `claricle`.
+* No API change: existing users may keep installing `vectory` for its frozen
+  functionality. No new features land under the `vectory` name.
