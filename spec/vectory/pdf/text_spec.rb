@@ -61,6 +61,40 @@ RSpec.describe Vectory::Pdf::Text do
       expect(Pdfrb::Task::ExtractText.call(document)).to eq(["Café ©"])
       expect(program.bytesize).to be_between(1, face.bytes.bytesize - 1)
     end
+
+    context "with WinAnsi punctuation and a nonbreaking space" do
+      let(:body) { "<text>€–a\u00A0bü</text>" }
+
+      it "preserves the original Unicode characters" do
+        expect(Pdfrb::Task::ExtractText.call(document)).to eq(["€–a\u00A0bü"])
+      end
+    end
+  end
+
+  ['fill="none"', 'fill="url(#gradient)"', 'fill="none" stroke="red"'].each do |paint|
+    context "with unpainted text using #{paint}" do
+      let(:body) { %(<text #{paint} y="20">abc</text>) }
+
+      it "leaves no unused font program anywhere in the PDF" do
+        expect(bytes).not_to include("/FontFile2", "/FontFile3", "/FontDescriptor")
+      end
+    end
+  end
+
+  context "with a separate font used only for an invisible span" do
+    let(:body) do
+      '<text font-size="10"><tspan fill="none">AB</tspan><tspan font-family="Lato">X</tspan></text>'
+    end
+
+    def fonts
+      lato = Gem.find_files("rdoc/generator/template/darkfish/fonts/Lato-Regular.ttf").first
+      super.merge("Lato" => [Svgpng::FontFace.new(bytes: File.binread(lato), source_id: "lato")])
+    end
+
+    it "keeps the advance and embeds only the painted face" do
+      expect(content).to include("1 0 0 -1 12 0 cm")
+      expect(bytes.scan("/FontFile2").size).to eq(1)
+    end
   end
 
   context "with SVG coordinate lists" do

@@ -51,14 +51,14 @@ module Vectory
         end
       end
 
-      Run = Data.define(:element, :paint, :style, :string, :font, :width)
+      Run = Data.define(:element, :paint, :style, :string, :face, :width)
       ANCHORS = { "middle" => 0.5, "end" => 1 }.freeze
 
       def initialize(fonts, viewport, compositing)
         @fonts = fonts.transform_keys { |key| key.to_s.downcase }
         @viewport = viewport
         @compositing = compositing
-        @cmaps = {}
+        @font_files = {}
         @resources = {}
       end
 
@@ -137,7 +137,7 @@ module Vectory
       def face_for(char, faces, family)
         encoding = Pdfrb::Font::Encoding
         if encoding.reverse_table_for(:WinAnsiEncoding).key?(char.ord)
-          face = faces.find { |candidate| cmap(candidate).glyph_id_for(char.ord).positive? }
+          face = faces.find { |candidate| font_file(candidate).cmap.glyph_id_for(char.ord).positive? }
           return face if face
         end
 
@@ -145,21 +145,24 @@ module Vectory
                                 family: family.inspect, cp: char.ord)
       end
 
-      def cmap(face)
-        @cmaps[face] ||= Pdfrb::Font::TrueType::File.new(face.bytes).cmap
+      def font_file(face)
+        @font_files[face] ||= Pdfrb::Font::TrueType::File.new(face.bytes)
       end
 
       def add_run(element, paint, style, string, face)
-        fonts = @canvas.document.fonts
-        font = @resources[face] ||= fonts.add(StringIO.new(face.bytes))
-        @runs << Run.new(element, paint, style, string, font, advance(font, string, style.size))
+        width = advance(font_file(face), string, style.size)
+        @runs << Run.new(element, paint, style, string, face, width)
       end
 
-      def advance(font, string, size)
-        # Use the same WinAnsi byte indices and rounded widths as the PDF reader.
-        widths = @canvas.document.resolve(font_refs.fetch(font)).value[:Widths]
-        encoded = Pdfrb::Font::Encoding.encode(:WinAnsiEncoding, string)
-        encoded.each_byte.sum { |byte| widths.fetch(byte) } * size / 1000.0
+      # Unpainted spans still affect anchoring. Measure without registering
+      # a PDF font, rounding each advance to the same units as PDF /Widths.
+      def advance(file, string, size)
+        scale = 1000.0 / file.head.units_per_em
+        width = string.each_codepoint.sum do |cp|
+          glyph = file.cmap.glyph_id_for(cp)
+          (file.hmtx.advance_width(glyph) * scale).round
+        end
+        width * size / 1000.0
       end
 
       def flush
@@ -178,9 +181,11 @@ module Vectory
       end
 
       # The page and form have local resources which shadow the page tree.
-      def attach_font(font)
+      def attach_font(face)
+        font = @resources[face] ||= @canvas.document.fonts.add(StringIO.new(face.bytes))
         resources = @canvas.stream.value[:Resources]
         (resources[:Font] ||= {})[font] = font_refs.fetch(font)
+        font
       end
 
       def draw_run(run)
@@ -189,10 +194,10 @@ module Vectory
           next false unless fill
 
           @compositing.paint(@canvas, run.element)
-          attach_font(run.font)
+          font = attach_font(run.face)
           # Cancel the page's Y flip for the glyphs while preserving the SVG baseline.
           @canvas.concat(1, 0, 0, -1, @x, @y)
-          @canvas.text(run.string, at: [0, 0], font: run.font, size: run.style.size)
+          @canvas.text(run.string, at: [0, 0], font: font, size: run.style.size)
           true
         end
       end
