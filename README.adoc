@@ -9,7 +9,7 @@ image:https://img.shields.io/github/commits-since/claricle/vectory/latest.svg["C
 == Purpose
 
 Vectory is a Ruby gem that performs pairwise vector image conversions for common
-vector image formats (EPS, PS, EMF, SVG), with PNG output from each format.
+vector image formats (EPS, PS, EMF, SVG), with PNG and PDF output from each format.
 
 [quote]
 ____
@@ -65,7 +65,7 @@ $ vectory --version
 
 Where,
 
-`format`:: the desired output format (one of: `eps`, `ps`, `emf`, `svg`, `png`)
+`format`:: the desired output format (one of: `eps`, `ps`, `emf`, `svg`, `png`, `pdf`)
 `input-file-name`:: file path to the input file
 `output-file-name`:: file path to the desired output file (with the
 file extension) (default: writes to a current directory by the input filename
@@ -77,13 +77,13 @@ The supported conversions are:
 [cols="1,3",options="header"]
 |===
 |Input format |Output formats
-|`eps` |`ps`, `emf`, `svg`, `png`
-|`ps` |`eps`, `emf`, `svg`, `png`
-|`emf` |`eps`, `ps`, `svg`, `png`
-|`svg` |`eps`, `ps`, `emf`, `png`
+|`eps` |`ps`, `emf`, `svg`, `png`, `pdf`
+|`ps` |`eps`, `emf`, `svg`, `png`, `pdf`
+|`emf` |`eps`, `ps`, `svg`, `png`, `pdf`
+|`svg` |`eps`, `ps`, `emf`, `png`, `pdf`
 |===
 
-PNG is output-only: a PNG file is never an input file. Converting a file to
+PNG and PDF are output-only: neither is accepted as an input file. Converting a file to
 its own format is an error. `vectory --help` prints the same table, every
 option, and the exit statuses:
 
@@ -321,19 +321,33 @@ Vectory::Svg
 ----
 
 Each of them converts to every other format in that list, and to PNG through
-`to_png`. The conversion methods are:
+`to_png` and PDF through `to_pdf`. The conversion methods are:
 
 [cols="1,4",options="header"]
 |===
 |Class |Conversion methods
-|`Vectory::Eps` |`to_ps`, `to_emf`, `to_svg`, `to_png`
-|`Vectory::Ps` |`to_eps`, `to_emf`, `to_svg`, `to_png`
-|`Vectory::Emf` |`to_eps`, `to_ps`, `to_svg`, `to_png`
-|`Vectory::Svg` |`to_eps`, `to_ps`, `to_emf`, `to_png`
+|`Vectory::Eps` |`to_ps`, `to_emf`, `to_svg`, `to_png`, `to_pdf`
+|`Vectory::Ps` |`to_eps`, `to_emf`, `to_svg`, `to_png`, `to_pdf`
+|`Vectory::Emf` |`to_eps`, `to_ps`, `to_svg`, `to_png`, `to_pdf`
+|`Vectory::Svg` |`to_eps`, `to_ps`, `to_emf`, `to_png`, `to_pdf`
 |===
 
 No class converts to its own format, and `to_png` takes the keyword arguments
 the PNG sections above describe.
+
+PDF conversion returns a `Vectory::Pdf`. EMF, EPS and PS first convert to SVG.
+The current PDF renderer emits a single page sized from the SVG viewport;
+it does not yet paint SVG child elements.
+
+[source,sh]
+----
+vectory -f pdf -o figure.pdf figure.svg
+----
+
+[source,ruby]
+----
+Vectory::Emf.from_path("figure.emf").to_pdf.write("figure.pdf")
+----
 
 Each of them can be instantiated in several ways:
 
