@@ -206,16 +206,22 @@ module Vectory
       # missing glyph coverage. Check every declared table before lookup,
       # measurement or embedding gets a chance to read incomplete bytes.
       def complete_font_tables?(bytes)
-        return false if bytes.bytesize < 12
+        count = table_count(bytes)
+        return false unless count&.positive?
 
-        count = bytes.unpack1("@4n")
         directory_end = 12 + (16 * count)
-        return false if count.zero? || directory_end > bytes.bytesize
+        return false if directory_end > bytes.bytesize
 
-        count.times.all? do |index|
-          offset, length = bytes.unpack("@#{12 + (16 * index) + 8}NN")
-          offset >= directory_end && offset + length <= bytes.bytesize
-        end
+        count.times.all? { |index| table_in_bounds?(bytes, index, directory_end) }
+      end
+
+      def table_count(bytes)
+        bytes.unpack1("@4n") if bytes.bytesize >= 12
+      end
+
+      def table_in_bounds?(bytes, index, directory_end)
+        offset, length = bytes.unpack("@#{12 + (16 * index) + 8}NN")
+        offset >= directory_end && offset + length <= bytes.bytesize
       end
 
       def add_run(element, paint, style, string, face)
