@@ -17,7 +17,13 @@ Gem::Specification.new do |spec|
     shell package preserves installation elsewhere and reports unsupported PNG output.
   DESCRIPTION
 
-  spec.homepage      = "https://github.com/claricle/vectory"
+  spec.homepage = "https://github.com/claricle/vectory"
+  spec.post_install_message = <<~MESSAGE
+    [DEPRECATED] The vectory gem is frozen; the vectory name is retired.
+    The claricle gem (https://github.com/claricle/claricle) is the Ruby hub
+    and CLI -- conversion routing lives there. See
+    https://github.com/claricle/vectory/issues/144
+  MESSAGE
   spec.metadata["source_code_uri"] = spec.homepage
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["changelog_uri"] = "#{spec.homepage}/releases"

@@ -6,6 +6,17 @@ image:https://github.com/claricle/vectory/actions/workflows/rake.yml/badge.svg["
 image:https://img.shields.io/github/issues-pr-raw/claricle/vectory.svg["Pull Requests", link="https://github.com/claricle/vectory/pulls"]
 image:https://img.shields.io/github/commits-since/claricle/vectory/latest.svg["Commits since latest",link="https://github.com/claricle/vectory/releases"]
 
+[IMPORTANT]
+====
+The `vectory` gem is frozen and the `vectory` name is retired
+(https://github.com/claricle/claricle/issues/125[claricle/claricle#125]).
+The Ruby hub and CLI is the `claricle` gem
+(https://github.com/claricle/claricle[claricle/claricle]): the conversion
+routing lives in the `claricle` gem. No new features land under the `vectory`
+name; existing users may keep installing `vectory` for its frozen API. See
+https://github.com/claricle/vectory/issues/144[claricle/vectory#144].
+====
+
 == Purpose
 
 Vectory is a Ruby gem that performs pairwise vector image conversions for common
@@ -52,6 +63,10 @@ gem install vectory
 ----
 
 Or include it in your gemspec.
+
+NOTE: This gem is frozen and the `vectory` name is retired. The Ruby hub and
+CLI is the `claricle` gem (https://github.com/claricle/claricle[claricle/claricle]);
+the conversion routing lives there. See the deprecation notice above.
 
 
 == Usage
