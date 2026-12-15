@@ -7,7 +7,6 @@ description = "The claricle/emf#90 round-trip acceptance harness: EMF -> VIM -> 
 
 [dev-dependencies]
 emf-to-eikogram = { path = "../emf-to-eikogram" }
-eikogram-to-svg = { path = "../eikogram-to-svg" }
-svg-to-eikogram = { path = "../svg-to-eikogram" }
+claricle-svg = { path = "../claricle-svg" }
 eikogram-to-emf = { path = "../eikogram-to-emf" }
 emf-core = { git = "https://github.com/claricle/emf", rev = "0a4f7ab6e6ba79407917cc3fdec226cb798fb748" }

@@ -31,7 +31,8 @@
 //!
 //! The transformer is the only place the VIM and the EMF model meet. The
 //! VIM carries no EMF concepts; this crate never parses SVG (the parity
-//! gate, in tests, composes this crate with `svg-to-eikogram`).
+//! gate, in tests, composes this crate with the `claricle-svg` eikogram
+//! projection).
 //!
 //! # Errors
 //!

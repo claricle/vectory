@@ -4,12 +4,13 @@
 # conventional commits, opens the release PR (merging it is the release
 # decision), and publishes the touched publishable crates to crates.io.
 #
-# Publishable now: vectory (the SVG model), eikogram (the Eikogram Drawing
-# Model), eikogram-to-svg, svg-to-eikogram. The EMF-lane transformers
+# Publishable now: eikogram (the Eikogram Drawing Model) and claricle-svg
+# (the SVG format model). The claricle hub is held from publication until
+# the EMF lane publishes as claricle-emf: the EMF-lane transformers
 # (emf-to-eikogram, eikogram-to-emf) carry a git dependency on claricle/emf
-# and stay publish = false until the `emf` crate publishes; the ffi crates
-# (vectory-ffi, eikogram-ffi) ship through the rubygems platform gems, and
-# the parity harnesses are acceptance-only.
+# and stay publish = false until they move into claricle/emf; the ffi crates
+# (vectory-ffi, eikogram-ffi) ship through the rubygems platform gems (pending
+# the claricle-ffi collapse), and the parity harnesses are acceptance-only.
 #
 # Publishing authenticates through crates.io Trusted Publishing (RFC 3691):
 # the workflow's OIDC token is exchanged for a 30-minute registry token by

@@ -9,6 +9,27 @@ RSpec.describe Vectory::Pdf::Renderer do
   let(:pdf) { described_class.render(svg) }
   let(:document) { Pdfrb.parse(pdf.content) }
 
+  describe "writer maintenance comments" do
+    let(:source) do
+      File.read(File.expand_path("../../../lib/vectory/pdf/renderer.rb", __dir__))
+    end
+
+    it "documents the font subsetting bypass at the Writer.write call site" do
+      comment = source[/((?:^[ \t]*#.*\n)+)[ \t]*Writer\.write\(document, output\)/, 1].to_s
+
+      expect(comment).to include("skips Document#write's fonts.subset_fonts!")
+      expect(comment).to match(/text.*run it again/m)
+      expect(comment).to include("go back to Document#write")
+    end
+
+    it "documents when Writer and DecimalSerializer can be removed together" do
+      comment = source[/((?:^[ \t]*#.*\n)+)[ \t]*class Writer < Pdfrb::Writer/, 1].to_s
+
+      expect(comment).to include("removed together with DecimalSerializer")
+      expect(comment).to match(/once pdfrb.*writes decimals/m)
+    end
+  end
+
   it "creates one page sized in points from the viewBox" do
     expect(document.pages.count).to eq(1)
     expect(document.pages[0].media_box).to eq([0, 0, 200, 100])

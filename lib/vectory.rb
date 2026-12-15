@@ -3,6 +3,11 @@
 # External dependencies
 require "logger"
 
+# Deprecated: renamed -> Claricle (claricle gem). The vectory gem is frozen and
+# the vectory name is retired; the Ruby hub and CLI is the claricle gem
+# (https://github.com/claricle/claricle), where conversion routing lives. The
+# Vectory API remains unchanged for existing users.
+
 # Define base error class and additional error classes
 # (used in class bodies like cli.rb, so can't be autoloaded)
 module Vectory

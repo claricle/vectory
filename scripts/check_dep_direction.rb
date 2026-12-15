@@ -1,17 +1,20 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Dependency-direction guard for the vectory-rs workspace.
+# Dependency-direction guard for the vectory-rs workspace
+# (claricle/claricle#125, claricle/vectory#143).
 #
-# The owner's model-driven law: format models must not depend on transformers,
-# engines, bindings, or each other. The `vectory` crate (the SVG format model)
-# must never depend on the VIM (`eikogram`) - the VIM->SVG transformer is
-# the only bridge between them. The VIM must have zero format-model
-# dependencies. A transformer may depend only on the models it bridges (plus
-# the VIM for VIM-emitting transformers). Models are leaves of the workspace
-# graph. The graph is read mechanically from `cargo metadata`; every workspace
-# crate must be classified in RULES below, so adding a crate forces an
-# explicit architecture decision instead of a silent edge.
+# The owner's model-driven law:
+#   * a super-model imports nothing format-specific;
+#   * a format model imports only its own super-model (for the projection
+#     traits) and its engine - never another format model, never a
+#     transformer;
+#   * the hub imports all; nothing depends on the hub;
+#   * a transformer may depend only on the super-model it projects to/from.
+#
+# The graph is read mechanically from `cargo metadata`; every workspace crate
+# must be classified in RULES below, so adding a crate forces an explicit
+# architecture decision instead of a silent edge.
 #
 # Usage (from the vectory root):
 #   ruby scripts/check_dep_direction.rb                  # check the real graph
@@ -24,56 +27,57 @@ require "open3"
 
 module DepDirection
   ROLE_SUMMARIES = {
-    "model" => "a format model; models must not depend on transformers, engines, bindings, other models, or the VIM",
-    "transformer" => "a transformer; it may depend only on vector-model and the models it bridges",
+    "super-model" => "a super-model; it imports nothing format-specific",
+    "format-model" => "a format model; it may import only its own super-model (never another format model, transformer, hub, or binding)",
+    "hub" => "the hub; it may import any workspace crate (nothing depends on the hub)",
+    "transformer" => "a transformer; it may depend only on the super-model it projects to/from",
     "binding" => "a binding; it may depend only on the crates it surfaces",
+    "suite" => "an acceptance suite; it may depend only on the crates it binds",
   }.freeze
 
   RULES = {
-    "vectory" => { role: "model", note: "the SVG format model" },
     "eikogram" => {
-      role: "model",
-      note: "the VIM (the Vector Image Model, the format-free drawing super-model; named eikogram by the owner)",
+      role: "super-model",
+      note: "the Eikogram Drawing Model (EKM), the format-free vector drawing super-model; owns the projection traits and LossReport",
     },
-    "eikogram-to-svg" => {
-      role: "transformer",
-      note: "the VIM -> SVG-model transformer; the only bridge between the drawing model and the SVG model",
-      allowed: %w[vectory eikogram],
+    "claricle-svg" => {
+      role: "format-model",
+      super_model: "eikogram",
+      note: "the SVG format model: byte-faithful decode + serialize, the vector-manipulation engine, and the eikogram projection",
+    },
+    "claricle" => {
+      role: "hub",
+      note: "the hub: the single conversion entry point over the format models and super-models",
     },
     "emf-to-eikogram" => {
       role: "transformer",
-      note: "the EMF-model -> VIM transformer; emf-core is an external pinned git dependency, not a workspace crate",
+      note: "the EMF-model -> EKM transformer (stays here until the EMF pair moves into claricle/emf); emf-core is an external pinned git dependency, not a workspace crate",
       allowed: %w[eikogram],
-    },
-    "svg-to-eikogram" => {
-      role: "transformer",
-      note: "the SVG-model -> VIM transformer (the reverse lane, claricle/emf#90); the only bridge between the SVG model and the drawing model in that direction",
-      allowed: %w[vectory eikogram],
     },
     "eikogram-to-emf" => {
       role: "transformer",
-      note: "the VIM -> EMF-model transformer (the reverse lane, claricle/emf#90); emf-core is an external pinned git dependency, not a workspace crate",
+      note: "the EKM -> EMF-model transformer (stays here until the EMF pair moves into claricle/emf); emf-core is an external pinned git dependency, not a workspace crate",
       allowed: %w[eikogram],
     },
     "emf88-parity" => {
-      role: "binding",
-      note: "the claricle/emf#88 byte-parity acceptance harness; binds the two transformers to compare final bytes against the Ruby renderer",
-      allowed: %w[emf-to-eikogram eikogram-to-svg],
+      role: "suite",
+      note: "the claricle/emf#88 byte-parity acceptance harness; binds the EMF transformer and the claricle-svg eikogram projection to compare final bytes against the Ruby renderer",
+      allowed: %w[emf-to-eikogram claricle-svg],
     },
     "emf90-parity" => {
-      role: "binding",
-      note: "the claricle/emf#90 round-trip acceptance harness; binds all four transformers to compare final bytes against the Ruby pipeline",
-      allowed: %w[emf-to-eikogram eikogram-to-svg svg-to-eikogram eikogram-to-emf],
+      role: "suite",
+      note: "the claricle/emf#90 round-trip acceptance harness; binds the EMF transformers and the claricle-svg eikogram projection to compare final bytes against the Ruby pipeline",
+      allowed: %w[emf-to-eikogram claricle-svg eikogram-to-emf],
     },
     "vectory-ffi" => {
       role: "binding",
-      note: "the C ABI over the SVG model for the Ruby gem's native engine (lane 3); surfaces the vectory crate only",
-      allowed: %w[vectory],
+      note: "the C ABI over the claricle-svg SVG model for the Ruby gem's native engine (lane 3); kept until the claricle-ffi collapse, C ABI symbols intact",
+      allowed: %w[claricle-svg],
     },
     "eikogram-ffi" => {
       role: "binding",
-      note: "the C ABI over the EMF -> VIM -> SVG conversion for the Ruby gem's native render engine (claricle/emf#91); surfaces the two transformers; emf-core is an external pinned git dependency, not a workspace crate",
-      allowed: %w[emf-to-eikogram eikogram-to-svg vectory],
+      note: "the C ABI over the EMF -> EKM -> claricle-svg conversion for the Ruby gem's native render engine (claricle/emf#91); kept until the claricle-ffi collapse; emf-core is an external pinned git dependency, not a workspace crate",
+      allowed: %w[emf-to-eikogram claricle-svg],
     },
   }.freeze
 
@@ -85,7 +89,7 @@ module DepDirection
     violations = members.reject { |name| rules.key?(name) }.sort.map do |name|
       <<~MESSAGE
         UNCLASSIFIED CRATE: #{name}
-          declare its role (model/transformer/binding) in RULES - adding a crate is an architecture decision
+          declare its role (super-model/format-model/hub/transformer/binding/suite) in RULES - adding a crate is an architecture decision
       MESSAGE
     end
     edges.sort.each do |source, target, kind|
@@ -95,8 +99,21 @@ module DepDirection
     violations
   end
 
+  # The target crates a rule permits: the hub imports everything, the
+  # super-model imports nothing, a format model imports only its own
+  # super-model, and the remaining roles list their allowed crates.
+  def allowed_targets(rule)
+    case rule[:role]
+    when "hub" then :all
+    when "super-model" then []
+    when "format-model" then Array(rule[:super_model])
+    else Array(rule[:allowed])
+    end
+  end
+
   def edge_violation_message(rule, source, target, kind)
-    allowed = Array(rule[:allowed])
+    allowed = allowed_targets(rule)
+    return if allowed == :all
     return if allowed.include?(target)
 
     summary = ROLE_SUMMARIES.fetch(rule[:role])
@@ -164,17 +181,39 @@ module DepDirection
   # Synthetic graphs exercising every rule arm of {check}; an empty
   # `expected` list asserts zero violations (the legal shape).
   def self_test_cases(rules)
+    emf_model_rules = rules.merge("claricle-emf" => { role: "format-model", super_model: "eikogram" })
     [
-      { description: "the current graph shape is legal", members: %w[vectory], edges: [], expected: [] },
-      { description: "the SVG model may not depend on the VIM - the transformer is the bridge",
-        members: %w[vectory eikogram], edges: [%w[vectory eikogram normal]],
-        expected: [/ILLEGAL EDGE: vectory --\(normal\)--> eikogram/] },
-      { description: "the VIM may not depend on a format model",
-        members: %w[vectory eikogram], edges: [%w[eikogram vectory normal]],
-        expected: [/ILLEGAL EDGE: eikogram --\(normal\)--> vectory/] },
+      { description: "the current graph shape is legal",
+        members: %w[eikogram claricle-svg claricle],
+        edges: [%w[claricle-svg eikogram normal], %w[claricle claricle-svg normal], %w[claricle eikogram normal]],
+        expected: [] },
+      { description: "a format model may import its own super-model",
+        members: %w[eikogram claricle-svg], edges: [%w[claricle-svg eikogram normal]],
+        expected: [] },
+      { description: "a format model may not import another format model",
+        rules: emf_model_rules,
+        members: %w[eikogram claricle-svg claricle-emf],
+        edges: [%w[claricle-svg claricle-emf normal]],
+        expected: [/ILLEGAL EDGE: claricle-svg --\(normal\)--> claricle-emf/] },
+      { description: "a format model may not import a transformer",
+        members: %w[eikogram claricle-svg emf-to-eikogram],
+        edges: [%w[claricle-svg emf-to-eikogram normal]],
+        expected: [/ILLEGAL EDGE: claricle-svg --\(normal\)--> emf-to-eikogram/] },
+      { description: "the super-model imports nothing format-specific",
+        members: %w[eikogram claricle-svg], edges: [%w[eikogram claricle-svg normal]],
+        expected: [/ILLEGAL EDGE: eikogram --\(normal\)--> claricle-svg/] },
+      { description: "the hub imports all",
+        members: %w[eikogram claricle-svg claricle emf-to-eikogram],
+        edges: [%w[claricle eikogram normal], %w[claricle claricle-svg normal], %w[claricle emf-to-eikogram normal]],
+        expected: [] },
+      { description: "nothing depends on the hub",
+        members: %w[eikogram claricle-svg claricle],
+        edges: [%w[claricle-svg claricle normal]],
+        expected: [/ILLEGAL EDGE: claricle-svg --\(normal\)--> claricle/] },
       { description: "an unclassified crate fails the check",
-        members: %w[vectory svg-engine], edges: [], expected: [/UNCLASSIFIED CRATE: svg-engine/] },
-    ].map { |case_data| case_data.merge(rules: rules) }
+        members: %w[eikogram claricle-svg svg-engine], edges: [],
+        expected: [/UNCLASSIFIED CRATE: svg-engine/] },
+    ].map { |case_data| case_data.merge(rules: case_data.fetch(:rules, rules)) }
   end
 
   def self_test_case_passes?(violations, expected)

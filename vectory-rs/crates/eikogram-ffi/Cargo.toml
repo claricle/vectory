@@ -15,8 +15,7 @@ crate-type = ["cdylib"]
 # config mutation (see emf-to-eikogram/Cargo.toml for the invocation).
 emf-core = { git = "https://github.com/claricle/emf", rev = "0a4f7ab6e6ba79407917cc3fdec226cb798fb748" }
 emf-to-eikogram = { path = "../emf-to-eikogram" }
-eikogram-to-svg = { path = "../eikogram-to-svg" }
-vectory = { path = "../vectory" }
+claricle-svg = { path = "../claricle-svg" }
 serde_json = "1"
 
 [dev-dependencies]

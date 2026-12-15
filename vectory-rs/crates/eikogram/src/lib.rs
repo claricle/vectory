@@ -2,9 +2,15 @@
 //!
 //! The format-neutral vector drawing super-model (claricle/vectory#102): one
 //! internal model for DRAWING semantics, of which file formats are encodings.
-//! SVG is one serialization of it (via the `eikogram-to-svg` transformer into the
-//! `vectory` SVG model); EMF is another encoding (the emf workspace's
-//! transformer); pixel rasterization is a third lane.
+//! SVG is one serialization of it (the `eikogram` projection in the
+//! `claricle-svg` SVG model); EMF is another encoding (the emf workspace's
+//! projection); pixel rasterization is a third lane.
+//!
+//! ## The projection contract
+//!
+//! Format models implement [`ToDrawing`] / [`FromDrawing`] in their own
+//! `eikogram.rs` module, and every projection carries a [`LossReport`]
+//! (faithful or loud). The hub composes `format -> drawing -> format`.
 //!
 //! ## What the VIM holds
 //!
@@ -47,12 +53,13 @@
 //! ## Boundaries
 //!
 //! Pure data; deterministic construction; zero format concepts. EMF mapping
-//! lives in the emf workspace; SVG serialization lives in the `vectory`
+//! lives in the emf workspace; SVG projection lives in the `claricle-svg`
 //! crate; this crate serializes nothing.
 
 pub mod drawing;
 pub mod geometry;
 pub mod paint;
+pub mod projection;
 pub mod raster;
 pub mod text;
 
@@ -66,5 +73,6 @@ pub use paint::{
     Arrangement, Color, Dash, DeviceBrush, DevicePaint, DevicePen, Fill, FillStyle, HatchStyle,
     LineCap, LineJoin, PathPaint, Stroke, Width,
 };
+pub use projection::{FromDrawing, LossEntry, LossReport, ToDrawing};
 pub use raster::{Raster, RasterFormat};
 pub use text::{BaselineMode, TextAnchor, TextDraw, TextNative, TextRun};

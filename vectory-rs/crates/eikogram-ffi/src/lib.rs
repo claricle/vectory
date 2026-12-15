@@ -8,7 +8,7 @@
 //!
 //! ```text
 //! EMF bytes -> emf-core (the EMF model) -> emf-to-eikogram (the VIM)
-//!           -> eikogram-to-svg (the SVG model, EmfsvgSvgBuilder profile)
+//!           -> claricle-svg (its eikogram module, EmfsvgSvgBuilder profile)
 //!           -> SVG bytes
 //! ```
 //!
@@ -74,7 +74,7 @@
 use std::ffi::c_char;
 use std::slice;
 
-use eikogram_to_svg::drawing_to_svg_string;
+use claricle_svg::eikogram::drawing_to_svg_string;
 use emf_to_eikogram::{render, RenderFailure, RenderOptions};
 
 /// Statuses the ABI answers with. Distinct from the JSON error body so the
@@ -106,7 +106,7 @@ impl EikogramBuf {
 enum ConversionFailure {
     Parsing(emf_core::ParseFailure),
     Rendering(RenderFailure),
-    Serializing(vectory::Error),
+    Serializing(claricle_svg::Error),
 }
 
 impl From<emf_core::ParseFailure> for ConversionFailure {
@@ -121,8 +121,8 @@ impl From<RenderFailure> for ConversionFailure {
     }
 }
 
-impl From<vectory::Error> for ConversionFailure {
-    fn from(error: vectory::Error) -> Self {
+impl From<claricle_svg::Error> for ConversionFailure {
+    fn from(error: claricle_svg::Error) -> Self {
         ConversionFailure::Serializing(error)
     }
 }
