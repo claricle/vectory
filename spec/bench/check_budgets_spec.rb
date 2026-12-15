@@ -98,6 +98,16 @@ RSpec.describe CheckBudgets do
     expect(run_checker("true").last).not_to be_success
   end
 
+  it "measures the pinned LF bytes after a CRLF checkout of text fixtures" do
+    allow(File).to receive(:binread).and_call_original
+    %w[svg-parse transform/ps transform/eps].each do |id|
+      path = File.expand_path(TransformBench::CORPUS.fetch(id).fetch("path"))
+      original = File.binread(path).gsub("\r\n", "\n")
+      allow(File).to receive(:binread).with(path).and_return(original.gsub("\n", "\r\n"))
+      expect(TransformBench.input_bytes(id)).to eq(original)
+    end
+  end
+
   it "rejects a changed fixture before measuring it" do
     allow(File).to receive(:binread).and_call_original
     allow(File).to receive(:binread).with(File.expand_path(row.dig("input", "path"))).and_return("changed")

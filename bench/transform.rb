@@ -79,13 +79,20 @@ module TransformBench
       "p95" => times[(ITERATIONS * 0.95).ceil - 1].round(6) }
   end
 
-  def worker(id)
-    require "vectory"
+  def input_bytes(id)
     input = CORPUS.fetch(id)
-    data = File.binread(File.expand_path("../#{input.fetch('path')}", __dir__))
+    path = input.fetch("path")
+    data = File.binread(File.expand_path("../#{path}", __dir__))
+    # Undo Git's CRLF checkout conversion only for the pinned text fixtures.
+    data = data.gsub("\r\n", "\n") if path.end_with?(".svg", ".ps", ".eps")
     raise "SHA256 mismatch for #{id}" unless Digest::SHA256.hexdigest(data) == input.fetch("sha256")
 
-    measure(operation(id, data))
+    data
+  end
+
+  def worker(id)
+    require "vectory"
+    measure(operation(id, input_bytes(id)))
   end
 
   def worker_result(id)
