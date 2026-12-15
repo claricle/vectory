@@ -105,9 +105,24 @@ RSpec.describe Vectory::Pdf::Compositing do
       .to eq(document(rect).pages[0].decoded_content)
   end
 
-  it "uses an empty clipping region for an empty clipPath" do
+  it "uses a zero-area clipping path for an empty clipPath" do
     pdf = document(clip_definition("") + rect('clip-path="url(#clip)"'))
-    expect(pdf.pages[0].decoded_content).to include("q\nW\nn\n0 0 0 rg\n")
+    expect(pdf.pages[0].decoded_content).to include("q\n0 0 0 0 re\nW\nn\n0 0 0 rg\n")
+  end
+
+  it "clips everything away when no clipPath child draws a path" do
+    ["<text>label</text>", '<rect width="0" height="30"/>'].each do |children|
+      pdf = document(clip_definition(children) + rect('clip-path="url(#clip)"'))
+      expect(pdf.pages[0].decoded_content).to include("q\n0 0 0 0 re\nW\nn\n0 0 0 rg\n")
+    end
+  end
+
+  it "clips everything away when an objectBoundingBox clip has a zero-area box" do
+    clip = clip_definition('<rect width="0.5" height="1"/>', 'clipPathUnits="objectBoundingBox"')
+    line = '<line x1="0" y1="50" x2="100" y2="50" stroke="red" stroke-width="20" clip-path="url(#clip)"/>'
+    content = document(clip + line).pages[0].decoded_content
+    expect(content).to include("q\n0 0 0 0 re\nW\nn\n")
+    expect(content.index("W\nn\n")).to be < content.index("0 50 m\n")
   end
 
   it "maps objectBoundingBox clips to a shape's geometric bounds" do

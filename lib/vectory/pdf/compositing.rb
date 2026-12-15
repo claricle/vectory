@@ -262,9 +262,17 @@ module Vectory
         return unless definition
 
         context = clip_context(definition, element)
-        return unless context
+        return empty_clip(canvas) unless context
 
         apply_clip(canvas, definition, context)
+      end
+
+      # An empty clip region clips everything away (CSS Masking 1, 6.1). W n
+      # with no current path is undefined in PDF, so clip to a zero-area path.
+      def empty_clip(canvas)
+        canvas.rectangle(0, 0, 0, 0)
+        canvas.clip
+        nil
       end
 
       def clip_context(definition, element)
@@ -316,7 +324,8 @@ module Vectory
       end
 
       def clip_shapes(canvas, definition, children, context)
-        children.each { |child| clip_shape(canvas, definition, child, context) }
+        drawn = children.map { |child| clip_shape(canvas, definition, child, context) }
+        canvas.rectangle(0, 0, 0, 0) unless drawn.any?
         rule = properties(children.first || definition).values["clip-rule"]
         rule == "evenodd" ? canvas.clip_even_odd : canvas.clip
       end
