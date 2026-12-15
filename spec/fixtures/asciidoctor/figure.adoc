@@ -1,0 +1,6 @@
+= Published figure
+
+== Drawing
+
+.A vector figure
+image::figure.emf[Vector figure,120,60]
