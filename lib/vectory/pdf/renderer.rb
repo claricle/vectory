@@ -19,6 +19,37 @@ module Vectory
       NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
       LENGTH = /\A(#{NUMBER})([a-z]*)\z/i
 
+      # PDF real numbers have no exponent form (ISO 32000-2, 7.3.3), but
+      # Float#to_s writes 1.0e-05 and 1.0e+20. Write every real as a plain
+      # decimal with the same shortest round-trip digits.
+      class DecimalSerializer < Pdfrb::Serializer
+        private
+
+        def serialize_real(value)
+          return super unless value.finite?
+          return value.to_i.to_s if value == value.truncate
+
+          text = value.to_s
+          text.include?("e") ? expand(*text.split("e")) : text
+        end
+
+        # Non-integral floats only use exponents below 1e-4, so the decimal
+        # point always lands before the mantissa digits.
+        def expand(mantissa, exponent)
+          sign = mantissa.start_with?("-") ? "-" : ""
+          zeros = "0" * -(exponent.to_i + 1)
+          "#{sign}0.#{zeros}#{mantissa.delete('-.')}".sub(/0+\z/, "")
+        end
+      end
+
+      # A page canvas whose operands use DecimalSerializer.
+      class Canvas < Pdfrb::Content::Canvas
+        def initialize(...)
+          super
+          @serializer = DecimalSerializer.new
+        end
+      end
+
       def self.render(content)
         new(content).render
       end
@@ -31,8 +62,9 @@ module Vectory
         width, height = page_size
         document = Pdfrb::Document.new
         page = document.pages.add(media_box: [0, 0, width, height])
-        page.canvas.concat(1, 0, 0, -1, 0, height)
-        draw_root(page.canvas)
+        canvas = Canvas.new(page.canvas.stream, document: document)
+        canvas.concat(1, 0, 0, -1, 0, height)
+        draw_root(canvas)
         Pdf.from_content(write(document))
       end
 
