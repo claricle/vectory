@@ -2,6 +2,7 @@
 
 module Vectory
   class ConversionError < Error; end
+  class ConformanceUnavailable < Error; end
 
   class RenderProfileError < ConversionError; end
   class MalformedSvgError < ConversionError; end
