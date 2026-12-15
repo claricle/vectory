@@ -5,22 +5,40 @@ module Vectory
     # An absolute position starts a new SVG text chunk. Anchor the whole
     # chunk, even when its spans have different fonts, sizes or colours.
     class Text
+      DEFAULT_SIZE = 16
+      ABSOLUTE_SIZES = {
+        "xx-small" => 9, "x-small" => 10, "small" => 13, "medium" => DEFAULT_SIZE,
+        "large" => 18, "x-large" => 24, "xx-large" => 32, "xxx-large" => 48,
+        "initial" => DEFAULT_SIZE
+      }.freeze
+
       Style = Data.define(:family, :size, :anchor) do
         def self.for(element)
           parent = element.parent
-          inherited = parent&.element? ? self.for(parent) : new("", 16, "start")
+          inherited = parent&.element? ? self.for(parent) : new("", DEFAULT_SIZE, "start")
           inherited.apply(element)
         end
 
         def apply(element)
           attributes = declarations(element)
-          length = attributes["font-size"]
           self.class.new(attributes["font-family"] || family,
-                         length ? Geometry.length(length, size) : size,
+                         font_size(attributes["font-size"]),
                          attributes["text-anchor"] || anchor)
         end
 
         private
+
+        def font_size(value)
+          return size unless value
+
+          value = value.strip.downcase
+          case value
+          when "larger" then size * 1.2
+          when "smaller" then size / 1.2
+          when /\A(#{Geometry::NUMBER})em\z/o then Regexp.last_match(1).to_f * size
+          else ABSOLUTE_SIZES.fetch(value) { Geometry.length(value, size) }
+          end
+        end
 
         def declarations(element)
           attributes = %w[font-family font-size text-anchor].to_h { |key| [key, element[key]] }
@@ -80,8 +98,13 @@ module Vectory
         return unless element["x"] || element["y"]
 
         flush
-        @x = Geometry.length(element["x"], @viewport[0]) if element["x"]
-        @y = Geometry.length(element["y"], @viewport[1]) if element["y"]
+        @x = first_coordinate(element["x"], @viewport[0]) if element["x"]
+        @y = first_coordinate(element["y"], @viewport[1]) if element["y"]
+      end
+
+      # Position the chunk as a whole when the SVG supplies per-glyph lists.
+      def first_coordinate(list, extent)
+        Geometry.length(list.strip.split(/[\s,]+/, 2).first, extent)
       end
 
       def collapse(text)

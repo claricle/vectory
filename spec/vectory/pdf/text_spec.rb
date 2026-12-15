@@ -42,6 +42,46 @@ RSpec.describe Vectory::Pdf::Text do
     expect(Pdfrb::Task::ExtractText.call(document)).to eq(["Café?"])
   end
 
+  context "with indirect format 4 glyph mappings as in Arial and Georgia" do
+    let(:body) { "<text>Café ©</text>" }
+    let(:face) do
+      # Expose only Source Code Pro's first Unicode subtable (format 4).
+      # Its format 12 subtable otherwise takes precedence in pdfrb.
+      data = File.binread(path)
+      table = Pdfrb::Font::TrueType::File.new(data).cmap_table
+      data[data.index(table) + 2, 2] = [1].pack("n")
+      Svgpng::FontFace.new(bytes: data, source_id: "format-four")
+    end
+
+    it "subsets and extracts Latin-1 text" do
+      font = document.resolve(page.value[:Resources][:Font].values.first)
+      descriptor = document.resolve(font.value[:FontDescriptor])
+      program = document.resolve(descriptor.value[:FontFile2]).decoded_stream
+
+      expect(Pdfrb::Task::ExtractText.call(document)).to eq(["Café ©"])
+      expect(program.bytesize).to be_between(1, face.bytes.bytesize - 1)
+    end
+  end
+
+  context "with SVG coordinate lists" do
+    let(:body) { '<rect width="5" height="5"/><text x="10 20 30" y="50,60,70">abc</text>' }
+
+    it "starts the chunk at the first coordinates and preserves the figure" do
+      expect(content).to include("0 0 5 5 re", "1 0 0 -1 10 50 cm")
+      expect(Pdfrb::Task::ExtractText.call(document)).to eq(["abc"])
+    end
+  end
+
+  { "1.2em" => 12, "larger" => 12, "smaller" => 8.333333333333334, "medium" => 16 }.each do |size, expected|
+    context "with font-size #{size}" do
+      let(:body) { %(<g font-size="10"><text font-size="#{size}">abc</text></g>) }
+
+      it "resolves the size in SVG user units" do
+        expect(content).to include("/F1 #{expected} Tf")
+      end
+    end
+  end
+
   it "produces identical bytes across renders" do
     expect(svg.to_pdf(fonts: fonts).content).to eq(bytes)
   end
