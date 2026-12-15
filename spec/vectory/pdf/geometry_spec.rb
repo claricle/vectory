@@ -22,6 +22,27 @@ RSpec.describe Vectory::Pdf::Geometry do
     stream(%(<path d="#{data}"/>))
   end
 
+  it "preserves a small rectangle coordinate as a PDF decimal" do
+    output = raw_stream('<rect x="0.00001" width="10" height="10"/>')
+    expect(output).to include("0.00001 0 10 10 re\n")
+  end
+
+  it "preserves large path coordinates as PDF decimals" do
+    expect(raw_stream('<path d="M0 0 L1e20 0"/>')).to include("100000000000000000000 0 l\n")
+  end
+
+  it "writes a small rotation without exponential notation" do
+    output = raw_stream('<rect width="10" height="10" transform="rotate(0.001)"/>')
+    expect(output).not_to match(/\d[eE][+-]?\d/)
+    expect(output.lines.grep(/ cm$/).last.split[1].to_f).to be_within(1e-12).of(0.000017453292519)
+  end
+
+  it "writes near-degenerate arc controls without exponential notation" do
+    output = raw_stream('<path d="M0 0 a50,50 0 1,1 0.0001 0"/>')
+    expect(output).not_to match(/\d[eE][+-]?\d/)
+    expect(output).to include(" 0.0001 0 c\n")
+  end
+
   {
     "relative arc" => '<path d="M0 0 a10 10 0 1110 10"/>',
     "circle near the origin" => '<circle cx="0.00000001" cy="5" r="3"/>',

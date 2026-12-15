@@ -126,8 +126,19 @@ module Vectory
         Crass.parse_properties(style).select { |property| property[:node] == :property }
       end
 
-      def color(value)
+      # Paint servers are unsupported. Consume the URL as one CSS component
+      # so quoted parentheses cannot be mistaken for the start of a fallback.
+      def solid_paint(value)
         value = value.downcase
+        return value unless value.start_with?("url(")
+
+        components = Crass::Parser.new(value).parse_component_values
+        fallback = Crass::Parser.stringify(components.drop(1)).strip
+        fallback.empty? ? "none" : fallback
+      end
+
+      def color(value)
+        value = solid_paint(value)
         value = @properties["color"].downcase if value == "currentcolor"
         return if value == "none"
         return hex_color(NAMED_COLORS[value]) if NAMED_COLORS.key?(value)

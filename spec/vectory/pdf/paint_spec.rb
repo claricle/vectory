@@ -14,6 +14,29 @@ RSpec.describe Vectory::Pdf::Paint do
     %(<rect width="10" height="10" #{attributes}/>)
   end
 
+  %w[input output].each do |variant|
+    it "renders the #{variant} fixture with unsupported paint servers" do
+      file = File.expand_path("../../fixtures/svg-style-attrs-#{variant}.svg", __dir__)
+      pdf = Vectory::Svg.from_content(File.read(file)).to_pdf
+      output = Pdfrb.parse(pdf.content).pages[0].decoded_content
+      expect(output).to include("10 10 50 50 re\nn\n", "20 20 30 30 re\nn\n")
+    end
+  end
+
+  it "uses the fallback color of an unresolved paint server" do
+    expect(stream(rect('fill="url(#g) red"'))).to include("1 0 0 rg\nf\n")
+  end
+
+  it "resolves inherited paint server fallbacks for fill and stroke" do
+    output = stream(rect, %q{style="fill:url('#g') currentColor;stroke:url(#p) rgb(0,0,255)" color="red"})
+    expect(output).to include("1 0 0 rg\n", "0 0 1 RG\n", "B\n")
+  end
+
+  it "keeps the stroke when the paint server fallback is none" do
+    output = stream(rect('fill="url(#g) none" stroke="blue"'))
+    expect(output).to include("0 0 1 RG\n", "S\n")
+  end
+
   it "defaults to black fill and no stroke" do
     expect(stream(rect)).to include("0 0 0 rg\nf\n")
     expect(stream(rect)).not_to include("RG", "S\n")
