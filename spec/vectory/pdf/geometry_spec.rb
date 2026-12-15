@@ -120,6 +120,18 @@ RSpec.describe Vectory::Pdf::Geometry do
     end
   end
 
+  ['rx="-5" ry="10"', 'rx="5%" ry="-5%"'].each do |attributes|
+    it "uses the other rectangle radius for #{attributes}" do
+      expect(stream(%(<rect width="40" height="40" #{attributes}/>)))
+        .to eq(stream('<rect width="40" height="40" rx="10" ry="10"/>'))
+    end
+  end
+
+  it "keeps square corners for an explicit zero rectangle radius" do
+    expect(stream('<rect width="40" height="40" rx="0" ry="10"/>'))
+      .to include("0 0 40 40 re\n")
+  end
+
   it "copies the resolved rectangle radius before clamping each axis" do
     expect(stream('<rect width="10" height="80" rx="10%"/>'))
       .to eq(stream('<rect width="10" height="80" rx="5" ry="20"/>'))

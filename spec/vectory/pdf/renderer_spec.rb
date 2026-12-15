@@ -18,6 +18,51 @@ RSpec.describe Vectory::Pdf::Renderer do
     expect(document.pages[0].decoded_content).to eq("1 0 0 -1 0 100 cm\n")
   end
 
+  context "with a foreign root named svg" do
+    let(:svg) do
+      <<~SVG
+        <svg xmlns="urn:x" viewBox="0 0 100 100">
+          <rect xmlns="http://www.w3.org/2000/svg" width="5" height="5"/>
+        </svg>
+      SVG
+    end
+
+    it "leaves the page empty" do
+      expect(document.pages[0].decoded_content).to eq("1 0 0 -1 0 100 cm\n")
+    end
+  end
+
+  context "with mixed XML namespaces" do
+    let(:svg) do
+      <<~SVG
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:x="urn:x" viewBox="0 0 100 100">
+          #{body}
+        </svg>
+      SVG
+    end
+
+    ['<x:rect width="5" height="5"/>',
+     '<rect xmlns="urn:x" width="5" height="5"/>',
+     '<x:g><rect width="5" height="5"/></x:g>',
+     '<rect xmlns="" width="5" height="5"/>'].each do |shape|
+      context "with #{shape}" do
+        let(:body) { shape }
+
+        it "ignores the non-SVG subtree" do
+          expect(document.pages[0].decoded_content).to eq("1 0 0 -1 0 100 cm\n")
+        end
+      end
+    end
+
+    context "with a prefix bound to SVG" do
+      let(:body) { '<s:rect xmlns:s="http://www.w3.org/2000/svg" width="5" height="5"/>' }
+
+      it "draws the SVG shape" do
+        expect(document.pages[0].decoded_content).to include("0 0 5 5 re\n")
+      end
+    end
+  end
+
   it "returns identical bytes across different render times" do
     allow(Time).to receive(:now).and_return(Time.utc(2020, 1, 1))
     first = described_class.render(svg).content

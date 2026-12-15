@@ -110,14 +110,18 @@ module Vectory
         page = document.pages.add(media_box: [0, 0, width, height])
         canvas = Canvas.new(page.canvas.stream, document: document)
         canvas.concat(1, 0, 0, -1, 0, height)
-        viewport = viewport_matrix(width, height)
-        canvas.concat(*viewport) unless viewport == Viewport::IDENTITY
-        @user_size = user_size(width, height)
-        draw_root(canvas)
+        draw_svg(canvas, width, height) if svg_namespace?(svg_root)
         Pdf.from_content(write(document))
       end
 
       private
+
+      def draw_svg(canvas, width, height)
+        viewport = viewport_matrix(width, height)
+        canvas.concat(*viewport) unless viewport == Viewport::IDENTITY
+        @user_size = user_size(width, height)
+        draw_root(canvas)
+      end
 
       def draw_root(canvas)
         root = svg_root
@@ -138,6 +142,7 @@ module Vectory
 
       def draw(element, canvas, inherited)
         return unless element.name == "g" || Geometry::SHAPES.include?(element.name)
+        return unless svg_namespace?(element)
 
         canvas.save_graphics_state do
           Geometry.transform(canvas, element["transform"])
@@ -194,6 +199,12 @@ module Vectory
 
       def positive_length?(value)
         value&.finite? && value.positive?
+      end
+
+      def svg_namespace?(element)
+        # Accept unqualified elements only in documents with an unqualified root.
+        namespace = element.namespace&.href
+        namespace == Svg::SVG_NS || (namespace.nil? && svg_root.namespace.nil?)
       end
 
       def svg_root

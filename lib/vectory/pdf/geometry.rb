@@ -110,7 +110,10 @@ module Vectory
 
       def rectangle_radius(element, name)
         value = element[name]&.strip
-        Geometry.length(value, reference(name)) if value && value != "auto"
+        return if value.nil? || value == "auto"
+
+        radius = Geometry.length(value, reference(name))
+        radius unless radius.negative?
       end
 
       def rounded_rectangle(origin, size, radii)
