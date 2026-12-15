@@ -27,7 +27,7 @@ if defined?(Asciidoctor)
             raise ArgumentError, "vectory-conformance must be warn or error"
           end
 
-          document.find_by(context: :image).each do |block|
+          document.find_by(context: :image, traverse_documents: true).each do |block|
             input = local_input(block)
             publish(block, input, target, policy) if input
           end

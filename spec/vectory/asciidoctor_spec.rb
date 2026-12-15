@@ -49,6 +49,18 @@ RSpec.describe Vectory::Asciidoctor do
     expect(block.title).to eq("A vector figure")
   end
 
+  it "publishes image blocks inside AsciiDoc table cells" do
+    svg.write(File.join(directory, "figure.svg"))
+    document = load_document("|===\na|image::figure.svg[]\n|===")
+    block = document.find_by(context: :image, traverse_documents: true).first
+    target = "vectory/figure.svg/html/figure.svg"
+
+    expect(block.attr("target")).to eq(target)
+    expect(document.convert).to include(%(src="#{target}"))
+    expect(File).to exist(File.join(directory, target))
+    expect(receipt(block).dig("outputs", 0, "conformance", "status")).to eq("pass")
+  end
+
   %w[emf ps eps svg].each do |format|
     it "publishes a #{format.upcase} target relative to imagesdir" do
       FileUtils.mkdir_p(File.join(directory, "images"))
