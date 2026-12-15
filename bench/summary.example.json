@@ -1,0 +1,113 @@
+{
+  "cases": [
+    {
+      "allocations": 5,
+      "budget": {
+        "allocations": 25,
+        "median_ms": 0.15,
+        "peak_rss_bytes": 100663296
+      },
+      "id": "svg-parse",
+      "input": {
+        "path": "spec/examples/svg/action_schemaexpg1.svg",
+        "sha256": "f9a7ab384e9e08de66c0cb5677fef49c88b9729f4ddd051cb5388499eb7c7ae6"
+      },
+      "iterations": 21,
+      "peak_rss_bytes": 37584896,
+      "status": "pass",
+      "wall_ms": {
+        "median": 0.018,
+        "p95": 0.033
+      }
+    },
+    {
+      "allocations": 1,
+      "budget": {
+        "allocations": 10,
+        "median_ms": 0.05,
+        "peak_rss_bytes": 100663296
+      },
+      "id": "svg-serialize",
+      "input": {
+        "path": "spec/examples/svg/action_schemaexpg1.svg",
+        "sha256": "f9a7ab384e9e08de66c0cb5677fef49c88b9729f4ddd051cb5388499eb7c7ae6"
+      },
+      "iterations": 21,
+      "peak_rss_bytes": 36192256,
+      "status": "pass",
+      "wall_ms": {
+        "median": 0.005,
+        "p95": 0.007
+      }
+    },
+    {
+      "allocations": 1438,
+      "budget": {
+        "allocations": 3000,
+        "median_ms": 8,
+        "peak_rss_bytes": 201326592
+      },
+      "id": "transform/emf",
+      "input": {
+        "path": "spec/examples/emfsvg/img.emf",
+        "sha256": "f4b70d03388ff8e923882816f7489bf2bb9eb90140502c18df5fb5522df0adb5"
+      },
+      "iterations": 21,
+      "peak_rss_bytes": 49938432,
+      "status": "pass",
+      "wall_ms": {
+        "median": 1.548,
+        "p95": 1.951
+      }
+    },
+    {
+      "allocations": 8999,
+      "budget": {
+        "allocations": 15000,
+        "median_ms": 12,
+        "peak_rss_bytes": 134217728
+      },
+      "id": "transform/eps",
+      "input": {
+        "path": "spec/examples/eps2svg/img.eps",
+        "sha256": "8ad8889ca341a1b745519273d8bc6aae78dd0b483099ec5c174bfe292f39fae1"
+      },
+      "iterations": 21,
+      "peak_rss_bytes": 42909696,
+      "status": "pass",
+      "wall_ms": {
+        "median": 2.333,
+        "p95": 3.358
+      }
+    },
+    {
+      "allocations": 90179,
+      "budget": {
+        "allocations": 140000,
+        "median_ms": 125,
+        "peak_rss_bytes": 134217728
+      },
+      "id": "transform/ps",
+      "input": {
+        "path": "spec/examples/ps2svg/img.ps",
+        "sha256": "21089bb9afef48fe0ea80415fefbf8e013e4f7baac5cf361e74140b70599784d"
+      },
+      "iterations": 21,
+      "peak_rss_bytes": 42172416,
+      "status": "pass",
+      "wall_ms": {
+        "median": 23.727,
+        "p95": 25.134
+      }
+    }
+  ],
+  "commit": "3b65f0fee433ca2cbdead9bf9cd0452d98135aeb",
+  "environment": {
+    "arch": "arm64",
+    "cpu": "Apple M1",
+    "os": "darwin27",
+    "ruby": "3.4.8"
+  },
+  "repo": "claricle/vectory",
+  "schema": "eikogram-bench-summary/1"
+}

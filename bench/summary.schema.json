@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "eikogram-bench-summary/1",
+  "description": "Run bundle exec rake bench to write tmp/summary.json. Cases are ordered by id and object keys alphabetically.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cases", "commit", "environment", "repo", "schema"],
+  "properties": {
+    "schema": { "const": "eikogram-bench-summary/1" },
+    "repo": { "const": "claricle/vectory" },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arch", "cpu", "os", "ruby"],
+      "properties": {
+        "arch": { "type": "string", "minLength": 1 },
+        "cpu": { "type": "string", "minLength": 1 },
+        "os": { "type": "string", "minLength": 1 },
+        "ruby": { "type": "string", "minLength": 1 },
+        "rust": { "type": "string", "minLength": 1 }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["allocations", "budget", "id", "input", "iterations", "peak_rss_bytes", "status", "wall_ms"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          },
+          "iterations": { "type": "integer", "minimum": 1 },
+          "wall_ms": {
+            "description": "Per-operation monotonic wall time in milliseconds after one warmup. P95 uses nearest rank.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["median", "p95"],
+            "properties": {
+              "median": { "type": "number", "minimum": 0 },
+              "p95": { "type": "number", "minimum": 0 }
+            }
+          },
+          "peak_rss_bytes": { "type": "integer", "minimum": 1, "description": "Lifetime high-water mark of the isolated worker, including warmup." },
+          "allocations": { "type": "integer", "minimum": 0, "description": "Median Ruby objects allocated per operation." },
+          "budget": {
+            "description": "Inclusive upper bounds. An override preserves the measured status.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["allocations", "median_ms", "peak_rss_bytes"],
+            "properties": {
+              "allocations": { "type": "integer", "minimum": 0 },
+              "median_ms": { "type": "number", "minimum": 0 },
+              "peak_rss_bytes": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "status": { "enum": ["pass", "over_budget"] }
+        }
+      }
+    }
+  }
+}
