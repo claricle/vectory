@@ -55,7 +55,7 @@ fn minimal_drawing_emits_the_reference_skeleton() {
             "<?xml version=\"1.0\"  encoding=\"UTF-8\" standalone=\"no\"?>\n",
             "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" ",
             "xmlns:xlink=\"http://www.w3.org/1999/xlink\" ",
-            "width=\"100.0000\" height=\"50.0000\">\n",
+            "width=\"100.0000\" height=\"50.0000\" viewBox=\"0 0 100.0000 50.0000\">\n",
             "<g transform=\"translate(0.0000, 0.0000)\">\n",
             "<rect x=\"10.0000\" y=\"20.0000\" width=\"30.5000\" height=\"40.2500\"  ",
             "fill=\"#123456\" stroke=\"none\" />\n",
@@ -406,7 +406,25 @@ fn degenerate_y_repair_emits_the_literal_zeroed_preamble() {
     let drawing = Drawing::new(canvas);
     let svg = drawing_to_svg(&drawing);
     assert!(svg.contains("<g transform=\"translate(0.0000, 0.00 00)\">"));
-    assert!(svg.contains("width=\"473.5000\" height=\"528.5000\">"));
+    assert!(svg.contains(
+        "width=\"473.5000\" height=\"528.5000\" viewBox=\"0 0 473.5000 528.5000\">"
+    ));
+}
+
+#[test]
+fn root_view_box_uses_formatted_dimensions_before_namespace_alias() {
+    let mut canvas = canvas(12.345678, 9.876543);
+    canvas.alias_namespace = true;
+    let svg = drawing_to_svg(&Drawing::new(canvas));
+    assert_eq!(
+        svg.lines().nth(1).expect("root element"),
+        concat!(
+            "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" ",
+            "xmlns:xlink=\"http://www.w3.org/1999/xlink\" ",
+            "width=\"12.3457\" height=\"9.8765\" viewBox=\"0 0 12.3457 9.8765\" ",
+            "xmlns:svg=\"http://www.w3.org/2000/svg\">"
+        )
+    );
 }
 
 #[test]
