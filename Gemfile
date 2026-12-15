@@ -5,6 +5,7 @@ source "https://rubygems.org"
 # Specify your gem's dependencies in vectory.gemspec
 gemspec
 
+gem "asciidoctor", "~> 2.0", group: :development
 gem "canon", "~> 0.1.7"
 gem "connection_pool", "~> 2.0"
 gem "nokogiri" # dev-only: exercises SvgMapping's duck-typed document-object input (metanorma passes Nokogiri docs)
