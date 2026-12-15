@@ -28,21 +28,32 @@ if defined?(Asciidoctor)
           end
 
           document.find_by(context: :image).each do |block|
-            publish(block, target, policy) if FORMATS.include?(File.extname(block.attr("target")).downcase)
+            input = local_input(block)
+            publish(block, input, target, policy) if input
           end
           document
         end
 
         private
 
-        def publish(block, target, policy)
+        def local_input(block)
           original = block.attr("target")
-          input = block.normalize_system_path(original, block.document.attr("imagesdir"))
+          return if ::Asciidoctor::Helpers.uriish?(original)
+          return unless FORMATS.include?(File.extname(original).downcase)
+
+          imagesdir = block.document.attr("imagesdir")
+          return if imagesdir && ::Asciidoctor::Helpers.uriish?(imagesdir)
+
+          input = block.normalize_system_path(original, imagesdir)
+          input if File.file?(input)
+        end
+
+        def publish(block, input, target, policy)
           relative_dir = File.join("vectory", File.basename(input), target.to_s)
           out_dir = File.join(File.dirname(input), relative_dir)
           receipt = Publish.call(input, out_dir: out_dir, targets: [target])
           block.set_attr("vectory-receipt", File.join(out_dir, "receipt.json"))
-          check_conformance(receipt, policy, original)
+          check_conformance(receipt, policy, block.attr("target"))
           rewrite_target(block, receipt, target, relative_dir)
         end
 

@@ -102,6 +102,24 @@ RSpec.describe Vectory::Asciidoctor do
     expect(document.convert).to include('src="figure.png"', 'src="figure.emf"')
   end
 
+  %w[https://example.org/logo.svg missing.emf].each do |target|
+    it "preserves the image link for #{target} without publishing it" do
+      expect(Vectory::Publish).not_to receive(:call)
+      document = load_document("image::#{target}[]")
+      block = document.find_by(context: :image).first
+
+      expect(block.attr("vectory-receipt")).to be_nil
+      expect(document.convert).to include(%(src="#{target}"))
+    end
+  end
+
+  it "preserves relative image links under a remote imagesdir" do
+    expect(Vectory::Publish).not_to receive(:call)
+    document = load_document("image::logo.svg[]", attributes: { "imagesdir" => "https://example.org/images" })
+
+    expect(document.convert).to include('src="https://example.org/images/logo.svg"')
+  end
+
   it "leaves unsupported backends alone" do
     document = load_document("image::figure.emf[]", extensions: false)
     allow(document).to receive(:backend).and_return("docbook5")
@@ -138,6 +156,7 @@ RSpec.describe Vectory::Asciidoctor do
   end
 
   it "propagates conversion errors under the default warn policy" do
+    svg.write(File.join(directory, "figure.svg"))
     allow(Vectory::Publish).to receive(:call).and_raise(Vectory::FontError, "missing font")
 
     expect { load_document("image::figure.svg[]") }.to raise_error(Vectory::FontError, /missing font/)
