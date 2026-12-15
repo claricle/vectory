@@ -193,9 +193,9 @@ module Vectory
                  "extension); defaults to the input file name with the output " \
                  "extension, written to the current directory"
     option :font, type: :string, repeatable: true,
-                  desc: "explicit font face FAMILY=PATH (repeatable)"
+                  desc: "explicit PNG or PDF font face FAMILY=PATH (repeatable)"
     option :fallback_font, type: :string, repeatable: true,
-                           desc: "ordered fallback face FAMILY=PATH (repeatable)"
+                           desc: "ordered PNG fallback face FAMILY=PATH (repeatable)"
     option :width, type: :string, desc: "PNG width in pixels"
     option :height, type: :string, desc: "PNG height in pixels"
     option :scale, type: :string, desc: "PNG scale factor"
@@ -416,6 +416,8 @@ module Vectory
     end
 
     def to_format(object, format)
+      return object.to_pdf(fonts: PngOptions.new(options).pdf_fonts) if format == "pdf"
+
       method_name = "to_#{format}"
       return object.public_send(method_name, **PngOptions.new(options).keywords) if format == "png"
 
