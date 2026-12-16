@@ -15,11 +15,8 @@
 #                     and the vector-manipulation engine; owns its eikogram
 #                     projection (claricle/vectory#97)
 #   claricle        — the hub: the unified conversion entry point
-#                     (claricle::convert)
-#   emf-to-eikogram — the EMF-model -> EKM transformer (stays here until the
-#                     EMF pair moves into claricle/emf)
-#   eikogram-to-emf — the EKM -> EMF-model transformer (stays here until the
-#                     EMF pair moves into claricle/emf)
+#                     (claricle::convert); composes the EMF projection from
+#                     claricle-emf (pinned git dependency)
 #   emf88-parity    — the byte-parity acceptance harness (the emf#88 gate)
 #   emf90-parity    — the round-trip acceptance harness (the emf#90 gate)
 #   vectory-ffi     — the C ABI over the claricle-svg SVG model (kept until
@@ -32,10 +29,16 @@ members = [
     "crates/eikogram",
     "crates/claricle-svg",
     "crates/claricle",
-    "crates/emf-to-eikogram",
-    "crates/eikogram-to-emf",
     "crates/emf88-parity",
     "crates/emf90-parity",
     "crates/vectory-ffi",
     "crates/eikogram-ffi",
 ]
+
+# claricle-emf (pinned git dependency) depends on the eikogram super-model
+# from this repository's git source at the same rev this workspace's main
+# carries; patch that dependency onto the workspace's path crate so one
+# eikogram::Drawing type flows through both format models instead of two
+# distinct packages with the same name.
+[patch."https://github.com/claricle/vectory"]
+eikogram = { path = "crates/eikogram" }

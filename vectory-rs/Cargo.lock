@@ -22,11 +22,18 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 name = "claricle"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
  "eikogram",
- "eikogram-to-emf",
- "emf-core",
- "emf-to-eikogram",
+]
+
+[[package]]
+name = "claricle-emf"
+version = "0.1.0"
+source = "git+https://github.com/claricle/emf?rev=bae0f6345809aebe9a607a5b21795e4919e22837#bae0f6345809aebe9a607a5b21795e4919e22837"
+dependencies = [
+ "eikogram",
+ "libz-sys",
 ]
 
 [[package]]
@@ -45,53 +52,26 @@ version = "0.1.0"
 name = "eikogram-ffi"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
- "emf-core",
- "emf-to-eikogram",
  "libloading",
  "serde_json",
-]
-
-[[package]]
-name = "eikogram-to-emf"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "emf-core",
- "libz-sys",
-]
-
-[[package]]
-name = "emf-core"
-version = "0.0.0"
-source = "git+https://github.com/claricle/emf?rev=0a4f7ab6e6ba79407917cc3fdec226cb798fb748#0a4f7ab6e6ba79407917cc3fdec226cb798fb748"
-
-[[package]]
-name = "emf-to-eikogram"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "emf-core",
- "libz-sys",
 ]
 
 [[package]]
 name = "emf88-parity"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
- "emf-core",
- "emf-to-eikogram",
 ]
 
 [[package]]
 name = "emf90-parity"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
- "eikogram-to-emf",
- "emf-core",
- "emf-to-eikogram",
 ]
 
 [[package]]

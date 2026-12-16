@@ -6,8 +6,8 @@ renderer's SVG bytes out, over a Fiddle-loadable cdylib. The conversion is
 the full landed pipeline, composed here — never re-implemented:
 
 ```text
-EMF bytes -> emf-core (the EMF model, claricle/emf)
-          -> emf-to-eikogram (the VIM, the conversion hub)
+EMF bytes -> claricle-emf (the EMF model, claricle/emf)
+          -> its eikogram projection (the VIM, ToDrawing)
           -> claricle-svg (its eikogram module, EmfsvgSvgBuilder profile)
           -> SVG bytes
 ```
@@ -36,8 +36,8 @@ void    eikogram_v1_free(EikogramBuf *out);
 * status `0` — success; `out` holds the SVG bytes.
 * status nonzero — failure; `out` holds JSON `{"class": ..., "message": ...}`
   where `class` names the Ruby error class the loader raises:
-  `ParseError` (the emf-core parse failure), `RenderError` /
-  `ResourceLimitError` (the transformer's raised conditions), `RenderError`
+  `ParseError` (the claricle-emf parse failure), `RenderError` /
+  `ResourceLimitError` (the projection's raised conditions), `RenderError`
   for the SVG model's serialization failures.
 * The native side owns `out`'s bytes until `eikogram_v1_free`; Ruby copies
   them out first and always frees (the svgpng ownership discipline).

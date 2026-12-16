@@ -18,9 +18,9 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use claricle_emf::eikogram::drawing_to_emf;
+use claricle_emf::eikogram::{render, RenderOptions};
 use claricle_svg::eikogram::{drawing_to_svg, svg_to_eikogram};
-use eikogram_to_emf::drawing_to_emf;
-use emf_to_eikogram::{render, RenderOptions};
 
 /// The SVG model's documented non-representable quirk normalization: the
 /// reference renderer emits whitespace inside the tag grammar that XML
@@ -189,7 +189,7 @@ fn load_corpus() -> Option<Corpus> {
 
 /// The full round trip: EMF bytes → VIM → SVG → VIM → EMF bytes.
 fn round_trip(emf_bytes: &[u8]) -> Result<(String, Vec<u8>), String> {
-    let document = emf_core::parse(emf_bytes, &emf_core::ParseLimits::default())
+    let document = claricle_emf::parse(emf_bytes, &claricle_emf::ParseLimits::default())
         .map_err(|e| format!("parse: {e}"))?;
     let drawing =
         render(&document, &RenderOptions::default()).map_err(|e| format!("render: {e}"))?;
