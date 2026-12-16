@@ -9,14 +9,7 @@ description = "The C ABI over the EMF -> VIM -> SVG conversion (claricle/emf#91)
 crate-type = ["cdylib"]
 
 [dependencies]
-# Pinned git dependency on claricle/emf (pre-publication cross-repo pin —
-# `claricle-emf` carries the EMF model and its eikogram projection, which
-# depends on the eikogram super-model from this workspace; the workspace
-# `[patch]` resolves that dependency onto the local eikogram crate). Hosts
-# without https access to github can rewrite to ssh per-invocation without
-# config mutation; when the git CLI is needed, fetch with:
-#   CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build
-claricle-emf = { git = "https://github.com/claricle/emf", rev = "bae0f6345809aebe9a607a5b21795e4919e22837" }
+claricle-emf = "0.1.0"
 claricle-svg = { path = "../claricle-svg" }
 serde_json = "1"
 
