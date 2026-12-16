@@ -7,9 +7,9 @@
 //! re-implements it):
 //!
 //! ```text
-//! EMF bytes -> emf-core (the EMF model) -> emf-to-eikogram (the VIM)
-//!           -> claricle-svg (its eikogram module, EmfsvgSvgBuilder profile)
-//!           -> SVG bytes
+//! EMF bytes -> claricle-emf (the EMF model) -> its eikogram projection (the
+//!           VIM) -> claricle-svg (its eikogram module, EmfsvgSvgBuilder
+//!           profile) -> SVG bytes
 //! ```
 //!
 //! ## Binding decision
@@ -52,7 +52,7 @@
 //! |--------|------------|-----------------------------------------------|
 //! | 0      | success    | —                                             |
 //! | 1      | bad call   | `ArgumentError`                               |
-//! | 2      | parse      | `ParseError` (the emf-core parse failure)     |
+//! | 2      | parse      | `ParseError` (the claricle-emf parse failure)  |
 //! | 3      | render     | `RenderError`, `ResourceLimitError`           |
 //! | 4      | serialize  | `RenderError` (the SVG model's error)         |
 //!
@@ -74,8 +74,8 @@
 use std::ffi::c_char;
 use std::slice;
 
+use claricle_emf::eikogram::{render, RenderFailure, RenderOptions};
 use claricle_svg::eikogram::drawing_to_svg_string;
-use emf_to_eikogram::{render, RenderFailure, RenderOptions};
 
 /// Statuses the ABI answers with. Distinct from the JSON error body so the
 /// loader can raise named Ruby classes without string-matching.
@@ -104,13 +104,13 @@ impl EikogramBuf {
 
 /// A conversion failure from anywhere in the pipeline.
 enum ConversionFailure {
-    Parsing(emf_core::ParseFailure),
+    Parsing(claricle_emf::ParseFailure),
     Rendering(RenderFailure),
     Serializing(claricle_svg::Error),
 }
 
-impl From<emf_core::ParseFailure> for ConversionFailure {
-    fn from(failure: emf_core::ParseFailure) -> Self {
+impl From<claricle_emf::ParseFailure> for ConversionFailure {
+    fn from(failure: claricle_emf::ParseFailure) -> Self {
         ConversionFailure::Parsing(failure)
     }
 }
@@ -130,7 +130,7 @@ impl From<claricle_svg::Error> for ConversionFailure {
 /// The conversion, model-driven end to end: parse, lift, transform,
 /// serialize. The only sequence point of the whole crate.
 fn render_emf_to_svg(emf: &[u8]) -> Result<String, ConversionFailure> {
-    let document = emf_core::parse(emf, &emf_core::ParseLimits::default())?;
+    let document = claricle_emf::parse(emf, &claricle_emf::ParseLimits::default())?;
     let drawing = render(&document, &RenderOptions::default())?;
     Ok(drawing_to_svg_string(&drawing)?)
 }

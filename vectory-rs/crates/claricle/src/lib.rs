@@ -15,11 +15,11 @@
 //!
 //! ## Format coverage
 //!
-//! Implemented today: `Svg <-> Emf`. The EMF lane is still carried by the
-//! `emf-to-eikogram` / `eikogram-to-emf` pair crates in this workspace
-//! (they move into claricle/emf next); every other pair answers a clear
-//! [`Error::Unsupported`]. Raster output (`Png`, `Dib` through `eikopixel`)
-//! is a later lane.
+//! Implemented today: `Svg <-> Emf`, composed through the Eikogram Drawing
+//! Model with the EMF projection owned by `claricle-emf` (its `eikogram`
+//! module: `ToDrawing` / `FromDrawing` for the EMF `Document`). Every other
+//! pair answers a clear [`Error::Unsupported`]. Raster output (`Png`, `Dib`
+//! through `eikopixel`) is a later lane.
 
 use std::fmt;
 
@@ -109,7 +109,7 @@ pub fn convert(bytes: &[u8], from: Format, to: Format) -> Result<(Vec<u8>, LossR
 }
 
 /// SVG bytes -> Drawing (the claricle-svg `ToDrawing` projection) -> EMF
-/// bytes (the EMF-model lowering).
+/// bytes (the claricle-emf eikogram lowering).
 fn svg_to_emf(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
     let source = std::str::from_utf8(bytes).map_err(|error| Error::Decode {
         format: Format::Svg,
@@ -118,27 +118,28 @@ fn svg_to_emf(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
     let drawing = SvgSource::new(source)
         .to_drawing()
         .map_err(|loss| Error::Projection { loss })?;
-    let emf = eikogram_to_emf::drawing_to_emf(&drawing).map_err(|failure| Error::Serialize {
-        format: Format::Emf,
-        detail: failure.to_string(),
-    })?;
+    let emf =
+        claricle_emf::eikogram::drawing_to_emf(&drawing).map_err(|failure| Error::Serialize {
+            format: Format::Emf,
+            detail: failure.to_string(),
+        })?;
     Ok((emf, LossReport::faithful()))
 }
 
-/// EMF bytes -> Drawing (the EMF-model lifting) -> SVG bytes (the
-/// claricle-svg `FromDrawing` projection and its EmfsvgSvgBuilder profile).
+/// EMF bytes -> Drawing (the claricle-emf `ToDrawing` projection) -> SVG
+/// bytes (the claricle-svg `FromDrawing` projection and its EmfsvgSvgBuilder
+/// profile).
 fn emf_to_svg(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
     let document =
-        emf_core::parse(bytes, &emf_core::ParseLimits::default()).map_err(|failure| {
+        claricle_emf::parse(bytes, &claricle_emf::ParseLimits::default()).map_err(|failure| {
             Error::Decode {
                 format: Format::Emf,
                 detail: failure.to_string(),
             }
         })?;
-    let drawing = emf_to_eikogram::render(&document, &emf_to_eikogram::RenderOptions::default())
-        .map_err(|failure| Error::Projection {
-            loss: LossReport::loss("emf-render", failure.to_string()),
-        })?;
+    let drawing = document
+        .to_drawing()
+        .map_err(|loss| Error::Projection { loss })?;
     let svg = SvgDocument::from_drawing(&drawing).map_err(|loss| Error::Projection { loss })?;
     let bytes = claricle_svg::serialize(&svg, SvgProfile::EmfsvgSvgBuilder).into_bytes();
     Ok((bytes, LossReport::faithful()))
