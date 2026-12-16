@@ -66,6 +66,7 @@ impl<'a> Emitter<'a> {
         svg.set_attribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
         svg.set_attribute("width", &fmt4(width));
         svg.set_attribute("height", &fmt4(height));
+        svg.set_attribute("viewBox", &format!("0 0 {} {}", fmt4(width), fmt4(height)));
         if canvas.alias_namespace {
             svg.set_attribute("xmlns:svg", "http://www.w3.org/2000/svg");
         }
