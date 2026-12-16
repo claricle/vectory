@@ -5,13 +5,8 @@ edition = "2021"
 license = "BSD-2-Clause"
 repository = "https://github.com/claricle/vectory"
 description = "The claricle hub: one conversion entry point over the format models and the eikogram super-model"
-# Held from publication until claricle-emf publishes: this hub composes the
-# EMF projection through claricle-emf, pinned from claricle/emf by git rev.
-publish = false
 
 [dependencies]
 eikogram = { path = "../eikogram", version = "0.1.0" }
 claricle-svg = { path = "../claricle-svg", version = "0.2.0" }
-# Pinned git dependency on claricle/emf (pre-publication; flips to the
-# crates.io dep when claricle-emf publishes).
-claricle-emf = { git = "https://github.com/claricle/emf", rev = "bae0f6345809aebe9a607a5b21795e4919e22837" }
+claricle-emf = "0.1.0"

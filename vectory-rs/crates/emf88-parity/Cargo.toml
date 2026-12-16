@@ -7,4 +7,4 @@ description = "The claricle/emf#88 byte-parity acceptance harness: EMF -> claric
 
 [dev-dependencies]
 claricle-svg = { path = "../claricle-svg" }
-claricle-emf = { git = "https://github.com/claricle/emf", rev = "bae0f6345809aebe9a607a5b21795e4919e22837" }
+claricle-emf = "0.1.0"

@@ -30,7 +30,8 @@ dependencies = [
 [[package]]
 name = "claricle-emf"
 version = "0.1.0"
-source = "git+https://github.com/claricle/emf?rev=bae0f6345809aebe9a607a5b21795e4919e22837#bae0f6345809aebe9a607a5b21795e4919e22837"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f137313111c1474b54c12d55103fce06860c0cf4a52a0c0262ed4f09ce439289"
 dependencies = [
  "eikogram",
  "libz-sys",
