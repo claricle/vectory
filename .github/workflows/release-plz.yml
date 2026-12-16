@@ -6,11 +6,10 @@
 #
 # Publishable now: eikogram (the Eikogram Drawing Model) and claricle-svg
 # (the SVG format model). The claricle hub is held from publication until
-# the EMF lane publishes as claricle-emf: the EMF-lane transformers
-# (emf-to-eikogram, eikogram-to-emf) carry a git dependency on claricle/emf
-# and stay publish = false until they move into claricle/emf; the ffi crates
-# (vectory-ffi, eikogram-ffi) ship through the rubygems platform gems (pending
-# the claricle-ffi collapse), and the parity harnesses are acceptance-only.
+# claricle-emf publishes: it composes the EMF projection through claricle-emf,
+# pinned by git rev (publish = false); the ffi crates (vectory-ffi,
+# eikogram-ffi) ship through the rubygems platform gems (pending the
+# claricle-ffi collapse), and the parity harnesses are acceptance-only.
 #
 # Publishing authenticates through crates.io Trusted Publishing (RFC 3691):
 # the workflow's OIDC token is exchanged for a 30-minute registry token by

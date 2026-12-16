@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "cc"
-version = "1.11.3"
+version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
+checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -22,16 +22,23 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 name = "claricle"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
  "eikogram",
- "eikogram-to-emf",
- "emf-core",
- "emf-to-eikogram",
+]
+
+[[package]]
+name = "claricle-emf"
+version = "0.1.0"
+source = "git+https://github.com/claricle/emf?rev=bae0f6345809aebe9a607a5b21795e4919e22837#bae0f6345809aebe9a607a5b21795e4919e22837"
+dependencies = [
+ "eikogram",
+ "libz-sys",
 ]
 
 [[package]]
 name = "claricle-svg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "eikogram",
  "quick-xml",
@@ -45,60 +52,33 @@ version = "0.1.0"
 name = "eikogram-ffi"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
- "emf-core",
- "emf-to-eikogram",
  "libloading",
  "serde_json",
-]
-
-[[package]]
-name = "eikogram-to-emf"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "emf-core",
- "libz-sys",
-]
-
-[[package]]
-name = "emf-core"
-version = "0.0.0"
-source = "git+https://github.com/claricle/emf?rev=0a4f7ab6e6ba79407917cc3fdec226cb798fb748#0a4f7ab6e6ba79407917cc3fdec226cb798fb748"
-
-[[package]]
-name = "emf-to-eikogram"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "emf-core",
- "libz-sys",
 ]
 
 [[package]]
 name = "emf88-parity"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
- "emf-core",
- "emf-to-eikogram",
 ]
 
 [[package]]
 name = "emf90-parity"
 version = "0.1.0"
 dependencies = [
+ "claricle-emf",
  "claricle-svg",
- "eikogram-to-emf",
- "emf-core",
- "emf-to-eikogram",
 ]
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.15"
+version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "itoa"
@@ -136,9 +116,9 @@ dependencies = [
 
 [[package]]
 name = "memchr"
-version = "2.8.3"
+version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "pkg-config"
@@ -175,9 +155,9 @@ dependencies = [
 
 [[package]]
 name = "serde"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
@@ -185,18 +165,18 @@ dependencies = [
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -205,9 +185,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

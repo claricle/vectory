@@ -3,9 +3,8 @@ name = "emf88-parity"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "The claricle/emf#88 byte-parity acceptance harness: EMF -> emf-to-eikogram -> eikogram -> claricle-svg (eikogram projection) -> bytes, compared file-by-file against the Ruby renderer"
+description = "The claricle/emf#88 byte-parity acceptance harness: EMF -> claricle-emf (eikogram ToDrawing projection) -> claricle-svg (eikogram projection) -> bytes, compared file-by-file against the Ruby renderer"
 
 [dev-dependencies]
-emf-to-eikogram = { path = "../emf-to-eikogram" }
 claricle-svg = { path = "../claricle-svg" }
-emf-core = { git = "https://github.com/claricle/emf", rev = "0a4f7ab6e6ba79407917cc3fdec226cb798fb748" }
+claricle-emf = { git = "https://github.com/claricle/emf", rev = "bae0f6345809aebe9a607a5b21795e4919e22837" }
