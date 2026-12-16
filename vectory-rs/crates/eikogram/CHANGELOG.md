@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Release
+- Claricle-svg + claricle hub + eikogram traits (claricle/vectory#143)
+- Publish the vectory-rs crates: versions 0.1.0, release-plz wiring
+- Svg-to-eikogram + emf90-parity: the reverse lane's ingest and gates (emf#90)
+- Reverse-lane vocabulary; eikogram-to-emf: the VIM to EMF-model lowering (emf#90)
+- The VIM, the transformers, and the parity harness
+
+### Other
+
 - Claricle-svg + claricle hub + eikogram traits (claricle/vectory#143)
 - Publish the vectory-rs crates: versions 0.1.0, release-plz wiring
 - Svg-to-eikogram + emf90-parity: the reverse lane's ingest and gates (emf#90)
