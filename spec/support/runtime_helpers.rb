@@ -23,7 +23,7 @@ module RuntimeEnvHelpers
   # Points the loader at a deterministic path that cannot exist: the
   # library is missing. (No temp-dir churn; the path is never created.)
   def with_missing_native_library
-    ENV["VECTORY_NATIVE_LIB"] = File.join("", "nonexistent-vectory-spec", "libvectory_ffi.so")
+    ENV["VECTORY_NATIVE_LIB"] = File.join("", "nonexistent-vectory-spec", "libclaricle_ffi.so")
     Vectory::Runtime.reset!
   end
 

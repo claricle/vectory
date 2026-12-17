@@ -362,7 +362,7 @@ Each pipeline retains the collision map as it existed at construction. The first
 
 == The runtime of the transform pipeline
 
-`Vectory::Runtime` executes a transform pipeline either in Ruby or through the compiled engine of the `vectory-ffi` library, and the variable `VECTORY_RUNTIME` selects the engine.
+`Vectory::Runtime` executes a transform pipeline either in Ruby or through the compiled engine of the `claricle-ffi` library, and the variable `VECTORY_RUNTIME` selects the engine.
 
 `mode` returns the validated mode, which is `auto`, `ruby` or `native`, and it raises `ArgumentError` when the variable names no mode. `engine` returns `:native` or `:ruby`. `native?` reports whether the compiled engine is loadable in the process. `roundtrip(content, profile: :ruby_xml)` decodes and serializes XML bytes through the selected engine. `pipeline(content, steps:)` executes the pipeline that a canonical step spec describes.
 

@@ -81,7 +81,7 @@ The renderer is loaded when PNG output is requested and not when Vectory is requ
 
 == The optional engine of the transform pipeline
 
-A second compiled component exists, and it serves the SVG transform pipeline rather than a format conversion. `Vectory::Runtime` executes a pipeline either in Ruby or through the compiled engine of the `vectory-ffi` library, and the variable `VECTORY_RUNTIME` selects the engine.
+A second compiled component exists, and it serves the SVG transform pipeline rather than a format conversion. `Vectory::Runtime` executes a pipeline either in Ruby or through the compiled engine of the `claricle-ffi` library, and the variable `VECTORY_RUNTIME` selects the engine.
 
 The default value `auto` uses the compiled engine when its library loads and uses Ruby otherwise, so a machine without the library loses no capability. The value `ruby` never touches the compiled engine, and the value `native` demands the engine and raises `Vectory::Runtime::EngineUnavailableError` when it is absent.
 

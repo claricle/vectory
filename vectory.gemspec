@@ -37,13 +37,13 @@ Gem::Specification.new do |spec|
     f.match(%r{^(bin|spec|TODO\.[^/]+)/})
   end
   # Binaries are never tracked in git, and the ruby (source) gem stays
-  # slim: the vectory-ffi cdylib is vendored ONLY into platform gems by
+  # slim: the claricle-ffi cdylib is vendored ONLY into platform gems by
   # the cross-gem build (rakelib/native.rake's native:<platform> tasks,
   # which set VECTORY_VENDOR_CDYLIB=1), never by a plain `gem build`.
   spec.files.reject! do |f|
     f =~ /\.(dll|so|dylib)\Z/ &&
       !(ENV["VECTORY_VENDOR_CDYLIB"] == "1" &&
-        f =~ %r{\Alib/vectory/native/(?:libvectory_ffi|vectory_ffi)\.(?:so|dylib|dll)\Z})
+        f =~ %r{\Alib/vectory/native/(?:libclaricle_ffi|claricle_ffi)\.(?:so|dylib|dll)\Z})
   end
   spec.license = "BSD-3-Clause"
   spec.required_ruby_version = ">= 3.2"

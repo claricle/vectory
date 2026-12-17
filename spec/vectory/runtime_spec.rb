@@ -14,7 +14,7 @@ require "leptris"
 
 RSpec.describe Vectory::Runtime do
   let(:built_library) { Vectory::Native.library_path }
-  let(:missing_library) { File.join("", "nonexistent-vectory-spec", "libvectory_ffi.so") }
+  let(:missing_library) { File.join("", "nonexistent-vectory-spec", "libclaricle_ffi.so") }
 
   around do |example|
     with_fresh_runtime { example.run }
@@ -55,7 +55,7 @@ RSpec.describe Vectory::Runtime do
       expect(described_class).not_to be_native
 
       # A changed env does not re-open the question in the same process.
-      ENV["VECTORY_NATIVE_LIB"] = File.join("", "other-vectory-spec", "libvectory_ffi.so")
+      ENV["VECTORY_NATIVE_LIB"] = File.join("", "other-vectory-spec", "libclaricle_ffi.so")
       expect(described_class).not_to be_native
 
       described_class.reset!
@@ -71,7 +71,7 @@ RSpec.describe Vectory::Runtime do
 
     it "raises the named loader error when the file exists but is not a library" do
       Dir.mktmpdir do |directory|
-        impostor = File.join(directory, "libvectory_ffi.dylib")
+        impostor = File.join(directory, "libclaricle_ffi.dylib")
         File.write(impostor, "not a dylib")
         with_native_library(impostor)
 
@@ -224,6 +224,6 @@ RSpec.describe Vectory::Runtime do
   private
 
   def skip_unless_native_built
-    skip "vectory-ffi cdylib not built in this checkout" if built_library.nil?
+    skip "claricle-ffi cdylib not built in this checkout" if built_library.nil?
   end
 end

@@ -19,10 +19,10 @@
 #                     claricle-emf
 #   emf88-parity    — the byte-parity acceptance harness (the emf#88 gate)
 #   emf90-parity    — the round-trip acceptance harness (the emf#90 gate)
-#   vectory-ffi     — the C ABI over the claricle-svg SVG model (kept until
-#                     the claricle-ffi collapse; the C ABI symbols stay)
-#   eikogram-ffi    — the C ABI over the EMF -> EKM -> claricle-svg
-#                     conversion (kept until the claricle-ffi collapse)
+#   claricle-ffi    — the one C ABI over the claricle hub models: the
+#                     claricle-svg SVG model (vectory_v1_* symbols) and the
+#                     EMF -> EKM -> claricle-svg conversion (eikogram_v1_*
+#                     symbols) (claricle/vectory#143)
 [workspace]
 resolver = "2"
 members = [
@@ -31,8 +31,7 @@ members = [
     "crates/claricle",
     "crates/emf88-parity",
     "crates/emf90-parity",
-    "crates/vectory-ffi",
-    "crates/eikogram-ffi",
+    "crates/claricle-ffi",
 ]
 
 # claricle-emf (crates.io) depends on the eikogram super-model from the

@@ -95,7 +95,7 @@ Two compiled components exist in the dependency set, and neither of them convert
 
 The `svgpng` renderer is packaged per platform and performs the PNG output. link:../../reference/png/[PNG output] documents the renderer, the platform packages, and the consequence for a host on another platform.
 
-The `vectory-ffi` library is the compiled engine of the SVG transform pipeline, to which `Vectory::Runtime` dispatches. The library serves the composed transform steps of the SVG mapping and serves no format conversion. The variable `VECTORY_RUNTIME` selects the engine, and the default value `auto` falls back to Ruby when the library is absent, so a machine without the library loses no capability. A library that is present but fails to load raises an error instead of selecting Ruby silently.
+The `claricle-ffi` library is the compiled engine of the SVG transform pipeline, to which `Vectory::Runtime` dispatches. The library serves the composed transform steps of the SVG mapping and serves no format conversion. The variable `VECTORY_RUNTIME` selects the engine, and the default value `auto` falls back to Ruby when the library is absent, so a machine without the library loses no capability. A library that is present but fails to load raises an error instead of selecting Ruby silently.
 
 The `postscript` gem also accepts an optional compiled engine for its parser, and that engine is absent from a default installation. Its tests skip with an explicit reason when the engine is unavailable, and those skips do not establish parity between the two parsers.
 

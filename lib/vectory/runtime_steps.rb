@@ -2,7 +2,7 @@
 
 module Vectory
   # The canonical step spec's Ruby interpretation — the same shape the
-  # native engine reads over the FFI (vectory-rs/crates/vectory-ffi). One
+  # native engine reads over the FFI (vectory-rs/crates/claricle-ffi). One
   # interchange shape, two lanes:
   #
   #     {"name" => "graft_into",     "host_content" => "..."}

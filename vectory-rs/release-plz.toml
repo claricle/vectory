@@ -6,9 +6,8 @@
 # Publishable crates: eikogram and claricle-svg. The claricle hub is held
 # from publication until claricle-emf publishes: it composes the EMF
 # projection through claricle-emf, pinned by git rev (publish = false).
-# vectory-ffi and eikogram-ffi ship through the rubygems platform gems
-# (pending the claricle-ffi collapse); emf88-parity and emf90-parity are
-# acceptance harnesses.
+# claricle-ffi ships through the rubygems platform gems; emf88-parity and
+# emf90-parity are acceptance harnesses.
 
 [workspace]
 # Enable GitHub releases.

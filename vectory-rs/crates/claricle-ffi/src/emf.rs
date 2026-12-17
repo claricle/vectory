@@ -1,4 +1,4 @@
-//! # eikogram-ffi — the C ABI over the EMF → VIM → SVG conversion
+//! The EMF -> drawing family — the C ABI over the EMF → VIM → SVG conversion.
 //!
 //! The native render engine behind the Ruby gem's runtime switch
 //! (`Emfsvg::Runtime`, claricle/emf#91): EMF metafile bytes in, the emfsvg
@@ -11,22 +11,6 @@
 //!           VIM) -> claricle-svg (its eikogram module, EmfsvgSvgBuilder
 //!           profile) -> SVG bytes
 //! ```
-//!
-//! ## Binding decision
-//!
-//! Fiddle + cdylib with a caller-allocated output buffer (the svgpng /
-//! vectory-ffi precedent), NOT an rb-sys gem extension:
-//!
-//! * `fiddle` is stdlib — the optional native lane adds zero runtime gem
-//!   dependencies, and a source install never needs a Rust toolchain;
-//! * the ABI passes structs through caller-allocated pointers and returns
-//!   plain `int32` statuses — the convention Fiddle handles without
-//!   libffi struct-return tricks;
-//! * one binding style across the program: the parse lane (emf-ffi,
-//!   snapshot v1→v3) and this render lane agree on ownership and status
-//!   discipline. The contract is documented as snapshot v4 beside the
-//!   earlier snapshots: emf-rs/crates/emf-ffi/snapshot-v4.md in
-//!   claricle/emf.
 //!
 //! ## The ABI
 //!
@@ -67,7 +51,7 @@
 //!
 //! # Boundaries
 //!
-//! This crate adds no rendering semantics of its own: it validates
+//! This family adds no rendering semantics of its own: it validates
 //! pointers, sequences the pipeline, and carries failures across the
 //! boundary. Every drawing decision belongs to the transformers.
 
@@ -181,7 +165,7 @@ pub unsafe extern "C" fn eikogram_v1_free(out: *mut EikogramBuf) {
 }
 
 /// Views the caller's bytes. EMF is binary: no UTF-8 gate here (the
-/// vectory-ffi XML inputs have one — this lane must not).
+/// `vectory_v1_*` XML inputs have one — this lane must not).
 ///
 /// # Safety
 ///

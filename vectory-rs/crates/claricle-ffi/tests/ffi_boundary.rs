@@ -4,11 +4,11 @@
 //! over a deterministic corpus subset. An empty/short input answers the named
 //! parse failure; the free path accepts the zeroed buffer.
 //!
-//! The cdylib is resolved in this order: `EIKOGRAM_FFI_TEST_LIBRARY`
+//! The cdylib is resolved in this order: `CLARICLE_FFI_TEST_LIBRARY`
 //! (exact path), then the workspace's `target/release`, then
 //! `target/debug`. `cargo test` does not build cdylib artifacts, so the
 //! boundary examples skip loudly when no library exists — build with
-//! `cargo build -p eikogram-ffi` (CI's native-runtime job and the local
+//! `cargo build -p claricle-ffi` (CI's native-runtime job and the local
 //! flow do) to exercise them.
 //! The corpus test additionally skips unless EMF_FIXTURE_ROOT names the
 //! pinned external emf checkout (CI without the pinned corpus is not a
@@ -93,7 +93,7 @@ impl Binding {
 }
 
 fn library_path() -> Option<PathBuf> {
-    if let Some(override_path) = std::env::var_os("EIKOGRAM_FFI_TEST_LIBRARY") {
+    if let Some(override_path) = std::env::var_os("CLARICLE_FFI_TEST_LIBRARY") {
         let path = PathBuf::from(override_path);
         return path.is_file().then_some(path);
     }
@@ -101,9 +101,9 @@ fn library_path() -> Option<PathBuf> {
     ["release", "debug"].into_iter().find_map(|profile| {
         let base = target.join(profile);
         [
-            "libeikogram_ffi.dylib",
-            "libeikogram_ffi.so",
-            "eikogram_ffi.dll",
+            "libclaricle_ffi.dylib",
+            "libclaricle_ffi.so",
+            "claricle_ffi.dll",
         ]
         .into_iter()
         .map(|name| base.join(name))
@@ -126,7 +126,7 @@ fn direct_render(emf: &[u8]) -> Result<String, String> {
 
 /// The built cdylib, or `None` when none exists (the examples skip loudly;
 /// CI's plain `cargo test` does not build cdylib artifacts, while the
-/// native-runtime job and the local `cargo build -p eikogram-ffi` flow do).
+/// native-runtime job and the local `cargo build -p claricle-ffi` flow do).
 fn built_library() -> Option<Binding> {
     Binding::open()
 }
@@ -135,9 +135,9 @@ fn built_library() -> Option<Binding> {
 fn abi_version_is_one() {
     let Some(binding) = built_library() else {
         eprintln!(
-            "skipping: no eikogram-ffi cdylib found; run \
-             `cargo build -p eikogram-ffi` first (or set \
-             EIKOGRAM_FFI_TEST_LIBRARY)"
+            "skipping: no claricle-ffi cdylib found; run \
+             `cargo build -p claricle-ffi` first (or set \
+             CLARICLE_FFI_TEST_LIBRARY)"
         );
         return;
     };
@@ -148,9 +148,9 @@ fn abi_version_is_one() {
 fn free_accepts_the_zeroed_buffer() {
     let Some(binding) = built_library() else {
         eprintln!(
-            "skipping: no eikogram-ffi cdylib found; run \
-             `cargo build -p eikogram-ffi` first (or set \
-             EIKOGRAM_FFI_TEST_LIBRARY)"
+            "skipping: no claricle-ffi cdylib found; run \
+             `cargo build -p claricle-ffi` first (or set \
+             CLARICLE_FFI_TEST_LIBRARY)"
         );
         return;
     };
@@ -168,9 +168,9 @@ fn free_accepts_the_zeroed_buffer() {
 fn an_empty_input_answers_the_named_parse_failure() {
     let Some(binding) = built_library() else {
         eprintln!(
-            "skipping: no eikogram-ffi cdylib found; run \
-             `cargo build -p eikogram-ffi` first (or set \
-             EIKOGRAM_FFI_TEST_LIBRARY)"
+            "skipping: no claricle-ffi cdylib found; run \
+             `cargo build -p claricle-ffi` first (or set \
+             CLARICLE_FFI_TEST_LIBRARY)"
         );
         return;
     };
@@ -190,9 +190,9 @@ fn the_boundary_is_byte_transparent_over_the_corpus_subset() {
     };
     let Some(binding) = built_library() else {
         eprintln!(
-            "skipping: no eikogram-ffi cdylib found; run \
-             `cargo build -p eikogram-ffi` first (or set \
-             EIKOGRAM_FFI_TEST_LIBRARY)"
+            "skipping: no claricle-ffi cdylib found; run \
+             `cargo build -p claricle-ffi` first (or set \
+             CLARICLE_FFI_TEST_LIBRARY)"
         );
         return;
     };

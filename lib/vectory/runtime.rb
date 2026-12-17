@@ -9,7 +9,7 @@ module Vectory
   #
   # `VECTORY_RUNTIME` selects the mode:
   #
-  # - `auto` (default) — native when the vectory-ffi library loads, Ruby
+  # - `auto` (default) — native when the claricle-ffi library loads, Ruby
   #   otherwise. A missing engine is the designed fallback, never an error;
   #   a PRESENT engine is always used, so a native failure surfaces as the
   #   native error's named Ruby class — never a silent switch.
@@ -124,9 +124,9 @@ module Vectory
 
       def native_name
         case RbConfig::CONFIG["host_os"]
-        when /darwin/ then "libvectory_ffi.dylib"
-        when /mswin|mingw/ then "vectory_ffi.dll"
-        else "libvectory_ffi.so"
+        when /darwin/ then "libclaricle_ffi.dylib"
+        when /mswin|mingw/ then "claricle_ffi.dll"
+        else "libclaricle_ffi.so"
         end
       end
 
