@@ -52,7 +52,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "crass", "~> 1.0", ">= 1.0.7"
   spec.add_dependency "emfsvg", "~> 0.1", ">= 0.1.2"
   spec.add_dependency "image_size", ">= 3.2.0"
-  spec.add_dependency "leptris", "~> 1.9.399"
+  spec.add_dependency "leptris", "~> 1.10.1"
   spec.add_dependency "marcel", "~> 2.1.0"
   spec.add_dependency "pdfrb", "~> 0.8", ">= 0.8.13"
   spec.add_dependency "postsvg", "~> 0.3"
