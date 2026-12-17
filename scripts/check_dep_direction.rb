@@ -59,14 +59,9 @@ module DepDirection
       note: "the claricle/emf#90 round-trip acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the claricle-svg eikogram projection to compare final bytes against the Ruby pipeline",
       allowed: %w[claricle-svg],
     },
-    "vectory-ffi" => {
+    "claricle-ffi" => {
       role: "binding",
-      note: "the C ABI over the claricle-svg SVG model for the Ruby gem's native engine (lane 3); kept until the claricle-ffi collapse, C ABI symbols intact",
-      allowed: %w[claricle-svg],
-    },
-    "eikogram-ffi" => {
-      role: "binding",
-      note: "the C ABI over the EMF -> EKM -> claricle-svg conversion for the Ruby gem's native render engine (claricle/emf#91); kept until the claricle-ffi collapse; claricle-emf is an external pinned git dependency, not a workspace crate",
+      note: "the one C ABI over the claricle hub models: the claricle-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> claricle-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); claricle-emf is an external crates.io dependency, not a workspace crate",
       allowed: %w[claricle-svg],
     },
   }.freeze
@@ -194,8 +189,8 @@ module DepDirection
         members: %w[eikogram claricle-svg], edges: [%w[eikogram claricle-svg normal]],
         expected: [/ILLEGAL EDGE: eikogram --\(normal\)--> claricle-svg/] },
       { description: "the hub imports all",
-        members: %w[eikogram claricle-svg claricle vectory-ffi],
-        edges: [%w[claricle eikogram normal], %w[claricle claricle-svg normal], %w[claricle vectory-ffi normal]],
+        members: %w[eikogram claricle-svg claricle claricle-ffi],
+        edges: [%w[claricle eikogram normal], %w[claricle claricle-svg normal], %w[claricle claricle-ffi normal]],
         expected: [] },
       { description: "nothing depends on the hub",
         members: %w[eikogram claricle-svg claricle],

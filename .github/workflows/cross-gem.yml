@@ -1,5 +1,5 @@
 # The cross-gem matrix (claricle/vectory#109): platform gems of vectory
-# carrying the vendored vectory-ffi cdylib, on the etassia-rs shape —
+# carrying the vendored claricle-ffi cdylib, on the etassia-rs shape —
 # one rb-sys-dock container job per rakelib/native.rake table platform
 # (all builds on ubuntu runners; rb-sys-dock ships the cross toolchains),
 # then a native smoke per platform on a matching-architecture runner and

@@ -1,23 +1,7 @@
-//! # vectory-ffi — the C ABI over the claricle-svg SVG model
+//! The SVG model family — the C ABI over the claricle-svg SVG model.
 //!
 //! Lane 3 (claricle/vectory#99): the native engine behind the Ruby gem's
 //! runtime switch (`Vectory::Runtime`, lib/vectory/runtime.rb).
-//!
-//! ## Binding decision
-//!
-//! Fiddle + cdylib with a caller-allocated output buffer (the svgpng
-//! precedent, proven in-org on all seven shipping targets), NOT an rb-sys
-//! gem extension:
-//!
-//! * `fiddle` is stdlib — the optional native lane adds zero runtime gem
-//!   dependencies, and a source install never needs a Rust toolchain;
-//! * the ABI passes structs through caller-allocated pointers and returns
-//!   plain `int32` statuses, the convention Fiddle handles without libffi
-//!   struct-return tricks;
-//! * the vendored-cdylib skeleton (rakelib/native.rake, rb-sys toolchain
-//!   table, `lib/vectory/native/`) still backs the platform-gem builds, so
-//!   the cross-gem matrix follow-up inherits the etassia-rs machinery with
-//!   rb-sys as build-time tooling only.
 //!
 //! ## The ABI
 //!

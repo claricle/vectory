@@ -1,0 +1,45 @@
+//! # claricle-ffi — the one C ABI over the claricle hub models
+//!
+//! The single Fiddle-loadable cdylib behind the Ruby gems' native engines
+//! (claricle/vectory#143): the two former FFI crates, `vectory-ffi` and
+//! `eikogram-ffi`, collapsed into one crate with both C ABI symbol families
+//! intact.
+//!
+//! ## Two symbol families, one library
+//!
+//! * The SVG model family (module `svg`, the `vectory_v1_*` symbols) — the
+//!   native engine behind the Ruby gem's runtime switch (`Vectory::Runtime`,
+//!   lib/vectory/runtime.rb): decode + serialize with the two serializer
+//!   profiles, and the transform pipeline.
+//! * The EMF -> drawing family (module `emf`, the `eikogram_v1_*` symbols) —
+//!   the native render engine behind the Ruby gem's runtime switch
+//!   (`Emfsvg::Runtime`, claricle/emf#91): EMF metafile bytes in, the emfsvg
+//!   renderer's SVG bytes out.
+//!
+//! Both families keep their exact symbol names, signatures, and behaviour;
+//! the C ABI remains the one documented per module.
+//!
+//! ## Binding decision
+//!
+//! Fiddle + cdylib with a caller-allocated output buffer (the svgpng
+//! precedent, proven in-org on all seven shipping targets), NOT an rb-sys
+//! gem extension:
+//!
+//! * `fiddle` is stdlib — the optional native lane adds zero runtime gem
+//!   dependencies, and a source install never needs a Rust toolchain;
+//! * the ABI passes structs through caller-allocated pointers and returns
+//!   plain `int32` statuses, the convention Fiddle handles without libffi
+//!   struct-return tricks;
+//! * the vendored-cdylib skeleton (rakelib/native.rake, rb-sys toolchain
+//!   table, `lib/vectory/native/`) still backs the platform-gem builds, so
+//!   the cross-gem matrix follow-up inherits the etassia-rs machinery with
+//!   rb-sys as build-time tooling only.
+//!
+//! Each family evolves independently by a NEW suffixed entry point (old ones
+//! keep their bytes), never an in-place change.
+
+mod emf;
+mod svg;
+
+pub use emf::{eikogram_v1_abi_version, eikogram_v1_free, eikogram_v1_render_emf, EikogramBuf};
+pub use svg::{vectory_v1_free, vectory_v1_pipeline, vectory_v1_roundtrip, VectoryBuf};

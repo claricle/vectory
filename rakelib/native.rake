@@ -6,7 +6,7 @@ require "rubygems/package"
 # The vendored-cdylib skeleton (lane 3, claricle/vectory#99; the
 # etassia-rs machinery). The gem builds exactly the way rb-sys-dock drives
 # it — `rake native:$RUBY_TARGET gem` inside the cross container. Each
-# native:<platform> task vendors the vectory-ffi cdylib for that triple
+# native:<platform> task vendors the claricle-ffi cdylib for that triple
 # into lib/vectory/native/ inside the rake process — triple from rb_sys's
 # own platform table, cargo build, cp, then declare the file on the spec
 # and package it. The Ruby (source) gem never carries binaries: the
@@ -22,13 +22,13 @@ PLATFORM_GEMS = %w[
 
 REPO_ROOT = File.expand_path("..", __dir__) # the repository root (rakelib/..)
 RUST_ROOT = File.join(REPO_ROOT, "vectory-rs") # the in-repo Rust workspace
-FFI_BASENAME = "vectory_ffi"
+FFI_BASENAME = "claricle_ffi"
 
 def vendor_cdylib(plat)
   triple = RbSys::ToolchainInfo::DATA.fetch(plat).fetch("rust-target")
   target_dir = ENV["CARGO_TARGET_DIR"] || File.join(RUST_ROOT, "target")
 
-  sh "cargo", "build", "--release", "-p", "vectory-ffi", "--target", triple, chdir: RUST_ROOT
+  sh "cargo", "build", "--release", "-p", "claricle-ffi", "--target", triple, chdir: RUST_ROOT
   art = Dir[File.join(target_dir, "#{triple}/release/lib#{FFI_BASENAME}.{so,dylib}"),
             File.join(target_dir, "#{triple}/release/#{FFI_BASENAME}.dll")].first
   raise "cdylib artifact not found for #{plat} (#{triple})" unless art
@@ -41,9 +41,9 @@ end
 namespace :native do
   desc "Build the host cdylib and smoke one corpus SVG natively (both lanes)"
   task :smoke do
-    sh "cargo", "build", "--release", "-p", "vectory-ffi", chdir: RUST_ROOT
-    dylib = Dir[File.join(RUST_ROOT, "target/release/libvectory_ffi.{so,dylib}"),
-                File.join(RUST_ROOT, "target/release/vectory_ffi.dll")].first
+    sh "cargo", "build", "--release", "-p", "claricle-ffi", chdir: RUST_ROOT
+    dylib = Dir[File.join(RUST_ROOT, "target/release/libclaricle_ffi.{so,dylib}"),
+                File.join(RUST_ROOT, "target/release/claricle_ffi.dll")].first
     raise "host cdylib artifact not found" unless dylib
 
     ruby File.join("scripts", "smoke_native.rb"),

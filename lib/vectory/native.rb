@@ -6,7 +6,7 @@ require "json"
 require "rbconfig"
 
 module Vectory
-  # Loads the vectory-ffi cdylib (the SVG model's native engine, lane 3) and
+  # Loads the claricle-ffi cdylib (the SVG model's native engine, lane 3) and
   # calls its two entry points.
   #
   # The shared library is looked up in this order:
@@ -22,7 +22,7 @@ module Vectory
   # {NativeError} — a present-but-broken engine never silently switches
   # (the etassia#491 law).
   #
-  # Binding decision (vectory-rs/crates/vectory-ffi/README.md): Fiddle +
+  # Binding decision (vectory-rs/crates/claricle-ffi/README.md): Fiddle +
   # cdylib with caller-allocated output buffers — zero runtime gem
   # dependencies, the svgpng-precedent convention.
   module Native
@@ -35,7 +35,7 @@ module Vectory
       File.join(REPO_ROOT, "vectory-rs", "target", "debug"),
     ].freeze
 
-    # Profile wire codes (vectory-ffi): the serializer profiles.
+    # Profile wire codes (claricle-ffi): the serializer profiles.
     PROFILE_RUBY_XML = 0
     PROFILE_EMFSVG_SVG_BUILDER = 1
     PROFILES = {
@@ -53,7 +53,7 @@ module Vectory
 
     # Opens one cdylib and owns its three entry points.
     class Library
-      # Mirrors `struct VectoryBuf` in vectory-rs/crates/vectory-ffi
+      # Mirrors `struct VectoryBuf` in vectory-rs/crates/claricle-ffi
       # (caller-allocated: pointer + length).
       BUF = Fiddle::CStructBuilder.create(Fiddle::CStruct,
                                           [Fiddle::TYPE_VOIDP, Fiddle::TYPE_SIZE_T],
@@ -227,9 +227,9 @@ module Vectory
 
       def library_filename
         case RbConfig::CONFIG["host_os"]
-        when /darwin/ then "libvectory_ffi.dylib"
-        when /mswin|mingw/ then "vectory_ffi.dll"
-        else "libvectory_ffi.so"
+        when /darwin/ then "libclaricle_ffi.dylib"
+        when /mswin|mingw/ then "claricle_ffi.dll"
+        else "libclaricle_ffi.so"
         end
       end
     end

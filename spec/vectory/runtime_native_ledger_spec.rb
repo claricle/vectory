@@ -2,7 +2,7 @@
 
 # The native ledger (lane 3, claricle/vectory#99): the Rust SVG model and
 # the Ruby lane must answer the same corpus with the same output. Runs only
-# where the vectory-ffi cdylib is loadable (CI's native-runtime job, or a
+# where the claricle-ffi cdylib is loadable (CI's native-runtime job, or a
 # local build); elsewhere it is skipped and the Ruby path is what the rest
 # of the suite covers.
 #
@@ -88,6 +88,6 @@ RSpec.describe Vectory::Runtime do
   end
 
   def skip_unless_native_built
-    skip "vectory-ffi cdylib not built in this checkout" if built_library.nil?
+    skip "claricle-ffi cdylib not built in this checkout" if built_library.nil?
   end
 end
