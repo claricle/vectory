@@ -389,11 +389,14 @@ module Vectory
     # here, on the failure path, instead of when the CLI starts. postsvg raises
     # the Postscript errors it aliases (its own error file cannot be loaded
     # over those aliases), so Postscript::Error is the base class to match.
+    # emfsvg's parser raises the Emf gem's error classes, which are not
+    # Emfsvg::Error subclasses.
     def engine_error_classes
+      require "emf"
       require "emfsvg"
       require "postsvg"
 
-      [Emfsvg::Error, Postscript::Error]
+      [::Emf::Error, Emfsvg::Error, Postscript::Error]
     end
 
     def current_dir_path(input_path, output_format)
