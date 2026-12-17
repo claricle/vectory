@@ -48,6 +48,8 @@ RSpec.describe Vectory::CLI do
       end
     end
 
+    let(:formats_with_text) { %w[ps eps] }
+
     {
       "svg" => "spec/examples/svg2emf/img.svg",
       "emf" => "spec/examples/emfsvg/img.emf",
@@ -57,10 +59,72 @@ RSpec.describe Vectory::CLI do
       it "writes PDF bytes from a #{format} fixture" do
         with_tmp_dir do |dir|
           output = File.join(dir, "output.pdf")
-          status = described_class.start(["-f", "pdf", "-o", output, input])
+          args = ["-f", "pdf", "-o", output]
+          if formats_with_text.include?(format)
+            font = Gem.find_files("rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf").first
+            args.push("--font", "Helvetica=#{font}")
+          end
+          status = described_class.start([*args, input])
 
           expect(status).to be described_class::STATUS_SUCCESS
           expect(File.binread(output)).to start_with("%PDF-")
+        end
+      end
+    end
+
+    it "reports a font error for PS text without a supplied PDF font" do
+      with_tmp_dir do |dir|
+        output = File.join(dir, "output.pdf")
+        expect(Vectory.ui).to receive(:error).with(/No supplied font for "Helvetica"/)
+        status = described_class.start(["-f", "pdf", "-o", output, "spec/examples/ps2svg/img.ps"])
+
+        expect(status).to be described_class::STATUS_CONVERSION_ERROR
+        expect(File).not_to exist(output)
+      end
+    end
+
+    it "reports malformed PDF font bytes as conversion exit 4 without writing output" do
+      with_tmp_dir do |dir|
+        input = File.join(dir, "text.svg")
+        output = File.join(dir, "output.pdf")
+        font = File.join(dir, "junk.ttf")
+        File.write(input, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" font-family="Code"><text y="20">cli</text></svg>')
+        File.binwrite(font, "not a font at all")
+        expect(Vectory.ui).to receive(:error).with(/Font face is unreadable.*junk\.ttf/)
+
+        status = described_class.start(["-f", "pdf", "-o", output, "--font", "Code=#{font}", input])
+
+        expect(status).to eq(4)
+        expect(File).not_to exist(output)
+      end
+    end
+
+    [2000, 10_000].each do |length|
+      it "reports a PDF font truncated to #{length} bytes as exit 4 without writing output" do
+        with_tmp_dir do |dir|
+          input = File.join(dir, "text.svg")
+          output = File.join(dir, "output.pdf")
+          font = File.join(dir, "truncated.ttf")
+          fixture = Gem.find_files("rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf").first
+          File.write(input, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" font-family="Code"><text y="20">Hi</text></svg>')
+          File.binwrite(font, File.binread(fixture).byteslice(0, length))
+          expect(Vectory.ui).to receive(:error).with("Font face is unreadable: #{font}")
+
+          status = described_class.start(["-f", "pdf", "-o", output, "--font", "Code=#{font}", input])
+
+          expect(status).to eq(4)
+          expect(File).not_to exist(output)
+        end
+      end
+    end
+
+    %w[fallback-font width height scale background].each do |option|
+      it "rejects --#{option} for PDF output" do
+        with_tmp_dir do |dir|
+          output = File.join(dir, "output.pdf")
+          args = ["-f", "pdf", "-o", output, "--#{option}", "1", "spec/examples/svg2emf/img.svg"]
+          expect(described_class.start(args)).to be described_class::STATUS_CONVERSION_ERROR
+          expect(File).not_to exist(output)
         end
       end
     end
