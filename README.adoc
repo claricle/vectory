@@ -15,6 +15,12 @@ The Ruby hub and CLI is the `claricle` gem
 routing lives in the `claricle` gem. No new features land under the `vectory`
 name; existing users may keep installing `vectory` for its frozen API. See
 https://github.com/claricle/vectory/issues/144[claricle/vectory#144].
+
+The SOTA roadmap (strict mode, JSON batch diagnostics, benchmarks and the other
+roadmap features) is developed in `claricle`, not in `vectory`. Follow
+https://github.com/claricle/claricle/issues/125[claricle/claricle#125] and
+https://github.com/claricle/vectory-ruby/issues/114[claricle/vectory-ruby#114]
+for progress.
 ====
 
 == Purpose
