@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "crass"
+
 module Vectory
   class Pdf < Vector
     # The SVG constructs a PDF rendering leaves out. The renderer draws
@@ -18,6 +20,7 @@ module Vectory
         "radialGradient" => "gradients are not drawn",
         "marker" => "markers are not drawn",
         "image" => "embedded images are not drawn",
+        "style" => "stylesheet rules are not applied; only inline style and attributes are",
       }.freeze
 
       UNSUPPORTED_PROPERTIES = {
@@ -33,7 +36,7 @@ module Vectory
       CONTAINERS = %w[g defs].freeze
       # Elements that never draw anything, or whose effect the renderer
       # applies elsewhere (clipPath), so skipping them loses nothing.
-      SILENT = %w[defs title desc metadata style clipPath].freeze
+      SILENT = %w[defs title desc metadata clipPath].freeze
 
       PAINT_PROPERTIES = %w[fill stroke].freeze
       WATCHED = (UNSUPPORTED_PROPERTIES.keys + PAINT_PROPERTIES).freeze
@@ -117,9 +120,10 @@ module Vectory
       end
 
       def style_declarations(style)
-        style.to_s.split(";").filter_map do |declaration|
-          name, value = declaration.split(":", 2)
-          [name.strip.downcase, value] if value && WATCHED.include?(name.strip.downcase)
+        # Parse like Paint does, so comments and quoting read the same way.
+        Crass.parse_properties(style.to_s).filter_map do |property|
+          name = property[:name]&.downcase
+          [name, property[:value]] if property[:node] == :property && WATCHED.include?(name)
         end.to_h
       end
     end

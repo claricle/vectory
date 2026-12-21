@@ -65,12 +65,25 @@ RSpec.describe Vectory::Pdf::LossReport do
 
   it "does not report non-rendering elements or what the renderer draws" do
     pdf = render(<<~BODY)
-      <title>t</title><desc>d</desc><metadata/><style/>
+      <title>t</title><desc>d</desc><metadata/>
       <defs><clipPath id="c"><rect width="5" height="5"/></clipPath></defs>
       <g><rect width="5" height="5"/><text x="1" y="1"></text></g>
     BODY
 
     expect(pdf.losses).to be_empty
+  end
+
+  it "reads inline styles like the renderer, including leading CSS comments" do
+    pdf = render(%(<rect id="c" width="5" height="5" style="/* x */ filter:url(#f); /* y */ mask:url(#m)"/>))
+
+    expect(pdf.losses.map { |loss| [loss.construct, loss.id] })
+      .to contain_exactly(%w[filter c], %w[mask c])
+  end
+
+  it "declares a <style> sheet, whose rules the renderer does not apply" do
+    pdf = render(%(<style id="sheet">.a{fill:red}</style><rect class="a" width="10" height="10"/>))
+
+    expect(pdf.losses.map { |loss| [loss.construct, loss.id] }).to eq([["<style>", "sheet"]])
   end
 
   it "reports no losses for supported constructs only" do
