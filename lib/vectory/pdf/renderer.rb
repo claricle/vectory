@@ -4,6 +4,7 @@ require "digest"
 require "leptris"
 require "pdfrb"
 require "stringio"
+require_relative "loss_report"
 require_relative "geometry"
 require_relative "paint"
 require_relative "compositing"
@@ -183,10 +184,18 @@ module Vectory
         canvas = page_canvas(document, width, height)
         canvas.concat(1, 0, 0, -1, 0, height)
         draw_svg(canvas, width, height) if svg_namespace?(svg_root)
-        Pdf.from_content(write(document))
+        pdf = Pdf.from_content(write(document))
+        pdf.losses = losses
+        pdf
       end
 
       private
+
+      def losses
+        return LossReport.new unless svg_namespace?(svg_root)
+
+        LossReport.scan(svg_root, ->(element) { svg_namespace?(element) })
+      end
 
       def page_canvas(document, width, height)
         bounds = [0, 0, width, height]

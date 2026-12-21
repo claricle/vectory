@@ -1,0 +1,58 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "pdfrb"
+require "vectory/pdf/renderer"
+
+RSpec.describe Vectory::Pdf::LossReport do
+  def render(body)
+    svg = %(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">#{body}</svg>)
+    Vectory::Pdf::Renderer.render(svg)
+  end
+
+  it "lists a filter and a mask with their ids and still renders the rest" do
+    pdf = render(<<~BODY)
+      <defs>
+        <filter id="blur"><feGaussianBlur stdDeviation="2"/></filter>
+        <mask id="fade"><rect width="50" height="50" fill="white"/></mask>
+      </defs>
+      <rect id="box" width="40" height="40" fill="red"/>
+    BODY
+
+    expect(pdf.content).to start_with("%PDF")
+    expect(pdf.losses.map { |loss| [loss.construct, loss.id] })
+      .to include(["<filter>", "blur"], ["<mask>", "fade"])
+    expect(pdf.losses.each.all?(&:reason)).to be(true)
+  end
+
+  it "records the elements that use unsupported attributes and paint servers" do
+    pdf = render(<<~BODY)
+      <linearGradient id="grad"/>
+      <rect id="a" width="10" height="10" filter="url(#blur)" fill="url(#grad) red"/>
+      <rect id="b" width="10" height="10" style="mask: url(#fade); marker-end: url(#m)"/>
+      <rect id="c" width="10" height="10" filter="none"/>
+    BODY
+
+    found = pdf.losses.map { |loss| [loss.construct, loss.id] }
+    expect(found).to include(["<linearGradient>", "grad"], ["filter", "a"], ["fill", "a"],
+                             ["mask", "b"], ["marker-end", "b"])
+    expect(pdf.losses.ids).not_to include("c")
+  end
+
+  it "reports no losses for supported constructs only" do
+    pdf = render(<<~BODY)
+      <rect id="a" width="40" height="40" fill="red" stroke="blue" opacity="0.5"/>
+      <g transform="translate(5 5)"><circle id="b" r="10" cx="20" cy="20"/></g>
+    BODY
+
+    expect(pdf.losses).to be_empty
+  end
+
+  it "reports no losses for a non-SVG-namespace root" do
+    pdf = Vectory::Pdf::Renderer.render(
+      %(<svg xmlns="urn:other" width="10" height="10"><filter id="f"/></svg>),
+    )
+
+    expect(pdf.losses).to be_empty
+  end
+end
