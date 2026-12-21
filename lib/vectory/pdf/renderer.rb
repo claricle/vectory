@@ -19,6 +19,8 @@ module Vectory
         "in" => 72.0, "cm" => 72.0 / 2.54, "mm" => 72.0 / 25.4,
         "q" => 72.0 / 101.6
       }.freeze
+      # The elements draw handles; LossReport declares every other one.
+      DRAWN = (%w[g text] + Geometry::SHAPES.to_a).freeze
       NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
       LENGTH = /\A(#{NUMBER})([a-z]*)\z/i
 
@@ -235,7 +237,7 @@ module Vectory
       end
 
       def draw(element, canvas, inherited)
-        return unless %w[g text].include?(element.name) || Geometry::SHAPES.include?(element.name)
+        return unless DRAWN.include?(element.name)
         return unless svg_namespace?(element)
 
         canvas.draw_element do

@@ -29,6 +29,12 @@ module Vectory
         "marker-end" => "markers are not drawn",
       }.freeze
 
+      # Elements the renderer walks into without drawing them.
+      CONTAINERS = %w[g defs].freeze
+      # Elements that never draw anything, or whose effect the renderer
+      # applies elsewhere (clipPath), so skipping them loses nothing.
+      SILENT = %w[defs title desc metadata style clipPath].freeze
+
       PAINT_PROPERTIES = %w[fill stroke].freeze
       WATCHED = (UNSUPPORTED_PROPERTIES.keys + PAINT_PROPERTIES).freeze
       PAINT_REASON = "paint servers (gradients, patterns) are not drawn; " \
@@ -60,20 +66,37 @@ module Vectory
         filter_map(&:id)
       end
 
-      def scan(element, svg_namespace)
-        return unless svg_namespace.call(element)
-
-        scan_element(element)
-        element.element_children.each { |child| scan(child, svg_namespace) }
+      # Walks the same elements the renderer walks: the root, <g> and <defs>
+      # are containers; shapes and <text> are drawn; every other element is
+      # skipped by the renderer and so is declared here.
+      def scan(root, svg_namespace)
+        scan_properties(root)
+        scan_children(root, svg_namespace)
       end
 
       private
 
-      def scan_element(element)
-        id = element["id"]
-        if (reason = UNSUPPORTED_ELEMENTS[element.name])
-          record("<#{element.name}>", id, reason)
+      def scan_children(element, svg_namespace)
+        element.element_children.each do |child|
+          if svg_namespace.call(child)
+            scan_properties(child)
+            record_skipped(child)
+            scan_children(child, svg_namespace) if CONTAINERS.include?(child.name)
+          else
+            record("<#{child.name}>", child["id"], "element is not in the SVG namespace")
+          end
         end
+      end
+
+      def record_skipped(element)
+        return if Renderer::DRAWN.include?(element.name) || SILENT.include?(element.name)
+
+        reason = UNSUPPORTED_ELEMENTS[element.name] || "#{element.name} elements are not rendered"
+        record("<#{element.name}>", element["id"], reason)
+      end
+
+      def scan_properties(element)
+        id = element["id"]
         properties(element).each do |name, value|
           scan_property(name, value, id)
         end

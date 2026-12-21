@@ -39,6 +39,40 @@ RSpec.describe Vectory::Pdf::LossReport do
     expect(pdf.losses.ids).not_to include("c")
   end
 
+  it "declares every element the renderer skips, not only the listed effects" do
+    pdf = render(<<~BODY)
+      <defs><rect id="shape" width="10" height="10"/></defs>
+      <use id="u" href="#shape"/>
+      <symbol id="s"><rect width="5" height="5"/></symbol>
+      <svg id="inner" width="10" height="10"><rect width="5" height="5"/></svg>
+      <a id="link"><rect width="5" height="5"/></a>
+      <switch id="sw"><rect width="5" height="5"/></switch>
+      <foreignObject id="fo"/>
+      <other:thing xmlns:other="urn:other" id="alien"/>
+    BODY
+
+    expect(pdf.losses.map { |loss| [loss.construct, loss.id] }).to contain_exactly(
+      ["<use>", "u"], ["<symbol>", "s"], ["<svg>", "inner"], ["<a>", "link"],
+      ["<switch>", "sw"], ["<foreignObject>", "fo"], ["<thing>", "alien"]
+    )
+  end
+
+  it "reports a use-only SVG as lossy instead of blank and silent" do
+    pdf = render(%(<defs><rect id="shape" width="10" height="10"/></defs><use href="#shape"/>))
+
+    expect(pdf.losses.map(&:construct)).to eq(["<use>"])
+  end
+
+  it "does not report non-rendering elements or what the renderer draws" do
+    pdf = render(<<~BODY)
+      <title>t</title><desc>d</desc><metadata/><style/>
+      <defs><clipPath id="c"><rect width="5" height="5"/></clipPath></defs>
+      <g><rect width="5" height="5"/><text x="1" y="1"></text></g>
+    BODY
+
+    expect(pdf.losses).to be_empty
+  end
+
   it "reports no losses for supported constructs only" do
     pdf = render(<<~BODY)
       <rect id="a" width="40" height="40" fill="red" stroke="blue" opacity="0.5"/>
