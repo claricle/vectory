@@ -1,15 +1,15 @@
 //! # claricle-ffi — the one C ABI over the claricle hub models
 //!
 //! The single Fiddle-loadable cdylib behind the Ruby gems' native engines
-//! (claricle/vectory#143): the two former FFI crates, `vectory-ffi` and
+//! (eikogram/eikogram-svg-ruby#143): the two former FFI crates, `vectory-ffi` and
 //! `eikogram-ffi`, collapsed into one crate with both C ABI symbol families
 //! intact.
 //!
 //! ## Two symbol families, one library
 //!
 //! * The SVG model family (module `svg`, the `vectory_v1_*` symbols) — the
-//!   native engine behind the Ruby gem's runtime switch (`Vectory::Runtime`,
-//!   lib/vectory/runtime.rb): decode + serialize with the two serializer
+//!   native engine behind the Ruby gem's runtime switch (`Eikogram::Svg::Runtime`,
+//!   lib/eikogram/svg/runtime.rb): decode + serialize with the two serializer
 //!   profiles, and the transform pipeline.
 //! * The EMF -> drawing family (module `emf`, the `eikogram_v1_*` symbols) —
 //!   the native render engine behind the Ruby gem's runtime switch
@@ -31,7 +31,7 @@
 //!   plain `int32` statuses, the convention Fiddle handles without libffi
 //!   struct-return tricks;
 //! * the vendored-cdylib skeleton (rakelib/native.rake, rb-sys toolchain
-//!   table, `lib/vectory/native/`) still backs the platform-gem builds, so
+//!   table, `lib/eikogram/svg/native/`) still backs the platform-gem builds, so
 //!   the cross-gem matrix follow-up inherits the etassia-rs machinery with
 //!   rb-sys as build-time tooling only.
 //!

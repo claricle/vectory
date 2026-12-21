@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The per-platform native smoke (lane 3, claricle/vectory#99): manipulate
+# The per-platform native smoke (lane 3, eikogram/eikogram-svg-ruby#99): manipulate
 # one corpus SVG through the native engine and compare with the Ruby lane.
 # Works against a checkout (via bundler) or an installed gem (plain
 # require) so the cross-gem matrix can reuse it verbatim.
@@ -14,13 +14,13 @@ dylib = ARGV.fetch(0) { abort "usage: smoke_native.rb <dylib> <corpus-svg> [<fix
 corpus = ARGV.fetch(1) { abort "usage: smoke_native.rb <dylib> <corpus-svg> [<fixture-input>]" }
 fixture = ARGV[2]
 
-ENV["VECTORY_NATIVE_LIB"] = dylib
-require "vectory"
+ENV["EIKOGRAM_SVG_NATIVE_LIB"] = dylib
+require "eikogram/svg"
 require "leptris"
 
 content = File.read(corpus)
 ruby_bytes = Leptris::XML.parse(content).root.to_xml.b
-native_bytes = Vectory::Runtime.roundtrip(content, profile: :ruby_xml).to_s.b
+native_bytes = Eikogram::Svg::Runtime.roundtrip(content, profile: :ruby_xml).to_s.b
 roundtrip_same = ruby_bytes == native_bytes
 
 puts "smoke roundtrip #{File.basename(corpus)}: " \
@@ -44,10 +44,10 @@ if fixture
   ]
   pipeline_input = File.read(fixture)
 
-  ENV["VECTORY_RUNTIME"] = "ruby"
-  ruby_output = Vectory::Runtime.pipeline(pipeline_input, steps: steps)
-  ENV["VECTORY_RUNTIME"] = "native"
-  native_output = Vectory::Runtime.pipeline(pipeline_input, steps: steps)
+  ENV["EIKOGRAM_SVG_RUNTIME"] = "ruby"
+  ruby_output = Eikogram::Svg::Runtime.pipeline(pipeline_input, steps: steps)
+  ENV["EIKOGRAM_SVG_RUNTIME"] = "native"
+  native_output = Eikogram::Svg::Runtime.pipeline(pipeline_input, steps: steps)
 
   matcher = Canon::RSpecMatchers::SerializationMatcher.new(ruby_output, :xml,
                                                            match_profile: :spec_friendly)
@@ -61,4 +61,4 @@ if fixture
   end
 end
 
-puts "native vectory smoke: OK"
+puts "native eikogram-svg smoke: OK"

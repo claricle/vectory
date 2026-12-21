@@ -10,13 +10,13 @@ This section documents the two interfaces and each conversion pair.
 
 == Purpose
 
-This section is the factual record of Vectory. Each page documents one subject in isolation and states what that subject does, what it returns, and what it refuses. The pages do not explain why the gem is arranged as it is, which is the subject of the link:../understanding/[Understanding] section.
+This section is the factual record of Eikogram::Svg. Each page documents one subject in isolation and states what that subject does, what it returns, and what it refuses. The pages do not explain why the gem is arranged as it is, which is the subject of the link:../understanding/[Understanding] section.
 
 == The two interfaces
 
-link:cli/[Command-line reference] documents the `vectory` program. The page records the usage line, the conversion table, every option, and every exit status, and it states the three conversions that the program refuses.
+link:cli/[Command-line reference] documents the `eikogram-svg` program. The page records the usage line, the conversion table, every option, and every exit status, and it states the three conversions that the program refuses.
 
-link:api/[Ruby API reference] documents the `Vectory` module. The page records every public class with its factory methods, its conversion methods, and its properties, and it records the SVG mapping and the composed SVG transforms.
+link:api/[Ruby API reference] documents the `Eikogram::Svg` module. The page records every public class with its factory methods, its conversion methods, and its properties, and it records the SVG mapping and the composed SVG transforms.
 
 Both interfaces call the same conversion methods, so a conversion that one interface refuses is refused by the other.
 
@@ -110,18 +110,18 @@ The gem does not read PDF files and does not write them, so no page documents a 
 
 [source,text]
 ----
-Vectory::Image
-├── Vectory::Vector
-│   ├── Vectory::Eps
-│   ├── Vectory::Ps
-│   ├── Vectory::Emf
-│   └── Vectory::Svg
-├── Vectory::Png
-└── Vectory::Datauri
+Eikogram::Svg::Image
+├── Eikogram::Svg::Vector
+│   ├── Eikogram::Svg::Eps
+│   ├── Eikogram::Svg::Ps
+│   ├── Eikogram::Svg::Emf
+│   └── Eikogram::Svg::Svg
+├── Eikogram::Svg::Png
+└── Eikogram::Svg::Datauri
 ----
 
 == See also
 
-* link:../features/[Features] states what Vectory does with a loaded drawing.
+* link:../features/[Features] states what Eikogram::Svg does with a loaded drawing.
 * link:../guides/[Guides] resolves failures.
 * link:../understanding/[Understanding] states how the gem is built.

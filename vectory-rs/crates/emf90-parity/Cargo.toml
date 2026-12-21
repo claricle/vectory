@@ -6,5 +6,5 @@ publish = false
 description = "The claricle/emf#90 round-trip acceptance harness: EMF -> VIM -> SVG -> VIM -> EMF and direct SVG -> EMF, compared file-by-file against the Ruby pipeline's bytes"
 
 [dev-dependencies]
-claricle-svg = { path = "../claricle-svg" }
+eikogram-svg = { path = "../eikogram-svg" }
 claricle-emf = "0.1.0"

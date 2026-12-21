@@ -3,7 +3,7 @@ name = "eikogram"
 version = "0.1.0"
 edition = "2021"
 license = "BSD-2-Clause"
-repository = "https://github.com/claricle/vectory"
+repository = "https://github.com/eikogram/eikogram-svg-ruby"
 description = "The Eikogram Drawing Model: the format-neutral vector drawing super-model"
 
 [dependencies]

@@ -2,7 +2,7 @@
 
 require "tmpdir"
 
-require "vectory"
+require "eikogram/svg"
 require "rspec/matchers"
 require "canon"
 
@@ -17,7 +17,7 @@ RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
   config.example_status_persistence_file_path = ".rspec_status"
 
-  config.include Vectory::Helper
+  config.include Eikogram::Svg::Helper
 
   # Disable RSpec exposing methods globally on `Module` and `main`
   config.disable_monkey_patching!

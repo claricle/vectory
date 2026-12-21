@@ -108,6 +108,6 @@
     "os": "darwin27",
     "ruby": "3.4.8"
   },
-  "repo": "claricle/vectory",
+  "repo": "eikogram/eikogram-svg-ruby",
   "schema": "eikogram-bench-summary/1"
 }

@@ -11,7 +11,7 @@ RSpec::Matchers.define :be_eps do
     actual.start_with?("%!PS-Adobe-3.0") &&
       actual.match?(/^%%BoundingBox:\s+-?\d+\s+-?\d+\s+-?\d+\s+-?\d+$/) &&
       actual.include?("%%EOF") &&
-        actual.sub(/\A%!PS-Adobe-3\.0/, "").strip.size > 100
+      actual.sub(/\A%!PS-Adobe-3\.0/, "").strip.size > 100
   end
 end
 
@@ -41,12 +41,12 @@ RSpec::Matchers.define :be_equivalent_eps_to do |expected|
 
     windows_pattern = /mswin|msys|mingw|cygwin|bccwin|wince|emc/
     if RbConfig::CONFIG["host_os"].match?(windows_pattern)
-      Vectory.ui.debug("Using `TextMatcher`.")
+      Eikogram::Svg.ui.debug("Using `TextMatcher`.")
 
-      Vectory::TextMatcher.new(allowed_changed_lines: 60,
-                               allowed_changed_words_in_line: 5).match?(e, a)
+      Eikogram::Svg::TextMatcher.new(allowed_changed_lines: 60,
+                                     allowed_changed_words_in_line: 5).match?(e, a)
     else
-      Vectory.ui.debug("Using a default matcher.")
+      Eikogram::Svg.ui.debug("Using a default matcher.")
 
       values_match?(e, a)
     end

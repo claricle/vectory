@@ -27,6 +27,6 @@ jobs:
         if: always() && github.event_name == 'schedule'
         uses: actions/upload-artifact@v4
         with:
-          name: vectory-benchmark
+          name: eikogram-svg-benchmark
           path: tmp/summary.json
           if-no-files-found: error

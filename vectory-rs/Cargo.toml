@@ -1,33 +1,33 @@
 # The vectory-rs workspace — the claricle vector format models and
-# super-models (issue claricle/vectory#143; architecture ruling
+# super-models (issue eikogram/eikogram-svg-ruby#143; architecture ruling
 # claricle/claricle#125).
 #
 # In-repo workspace (the emf-rs precedent): lives under vectory-rs/ inside the
-# vectory repository. Publication: release-plz (release-pr on push to main,
+# eikogram-svg repository. Publication: release-plz (release-pr on push to main,
 # crates.io Trusted Publishing).
 #
 # Crates:
 #   eikogram        — the Eikogram Drawing Model (EKM), the format-free
 #                     vector drawing super-model; owns the projection traits
 #                     (ToDrawing / FromDrawing) and LossReport
-#                     (claricle/vectory#102)
-#   claricle-svg    — the SVG format model: byte-faithful decode + serialize
+#                     (eikogram/eikogram-svg-ruby#102)
+#   eikogram-svg    — the SVG format model: byte-faithful decode + serialize
 #                     and the vector-manipulation engine; owns its eikogram
-#                     projection (claricle/vectory#97)
+#                     projection (eikogram/eikogram-svg-ruby#97)
 #   claricle        — the hub: the unified conversion entry point
 #                     (claricle::convert); composes the EMF projection from
 #                     claricle-emf
 #   emf88-parity    — the byte-parity acceptance harness (the emf#88 gate)
 #   emf90-parity    — the round-trip acceptance harness (the emf#90 gate)
 #   claricle-ffi    — the one C ABI over the claricle hub models: the
-#                     claricle-svg SVG model (vectory_v1_* symbols) and the
-#                     EMF -> EKM -> claricle-svg conversion (eikogram_v1_*
-#                     symbols) (claricle/vectory#143)
+#                     eikogram-svg SVG model (vectory_v1_* symbols) and the
+#                     EMF -> EKM -> eikogram-svg conversion (eikogram_v1_*
+#                     symbols) (eikogram/eikogram-svg-ruby#143)
 [workspace]
 resolver = "2"
 members = [
     "crates/eikogram",
-    "crates/claricle-svg",
+    "crates/eikogram-svg",
     "crates/claricle",
     "crates/emf88-parity",
     "crates/emf90-parity",

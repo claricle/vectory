@@ -14,21 +14,21 @@ module SvgTransformHelpers
 
   def manifest_pipeline(contract)
     steps = contract.fetch("steps").map { |name| manifest_step(name, contract) }
-    Vectory::SvgTransformPipeline.new(steps)
+    Eikogram::Svg::SvgTransformPipeline.new(steps)
   end
 
   def manifest_step(name, contract)
     options = contract.fetch("options")
     case name
     when "graft_into"
-      Vectory::SvgTransform.graft_into(host_content: transform_fixture(contract.fetch("host")))
+      Eikogram::Svg::SvgTransform.graft_into(host_content: transform_fixture(contract.fetch("host")))
     when "disambiguate"
-      Vectory::SvgTransform.disambiguate(index: options.fetch("index"),
-                                         duplicate_ids: options.fetch("duplicate_ids"))
+      Eikogram::Svg::SvgTransform.disambiguate(index: options.fetch("index"),
+                                               duplicate_ids: options.fetch("duplicate_ids"))
     when "suffix_classes"
-      Vectory::SvgTransform.suffix_classes(index: options.fetch("index"))
+      Eikogram::Svg::SvgTransform.suffix_classes(index: options.fetch("index"))
     when "bind_namespaces"
-      Vectory::SvgTransform.bind_namespaces(**options.fetch("namespaces").transform_keys(&:to_sym))
+      Eikogram::Svg::SvgTransform.bind_namespaces(**options.fetch("namespaces").transform_keys(&:to_sym))
     end
   end
 
@@ -41,18 +41,18 @@ module SvgTransformHelpers
   end
 
   def consumer_cleanup(index, collisions)
-    Vectory::SvgTransform.disambiguate(index: index, duplicate_ids: collisions) >>
-      Vectory::SvgTransform.suffix_classes(index: index) >>
-      Vectory::SvgTransform.bind_namespaces(**consumer_namespaces)
+    Eikogram::Svg::SvgTransform.disambiguate(index: index, duplicate_ids: collisions) >>
+      Eikogram::Svg::SvgTransform.suffix_classes(index: index) >>
+      Eikogram::Svg::SvgTransform.bind_namespaces(**consumer_namespaces)
   end
 
   # The consumer owns its DOM and evolving collision map. Each public transform
   # crosses the serialized boundary; nested SVGs stay in their outer SVG unit.
   def consumer_flow(original, source: original)
-    mapped = Vectory::SvgMapping.new(source).to_xml
-    graft = Vectory::SvgTransformPipeline.new([
-                                                Vectory::SvgTransform.graft_into(host_content: original),
-                                              ])
+    mapped = Eikogram::Svg::SvgMapping.new(source).to_xml
+    graft = Eikogram::Svg::SvgTransformPipeline.new([
+                                                      Eikogram::Svg::SvgTransform.graft_into(host_content: original),
+                                                    ])
     document = Nokogiri::XML(graft.call(mapped), &:strict)
     collisions = { "paint" => 1, "metadata" => ["caller-owned"] }
     records = document.xpath("//*[local-name()='svg' and not(ancestor::*[local-name()='svg'])]")

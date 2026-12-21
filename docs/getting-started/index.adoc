@@ -6,7 +6,7 @@ has_children: true
 ---
 = Getting Started
 
-This section installs Vectory and performs a first conversion.
+This section installs Eikogram::Svg and performs a first conversion.
 
 == Purpose
 
@@ -14,9 +14,9 @@ The pages in this section take a reader from an empty machine to a completed con
 
 == What the host has to provide
 
-The host has to provide a Ruby interpreter and nothing else. The gem declares Ruby 3.1 or later as its `required_ruby_version`, and its `svgpng` dependency declares Ruby 3.2 or later, so a Ruby of version 3.2 or later is what the complete dependency set resolves on. Vectory performs every conversion inside the Ruby interpreter through its own format transformers, so the host does not need a vector editor, a PostScript interpreter, or any other conversion tool.
+The host has to provide a Ruby interpreter and nothing else. The gem declares Ruby 3.1 or later as its `required_ruby_version`, and its `svgpng` dependency declares Ruby 3.2 or later, so a Ruby of version 3.2 or later is what the complete dependency set resolves on. Eikogram::Svg performs every conversion inside the Ruby interpreter through its own format transformers, so the host does not need a vector editor, a PostScript interpreter, or any other conversion tool.
 
-PNG rendering is the single operation that needs a compiled library. That library ships inside the platform-specific `svgpng` gem for seven targets and requires no compiler at installation. A host on one of those seven targets renders PNG without any preparation. A host on another target installs a Ruby shell package instead, keeps every non-PNG conversion, and receives `Vectory::UnsupportedPlatformError` when it requests PNG output.
+PNG rendering is the single operation that needs a compiled library. That library ships inside the platform-specific `svgpng` gem for seven targets and requires no compiler at installation. A host on one of those seven targets renders PNG without any preparation. A host on another target installs a Ruby shell package instead, keeps every non-PNG conversion, and receives `Eikogram::Svg::UnsupportedPlatformError` when it requests PNG output.
 
 link:installation/[Installation] states the requirement in full, and link:../features/external-dependencies/[External dependencies] explains which dependency provides which format.
 
@@ -28,4 +28,4 @@ link:installation/[Installation] states the requirement in full, and link:../fea
 
 == Where to go next
 
-The link:../features/[Features] section explains what Vectory does with a file after it has been loaded, and the link:../reference/[Reference] section documents each conversion pair, the command-line interface and the Ruby interface. The link:../understanding/[Understanding] section states how the transformer gems are composed, and the link:../guides/[Guides] section resolves failures.
+The link:../features/[Features] section explains what Eikogram::Svg does with a file after it has been loaded, and the link:../reference/[Reference] section documents each conversion pair, the command-line interface and the Ruby interface. The link:../understanding/[Understanding] section states how the transformer gems are composed, and the link:../guides/[Guides] section resolves failures.

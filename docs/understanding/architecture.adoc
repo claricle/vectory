@@ -6,19 +6,19 @@ nav_order: 1
 ---
 = Architecture
 
-This page states how the object model of Vectory is arranged around three transformer gems.
+This page states how the object model of Eikogram::Svg is arranged around three transformer gems.
 
 == Purpose
 
-This page explains the parts of Vectory and the boundaries between them. The gem is small, and its design decision is a single one, which is that Vectory owns the object model and owns nothing about the bytes of a format. A reader who understands where that line falls knows where to look for any behaviour.
+This page explains the parts of Eikogram::Svg and the boundaries between them. The gem is small, and its design decision is a single one, which is that Eikogram::Svg owns the object model and owns nothing about the bytes of a format. A reader who understands where that line falls knows where to look for any behaviour.
 
 == The design decision
 
-Vectory answers a conversion problem that has three parts, and the gem keeps the three parts apart.
+Eikogram::Svg answers a conversion problem that has three parts, and the gem keeps the three parts apart.
 
 The first part is the question of what a drawing is while a caller holds it. The answer is an object of a format class, which carries the bytes of the drawing, the path that the bytes came from, and the path that the bytes were written to.
 
-The second part is the question of how the bytes of one format become the bytes of another. The answer belongs to a transformer gem that owns a typed model of the format, and Vectory delegates the whole question.
+The second part is the question of how the bytes of one format become the bytes of another. The answer belongs to a transformer gem that owns a typed model of the format, and Eikogram::Svg delegates the whole question.
 
 The third part is the question of how a caller reaches a conversion. The answer is two interfaces, which are a Thor command and the Ruby module, and both of them call the same conversion methods.
 
@@ -26,25 +26,25 @@ The separation matters because the second part is where the difficulty lives. Po
 
 == The class hierarchy
 
-`Vectory::Image` is the base class, and it holds the bytes of a drawing together with the two paths that record where the bytes came from and where they were written.
+`Eikogram::Svg::Image` is the base class, and it holds the bytes of a drawing together with the two paths that record where the bytes came from and where they were written.
 
 [source,text]
 ----
-Vectory::Image
-├── Vectory::Vector
-│   ├── Vectory::Eps
-│   ├── Vectory::Ps
-│   ├── Vectory::Emf
-│   └── Vectory::Svg
-├── Vectory::Png
-└── Vectory::Datauri
+Eikogram::Svg::Image
+├── Eikogram::Svg::Vector
+│   ├── Eikogram::Svg::Eps
+│   ├── Eikogram::Svg::Ps
+│   ├── Eikogram::Svg::Emf
+│   └── Eikogram::Svg::Svg
+├── Eikogram::Svg::Png
+└── Eikogram::Svg::Datauri
 ----
 
-`Vectory::Vector` is the parent of the four classes that hold a vector drawing. It declares `from_datauri`, the media type of the class, and the `width` and `height` that raise `Vectory::NotImplementedError` until a subclass reads a real size.
+`Eikogram::Svg::Vector` is the parent of the four classes that hold a vector drawing. It declares `from_datauri`, the media type of the class, and the `width` and `height` that raise `Eikogram::Svg::NotImplementedError` until a subclass reads a real size.
 
-`Vectory::Png` holds a rendered raster image and is not a vector class, because a raster image has no shapes that a vector conversion could rebuild. The class can embed its bytes in an SVG document and in an EMF document, and it is never an input of a conversion.
+`Eikogram::Svg::Png` holds a rendered raster image and is not a vector class, because a raster image has no shapes that a vector conversion could rebuild. The class can embed its bytes in an SVG document and in an EMF document, and it is never an input of a conversion.
 
-`Vectory::Datauri` holds a drawing encoded as a data URI and converts to a vector class when a caller asks for the drawing itself. The class selects the vector class from the media type of the URI, which is the only place in the gem where a media type decides a class.
+`Eikogram::Svg::Datauri` holds a drawing encoded as a data URI and converts to a vector class when a caller asks for the drawing itself. The class selects the vector class from the media type of the URI, which is the only place in the gem where a media type decides a class.
 
 == What each part owns
 
@@ -54,34 +54,34 @@ The following table states the ownership of each concern, and each concern has e
 |===
 |Part|Concern that it owns
 
-|`Vectory::Image`
+|`Eikogram::Svg::Image`
 |The bytes of a drawing, the temporary file of a write without an argument, and the two paths of the lifecycle.
 
-|`Vectory::Vector` and the four subclasses
+|`Eikogram::Svg::Vector` and the four subclasses
 |The conversion methods, the media type, the intrinsic size, and the `from_node` factory.
 
-|`Vectory::FileMagic`
+|`Eikogram::Svg::FileMagic`
 |The detection of a format from the first bytes of a file.
 
-|`Vectory::Datauri`
+|`Eikogram::Svg::Datauri`
 |The encoding and the decoding of a data URI.
 
-|`Vectory::CLI`
+|`Eikogram::Svg::CLI`
 |The options of the command line, the detection of the input format, the refusal of the unsupported conversions, and the mapping of an error to an exit status.
 
-|`Vectory::PngRenderer` and `Vectory::PngOptions`
+|`Eikogram::Svg::PngRenderer` and `Eikogram::Svg::PngOptions`
 |The boundary to the `svgpng` renderer, and the conversion of the command-line options into the values that the renderer accepts.
 
-|`Vectory::SvgInputPolicy`
+|`Eikogram::Svg::SvgInputPolicy`
 |The inspection of raw SVG bytes before any parser can discard a DTD or expand an entity.
 
-|`Vectory::SvgMapping` and `Vectory::SvgDocument`
+|`Eikogram::Svg::SvgMapping` and `Eikogram::Svg::SvgDocument`
 |The integration of a drawing into an XML document, which includes the rewriting of internal links and the suffixing of identifiers.
 
-|`Vectory::SvgTransform` and `Vectory::SvgTransformPipeline`
+|`Eikogram::Svg::SvgTransform` and `Eikogram::Svg::SvgTransformPipeline`
 |The immutable and named steps of a serialized content transform, and the sequences of those steps that may execute.
 
-|`Vectory::Runtime`, `Vectory::RuntimeSteps` and `Vectory::Native`
+|`Eikogram::Svg::Runtime`, `Eikogram::Svg::RuntimeSteps` and `Eikogram::Svg::Native`
 |The dispatch of a transform pipeline to the Ruby lane or to the compiled engine, and the loading of that engine.
 |===
 
@@ -93,14 +93,14 @@ An image object is created by a factory method, holds its bytes in memory, and b
 
 `initial_path` is the path that the object was loaded from, and it exists so that a conversion cannot overwrite its own input. The write methods never use it as a target.
 
-`path` is the path of the last write, and it raises `Vectory::NotWrittenToDiskError` before the first write. The exception states a fact about the object rather than a failure of the file system, because an object that has never been written has no file.
+`path` is the path of the last write, and it raises `Eikogram::Svg::NotWrittenToDiskError` before the first write. The exception states a fact about the object rather than a failure of the file system, because an object that has never been written has no file.
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("images/diagram.eps")
+eps = Eikogram::Svg::Eps.from_path("images/diagram.eps")
 eps.initial_path   # "images/diagram.eps"
 
-eps.path                    # raises Vectory::NotWrittenToDiskError
+eps.path                    # raises Eikogram::Svg::NotWrittenToDiskError
 eps.write                   # writes a temporary file, returns the object
 eps.path                    # the path of that temporary file
 ----
@@ -109,7 +109,7 @@ eps.path                    # the path of that temporary file
 
 [source,ruby]
 ----
-Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
+Eikogram::Svg::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
 ----
 
 A call to `write` without an argument writes into a fresh temporary directory, and a later call without an argument writes to the same path again instead of creating a second file.
@@ -122,13 +122,13 @@ The command line maps an error class to an exit status through one table, and th
 |===
 |Error class|Exit status
 
-|`Vectory::ConversionError` and its subclasses, and `Vectory::ParsingError`
+|`Eikogram::Svg::ConversionError` and its subclasses, and `Eikogram::Svg::ParsingError`
 |4
 
-|`Vectory::SystemCallError` and its subclasses
+|`Eikogram::Svg::SystemCallError` and its subclasses
 |5
 
-|Any other `Vectory::Error`, and any error that the table does not name
+|Any other `Eikogram::Svg::Error`, and any error that the table does not name
 |1
 |===
 
@@ -138,13 +138,13 @@ The command line loads the two vector transformers only on that failure path, be
 
 == Where the extension points are
 
-A new conversion pair is added in a transformer and not in Vectory, because Vectory owns no format bytes. The change in Vectory is a conversion method of one line, a fixture with a committed reference file, and an entry in the conversion table of the command line. The specification suite compares that table with the public conversion methods of the format classes, so a method without a table entry fails the suite.
+A new conversion pair is added in a transformer and not in Eikogram::Svg, because Eikogram::Svg owns no format bytes. The change in Eikogram::Svg is a conversion method of one line, a fixture with a committed reference file, and an entry in the conversion table of the command line. The specification suite compares that table with the public conversion methods of the format classes, so a method without a table entry fails the suite.
 
-A new serialized content transform is added as a named step. `Vectory::SvgTransform` declares a factory for each step, `Vectory::SvgTransformPipeline` declares the sequences that may execute, and `Vectory::RuntimeSteps` declares the canonical step spec that both lanes interpret. A new step is one entry in each of those places and no dispatch edit.
+A new serialized content transform is added as a named step. `Eikogram::Svg::SvgTransform` declares a factory for each step, `Eikogram::Svg::SvgTransformPipeline` declares the sequences that may execute, and `Eikogram::Svg::RuntimeSteps` declares the canonical step spec that both lanes interpret. A new step is one entry in each of those places and no dispatch edit.
 
 == What this architecture excludes
 
-The gem does not wrap an external conversion tool. An earlier architecture of Vectory wrapped a desktop vector editor and a PostScript interpreter behind singleton classes, and that architecture is no longer present. The current source contains no reference to either program, no singleton that discovers an executable, and no environment variable that names a path to one.
+The gem does not wrap an external conversion tool. An earlier architecture of Eikogram::Svg wrapped a desktop vector editor and a PostScript interpreter behind singleton classes, and that architecture is no longer present. The current source contains no reference to either program, no singleton that discovers an executable, and no environment variable that names a path to one.
 
 The gem does not read PDF files and does not write them. The gem does not rasterize a drawing in order to convert it, and the only rasterization in the gem is the PNG output.
 

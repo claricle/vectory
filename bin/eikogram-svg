@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+
+require "bundler/setup"
+require "eikogram/svg/cli"
+
+Eikogram::Svg.ui.level = Logger::INFO
+
+status_code = Eikogram::Svg::CLI.start(ARGV)
+exit status_code.is_a?(Integer) ? status_code : Eikogram::Svg::CLI::STATUS_UNKNOWN_ERROR

@@ -2,7 +2,7 @@
 
 source "https://rubygems.org"
 
-# Specify your gem's dependencies in vectory.gemspec
+# Specify your gem's dependencies in eikogram-svg.gemspec
 gemspec
 
 gem "asciidoctor", "~> 2.0", group: :development

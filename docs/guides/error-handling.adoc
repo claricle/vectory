@@ -14,7 +14,7 @@ This page covers every error that a conversion can produce, the condition that r
 
 == How a failure is reported
 
-A Ruby caller rescues an error class. Every error of the gem descends from `Vectory::Error`, which itself descends from `StandardError`, and the hierarchy divides a failure into a conversion that could not be performed and a file that could not be reached.
+A Ruby caller rescues an error class. Every error of the gem descends from `Eikogram::Svg::Error`, which itself descends from `StandardError`, and the hierarchy divides a failure into a conversion that could not be performed and a file that could not be reached.
 
 The command line reports the same failure as one message on standard error and one exit status. The program never prints a stack trace, and it names the file in every message that concerns a file.
 
@@ -24,70 +24,70 @@ The following table relates the two reports.
 |===
 |Error class|Status|Condition that raises it
 
-|`Vectory::ConversionError`
+|`Eikogram::Svg::ConversionError`
 |4
 |The drawing could not be converted.
 
-|`Vectory::RenderProfileError`
+|`Eikogram::Svg::RenderProfileError`
 |4
 |A size, a scale, a background colour, or another key of the PNG render profile is invalid.
 
-|`Vectory::MalformedSvgError`
+|`Eikogram::Svg::MalformedSvgError`
 |4
 |The SVG or the XML that the renderer received is malformed.
 
-|`Vectory::FontError`
+|`Eikogram::Svg::FontError`
 |4
 |A font face is invalid, is duplicated, is missing for a family that the drawing uses, or has no glyph for a character.
 
-|`Vectory::ForbiddenExternalReferenceError`
+|`Eikogram::Svg::ForbiddenExternalReferenceError`
 |4
 |The SVG carries a DOCTYPE with an internal subset, or refers to a resource that is not inline.
 
-|`Vectory::RenderLimitError`
+|`Eikogram::Svg::RenderLimitError`
 |4
 |The drawing, a font, a dimension, the pixel count, or the output buffer exceeded an enforced limit.
 
-|`Vectory::ParsingError`
+|`Eikogram::Svg::ParsingError`
 |4
 |The content of a drawing could not be parsed, which covers an SVG document with no root.
 
-|`Vectory::SystemCallError`
+|`Eikogram::Svg::SystemCallError`
 |5
 |The input file, a font file, or the output path could not be read or written.
 
-|`Vectory::UnsupportedPlatformError`
+|`Eikogram::Svg::UnsupportedPlatformError`
 |5
 |The platform has no packaged PNG renderer.
 
-|`Vectory::RendererLoadError`
+|`Eikogram::Svg::RendererLoadError`
 |5
 |The renderer of the `svgpng` dependency could not be loaded.
 
-|`Vectory::NativeRenderError`
+|`Eikogram::Svg::NativeRenderError`
 |5
 |The native renderer failed during a render.
 
-|`Vectory::PngEncodingError`
+|`Eikogram::Svg::PngEncodingError`
 |5
 |The PNG encoder failed.
 
-|`Vectory::NotWrittenToDiskError`
+|`Eikogram::Svg::NotWrittenToDiskError`
 |1
 |`path` or `file_size` was read before the first write. The command line does not produce this error.
 
-|`Vectory::NotImplementedError`
+|`Eikogram::Svg::NotImplementedError`
 |1
 |`width` or `height` was read from a class whose drawing declares no size, or a media type was read from a class that declares none. The command line does not produce this error.
 
-|`Vectory::InvalidFormatError`
+|`Eikogram::Svg::InvalidFormatError`
 |1
 |The class exists in the gem and no code path in this version raises it. The command line reports an unsupported output format as status 3 instead.
 |===
 
 == The exit statuses of the command line
 
-The program documents its own statuses, and `vectory --help` prints the same list.
+The program documents its own statuses, and `eikogram-svg --help` prints the same list.
 
 [cols="1,3",options="header"]
 |===
@@ -123,20 +123,20 @@ An unknown option is reported by the option parser, and the program then prints 
 
 [source,shell]
 ----
-$ vectory --nope
+$ eikogram-svg --nope
 No value provided for required options '--format'
-Run 'vectory --help' for the supported conversions.
+Run 'eikogram-svg --help' for the supported conversions.
 ----
 
 A missing argument prints the whole help text after the message, because the help text is the remedy.
 
 [source,shell]
 ----
-$ vectory
+$ eikogram-svg
 No input file given.
 ----
 
-The remedy for both cases is `vectory --help`, which prints the usage line, the conversion table, every option, and every exit status.
+The remedy for both cases is `eikogram-svg --help`, which prints the usage line, the conversion table, every option, and every exit status.
 
 == Resolving a status of 2
 
@@ -146,7 +146,7 @@ The first case is a file whose content matches no signature. The message names t
 
 [source,shell]
 ----
-$ vectory -f svg -o diagram.svg photograph.jpg
+$ eikogram-svg -f svg -o diagram.svg photograph.jpg
 Could not detect a supported input format in 'photograph.jpg'. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
 ----
 
@@ -156,7 +156,7 @@ The second case is a PNG file offered as an input. PNG is an output-only format,
 
 [source,shell]
 ----
-$ vectory -f svg -o diagram.svg image.png
+$ eikogram-svg -f svg -o diagram.svg image.png
 PNG is an output-only format: 'image.png' cannot be an input file. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
 ----
 
@@ -168,11 +168,11 @@ A status of 3 means that the output format is not one of the five that the progr
 
 [source,shell]
 ----
-$ vectory -f pdf -o diagram.pdf diagram.eps
+$ eikogram-svg -f pdf -o diagram.pdf diagram.eps
 Unsupported output format 'pdf'. Please choose one of: 'eps', 'ps', 'emf', 'svg', 'png'.
 ----
 
-The five output formats are `eps`, `ps`, `emf`, `svg` and `png`. Vectory does not write PDF files, and no option enables a PDF output.
+The five output formats are `eps`, `ps`, `emf`, `svg` and `png`. Eikogram::Svg does not write PDF files, and no option enables a PDF output.
 
 == Resolving a status of 4
 
@@ -182,7 +182,7 @@ The first case is a PNG-only option that was given with another output format. T
 
 [source,shell]
 ----
-$ vectory -f svg --width 1200 -o diagram.svg diagram.eps
+$ eikogram-svg -f svg --width 1200 -o diagram.svg diagram.eps
 Font and render-profile options require PNG output
 ----
 
@@ -192,7 +192,7 @@ The second case is a drawing that contains text and receives no font. The render
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png diagram.ps
+$ eikogram-svg -f png -o diagram.png diagram.ps
 No font face was given for font family "Helvetica"
 ----
 
@@ -202,7 +202,7 @@ The third case is a mutually exclusive pair of size options. The `--scale` optio
 
 [source,shell]
 ----
-$ vectory -f png --scale 2 --width 100 -o diagram.png diagram.svg
+$ eikogram-svg -f png --scale 2 --width 100 -o diagram.png diagram.svg
 scale cannot be combined with width or height
 ----
 
@@ -216,13 +216,13 @@ The first case is an input file that does not exist or cannot be read. The messa
 
 [source,shell]
 ----
-$ vectory -f svg -o diagram.svg missing.eps
+$ eikogram-svg -f svg -o diagram.svg missing.eps
 Cannot read the input file 'missing.eps': No such file or directory @ rb_sysopen - missing.eps Please check that the file exists and is readable.
 ----
 
 The second case is an output path whose directory does not exist or is not writable. The message names the path.
 
-The third case is a platform without a packaged PNG renderer. The error is `Vectory::UnsupportedPlatformError`, and it means that the installed `svgpng` package is the Ruby shell rather than a native package. The remedy is to run the PNG conversion on one of the seven native targets, which link:../../features/external-dependencies/[External dependencies] lists, because every conversion between EPS, PS, EMF and SVG already works on the current host.
+The third case is a platform without a packaged PNG renderer. The error is `Eikogram::Svg::UnsupportedPlatformError`, and it means that the installed `svgpng` package is the Ruby shell rather than a native package. The remedy is to run the PNG conversion on one of the seven native targets, which link:../../features/external-dependencies/[External dependencies] lists, because every conversion between EPS, PS, EMF and SVG already works on the current host.
 
 == Resolving a status of 7
 
@@ -230,7 +230,7 @@ A status of 7 means that the input format and the output format are the same.
 
 [source,shell]
 ----
-$ vectory -f eps -o copy.eps diagram.eps
+$ eikogram-svg -f eps -o copy.eps diagram.eps
 Could not convert 'diagram.eps' to the same format 'eps'. Please choose one of the other output formats: 'ps', 'emf', 'svg', 'png'.
 ----
 
@@ -242,25 +242,25 @@ A Ruby caller rescues the class that matches the failure and lets the others pro
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
 begin
-  Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg")
-rescue Vectory::ConversionError => e
+  Eikogram::Svg::Eps.from_path("diagram.eps").to_svg.write("diagram.svg")
+rescue Eikogram::Svg::ConversionError => e
   warn "the drawing could not be converted: #{e.message}"
-rescue Vectory::SystemCallError => e
+rescue Eikogram::Svg::SystemCallError => e
   warn "a file could not be reached: #{e.message}"
 end
 ----
 
-The order of the two rescues does not matter, because the two classes are siblings under `Vectory::Error`. A caller who rescues `Vectory::Error` catches both, and a caller who needs the PNG subclasses rescues those before their parent.
+The order of the two rescues does not matter, because the two classes are siblings under `Eikogram::Svg::Error`. A caller who rescues `Eikogram::Svg::Error` catches both, and a caller who needs the PNG subclasses rescues those before their parent.
 
-The following statement reads a path before the object has been written, which raises `Vectory::NotWrittenToDiskError`.
+The following statement reads a path before the object has been written, which raises `Eikogram::Svg::NotWrittenToDiskError`.
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("diagram.eps")
-eps.path  # raises Vectory::NotWrittenToDiskError
+eps = Eikogram::Svg::Eps.from_path("diagram.eps")
+eps.path  # raises Eikogram::Svg::NotWrittenToDiskError
 ----
 
 The remedy is to write the object first or to read `initial_path`, which is the path that the object was loaded from.
@@ -273,16 +273,16 @@ There is no option that makes the renderer search the fonts of the host. The abs
 
 == Debugging a failure
 
-The `VECTORY_LOG` variable sets the initial level of the logger that `Vectory.ui` returns, and the default level is `WARN`. The `vectory` program resets the level to `INFO` after it has loaded the gem, so the variable changes what a library caller sees and does not change what the program prints.
+The `EIKOGRAM_SVG_LOG` variable sets the initial level of the logger that `Eikogram::Svg.ui` returns, and the default level is `WARN`. The `eikogram-svg` program resets the level to `INFO` after it has loaded the gem, so the variable changes what a library caller sees and does not change what the program prints.
 
 A Ruby caller can set the level directly and then perform the conversion.
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
-Vectory.ui.level = Logger::DEBUG
-Vectory::Eps.from_path("diagram.eps").to_svg
+Eikogram::Svg.ui.level = Logger::DEBUG
+Eikogram::Svg::Eps.from_path("diagram.eps").to_svg
 ----
 
 At the `DEBUG` level the logger prints the first bytes of every file whose format it detects, which is the information that answers a question about a detection.

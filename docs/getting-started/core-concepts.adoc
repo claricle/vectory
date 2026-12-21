@@ -10,27 +10,27 @@ This page names the objects and the methods that the rest of the documentation r
 
 == Purpose
 
-This page explains the object model of Vectory, which is a small hierarchy of image classes, a set of factory methods that load a drawing into an instance of one of those classes, and a set of conversion methods that produce an instance of a target class. A reader who understands these three parts can predict the behaviour of every conversion.
+This page explains the object model of Eikogram::Svg, which is a small hierarchy of image classes, a set of factory methods that load a drawing into an instance of one of those classes, and a set of conversion methods that produce an instance of a target class. A reader who understands these three parts can predict the behaviour of every conversion.
 
 == The class hierarchy
 
-Vectory represents a drawing as an object, and the class of the object names the format of the drawing. `Vectory::Image` is the base class, and it holds the bytes of the drawing together with the two paths that record where the bytes came from and where they were written.
+Eikogram::Svg represents a drawing as an object, and the class of the object names the format of the drawing. `Eikogram::Svg::Image` is the base class, and it holds the bytes of the drawing together with the two paths that record where the bytes came from and where they were written.
 
 [source,text]
 ----
-Vectory::Image
-├── Vectory::Vector
-│   ├── Vectory::Eps
-│   ├── Vectory::Ps
-│   ├── Vectory::Emf
-│   └── Vectory::Svg
-├── Vectory::Png
-└── Vectory::Datauri
+Eikogram::Svg::Image
+├── Eikogram::Svg::Vector
+│   ├── Eikogram::Svg::Eps
+│   ├── Eikogram::Svg::Ps
+│   ├── Eikogram::Svg::Emf
+│   └── Eikogram::Svg::Svg
+├── Eikogram::Svg::Png
+└── Eikogram::Svg::Datauri
 ----
 
-`Vectory::Vector` is the parent of the four classes that hold a vector drawing and that convert to the other vector formats. `Vectory::Png` holds a rendered raster image, which Vectory writes and never reads as a conversion input. `Vectory::Datauri` holds a drawing encoded as a data URI, and it converts to a vector class when a caller asks for the drawing itself.
+`Eikogram::Svg::Vector` is the parent of the four classes that hold a vector drawing and that convert to the other vector formats. `Eikogram::Svg::Png` holds a rendered raster image, which Eikogram::Svg writes and never reads as a conversion input. `Eikogram::Svg::Datauri` holds a drawing encoded as a data URI, and it converts to a vector class when a caller asks for the drawing itself.
 
-`Vectory::Image` does not detect the format of a file and does not convert. A caller who loads a file with `Vectory::Image.from_path` receives a plain `Vectory::Image` that holds the bytes and has no conversion method, because format detection is a separate operation that link:../../features/format-detection/[Format detection] documents.
+`Eikogram::Svg::Image` does not detect the format of a file and does not convert. A caller who loads a file with `Eikogram::Svg::Image.from_path` receives a plain `Eikogram::Svg::Image` that holds the bytes and has no conversion method, because format detection is a separate operation that link:../../features/format-detection/[Format detection] documents.
 
 == Loading a drawing
 
@@ -47,26 +47,26 @@ Each class provides factory methods, and the factory methods of a class name the
 |A string that already holds the bytes of the drawing.
 
 |`from_datauri(uri)`
-|A base64 data URI. `Vectory::Datauri` decodes the payload and selects the vector class from the media type of the URI.
+|A base64 data URI. `Eikogram::Svg::Datauri` decodes the payload and selects the vector class from the media type of the URI.
 
 |`from_node(node)`
 |An XML element that either contains the drawing inline or names it in a `src` attribute. This factory exists on the four vector classes and serves the SVG mapping that link:../../reference/api/[Ruby API reference] documents.
 |===
 
-`from_path` and `from_content` are declared on `Vectory::Image`, `from_datauri` is declared on `Vectory::Vector`, and `from_node` is declared separately on each of the four vector classes.
+`from_path` and `from_content` are declared on `Eikogram::Svg::Image`, `from_datauri` is declared on `Eikogram::Svg::Vector`, and `from_node` is declared separately on each of the four vector classes.
 
 The following statements load the same drawing from a file, from a string and from a data URI.
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
-Vectory::Eps.from_path("diagram.eps")
-Vectory::Eps.from_content(File.read("diagram.eps"))
-Vectory::Eps.from_path("diagram.eps").to_uri.content
+Eikogram::Svg::Eps.from_path("diagram.eps")
+Eikogram::Svg::Eps.from_content(File.read("diagram.eps"))
+Eikogram::Svg::Eps.from_path("diagram.eps").to_uri.content
 ----
 
-The last statement shows the inverse direction. `to_uri` on a vector object returns a `Vectory::Datauri` whose `content` is the data URI string, and `Vectory::Datauri.new(uri).to_vector` returns the vector object again.
+The last statement shows the inverse direction. `to_uri` on a vector object returns a `Eikogram::Svg::Datauri` whose `content` is the data URI string, and `Eikogram::Svg::Datauri.new(uri).to_vector` returns the vector object again.
 
 == Converting a drawing
 
@@ -76,30 +76,30 @@ A conversion method takes no positional argument and returns an object of the ta
 |===
 |Class|Conversion methods
 
-|`Vectory::Eps`
+|`Eikogram::Svg::Eps`
 |`to_ps`, `to_emf`, `to_svg`, `to_png`
 
-|`Vectory::Ps`
+|`Eikogram::Svg::Ps`
 |`to_eps`, `to_emf`, `to_svg`, `to_png`
 
-|`Vectory::Emf`
+|`Eikogram::Svg::Emf`
 |`to_eps`, `to_ps`, `to_svg`, `to_png`
 
-|`Vectory::Svg`
+|`Eikogram::Svg::Svg`
 |`to_eps`, `to_ps`, `to_emf`, `to_png`
 |===
 
-SVG is the pivot of the object model. The three transformers that Vectory uses each convert between one non-SVG format and SVG, so a conversion whose source and target are both non-SVG formats passes through an SVG object in the middle. The implementation of `Vectory::Eps#to_emf` is `to_svg.to_emf`, and the implementation of `Vectory::Emf#to_ps` is `to_svg.to_ps`.
+SVG is the pivot of the object model. The three transformers that Eikogram::Svg uses each convert between one non-SVG format and SVG, so a conversion whose source and target are both non-SVG formats passes through an SVG object in the middle. The implementation of `Eikogram::Svg::Eps#to_emf` is `to_svg.to_emf`, and the implementation of `Eikogram::Svg::Emf#to_ps` is `to_svg.to_ps`.
 
 The consequence of that design is that the conversion methods compose. A caller can hold the intermediate object, inspect it, and convert it again, and the result is the same object that the direct method returns.
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("diagram.eps")
+eps = Eikogram::Svg::Eps.from_path("diagram.eps")
 
 # The direct method and the composed method produce the same target class.
-eps.to_emf.class           # Vectory::Emf
-eps.to_svg.to_emf.class    # Vectory::Emf
+eps.to_emf.class           # Eikogram::Svg::Emf
+eps.to_svg.to_emf.class    # Eikogram::Svg::Emf
 
 # The intermediate object is available to the caller.
 svg = eps.to_svg
@@ -126,16 +126,16 @@ An image object holds its bytes in memory until a caller writes them. The follow
 |The path that the object was loaded from, or `nil` when the object was built from a string.
 
 |`path`
-|The path of the last write. The method raises `Vectory::NotWrittenToDiskError` before the first write, because no file exists yet.
+|The path of the last write. The method raises `Eikogram::Svg::NotWrittenToDiskError` before the first write, because no file exists yet.
 
 |`file_size`
-|The number of bytes of the written file. The method raises `Vectory::NotWrittenToDiskError` before the first write.
+|The number of bytes of the written file. The method raises `Eikogram::Svg::NotWrittenToDiskError` before the first write.
 
 |`write(path = nil)`
 |The object itself, after its bytes have been written. A call without an argument writes a temporary file, and a later call without an argument reuses that path.
 
 |`mime`
-|The media type of the class, such as `image/svg+xml` for `Vectory::Svg`.
+|The media type of the class, such as `image/svg+xml` for `Eikogram::Svg::Svg`.
 
 |`width`, `height`
 |The intrinsic size of the drawing, which each format class reads from its own source.
@@ -145,10 +145,10 @@ The distinction between `initial_path` and `path` protects the source file. The 
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("images/diagram.eps")
+eps = Eikogram::Svg::Eps.from_path("images/diagram.eps")
 eps.initial_path   # "images/diagram.eps"
 
-eps.path           # raises Vectory::NotWrittenToDiskError
+eps.path           # raises Eikogram::Svg::NotWrittenToDiskError
 eps.write          # writes a temporary file and returns the object
 eps.path           # the path of that temporary file
 ----
@@ -157,7 +157,7 @@ eps.path           # the path of that temporary file
 
 [source,ruby]
 ----
-Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
+Eikogram::Svg::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
 ----
 
 == How the size of a drawing is read
@@ -168,63 +168,63 @@ Each vector class reads the intrinsic size of its drawing from the format's own 
 |===
 |Class|Source of the size
 
-|`Vectory::Eps`
+|`Eikogram::Svg::Eps`
 |The `%%BoundingBox` comment, whose four numbers are the lower-left and upper-right corners of the drawing.
 
-|`Vectory::Ps`
+|`Eikogram::Svg::Ps`
 |The `%%BoundingBox` comment, read in the same way.
 
-|`Vectory::Emf`
+|`Eikogram::Svg::Emf`
 |The bounds that the header of the metafile declares, which the `emf` model parses.
 
-|`Vectory::Svg`
+|`Eikogram::Svg::Svg`
 |The `width` and `height` attributes of the root element, and the `viewBox` attribute when one of the two is absent.
 
-|`Vectory::Png`
+|`Eikogram::Svg::Png`
 |The pixel dimensions that the `image_size` gem reads from the encoded image.
 |===
 
-A class whose drawing declares no size raises `Vectory::NotImplementedError` from `width` or `height` instead of inventing one.
+A class whose drawing declares no size raises `Eikogram::Svg::NotImplementedError` from `width` or `height` instead of inventing one.
 
 == How the format of a file is detected
 
-`Vectory::FileMagic.detect(path)` takes a path and returns a format symbol, and the detection reads the first bytes of the file rather than its name. The method returns `:eps`, `:ps`, `:emf`, `:png` or `:svg`, and it returns `nil` when no supported signature matches.
+`Eikogram::Svg::FileMagic.detect(path)` takes a path and returns a format symbol, and the detection reads the first bytes of the file rather than its name. The method returns `:eps`, `:ps`, `:emf`, `:png` or `:svg`, and it returns `nil` when no supported signature matches.
 
 The command line uses that method once per conversion, and the detected symbol selects the class that loads the file. link:../../features/format-detection/[Format detection] documents the signatures and the order of the tests.
 
 == How failures are reported
 
-All errors of the gem descend from `Vectory::Error`, which itself descends from `StandardError`. The hierarchy divides a failure into a conversion that could not be performed and a file that could not be reached.
+All errors of the gem descend from `Eikogram::Svg::Error`, which itself descends from `StandardError`. The hierarchy divides a failure into a conversion that could not be performed and a file that could not be reached.
 
 [source,text]
 ----
-Vectory::Error
-├── Vectory::ConversionError
-│   ├── Vectory::RenderProfileError
-│   ├── Vectory::MalformedSvgError
-│   ├── Vectory::FontError
-│   ├── Vectory::ForbiddenExternalReferenceError
-│   └── Vectory::RenderLimitError
-├── Vectory::SystemCallError
-│   ├── Vectory::UnsupportedPlatformError
-│   ├── Vectory::RendererLoadError
-│   ├── Vectory::NativeRenderError
-│   └── Vectory::PngEncodingError
-├── Vectory::ParsingError
-├── Vectory::NotWrittenToDiskError
-├── Vectory::NotImplementedError
-└── Vectory::InvalidFormatError
+Eikogram::Svg::Error
+├── Eikogram::Svg::ConversionError
+│   ├── Eikogram::Svg::RenderProfileError
+│   ├── Eikogram::Svg::MalformedSvgError
+│   ├── Eikogram::Svg::FontError
+│   ├── Eikogram::Svg::ForbiddenExternalReferenceError
+│   └── Eikogram::Svg::RenderLimitError
+├── Eikogram::Svg::SystemCallError
+│   ├── Eikogram::Svg::UnsupportedPlatformError
+│   ├── Eikogram::Svg::RendererLoadError
+│   ├── Eikogram::Svg::NativeRenderError
+│   └── Eikogram::Svg::PngEncodingError
+├── Eikogram::Svg::ParsingError
+├── Eikogram::Svg::NotWrittenToDiskError
+├── Eikogram::Svg::NotImplementedError
+└── Eikogram::Svg::InvalidFormatError
 ----
 
-The five subclasses of `Vectory::ConversionError` and the four subclasses of `Vectory::SystemCallError` belong to PNG rendering, and their division follows the division of the command line: a conversion failure exits with status 4 and a system-call failure exits with status 5. link:../../guides/error-handling/[Error handling] lists every class with its cause.
+The five subclasses of `Eikogram::Svg::ConversionError` and the four subclasses of `Eikogram::Svg::SystemCallError` belong to PNG rendering, and their division follows the division of the command line: a conversion failure exits with status 4 and a system-call failure exits with status 5. link:../../guides/error-handling/[Error handling] lists every class with its cause.
 
 == The SVG mapping
 
-Vectory also integrates SVG drawings into an XML or HTML document, which is the operation that the Metanorma document pipeline needs. `Vectory::SvgMapping` reads a document that contains `svgmap` elements, extracts the drawing that each element names, rewrites the internal links of that drawing to the targets that the document declares, and suffixes the element identifiers so that drawings from several documents do not collide.
+Eikogram::Svg also integrates SVG drawings into an XML or HTML document, which is the operation that the Metanorma document pipeline needs. `Eikogram::Svg::SvgMapping` reads a document that contains `svgmap` elements, extracts the drawing that each element names, rewrites the internal links of that drawing to the targets that the document declares, and suffixes the element identifiers so that drawings from several documents do not collide.
 
 [source,ruby]
 ----
-Vectory::SvgMapping.from_path("document.xml").to_xml
+Eikogram::Svg::SvgMapping.from_path("document.xml").to_xml
 ----
 
 That operation is a content transform on serialized XML and not a format conversion, and it does not involve the transformer gems. link:../../reference/api/[Ruby API reference] documents the mapping and the composed transform steps.

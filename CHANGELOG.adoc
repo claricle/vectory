@@ -1,6 +1,14 @@
 = Changelog
 
-All notable changes to `vectory` will be documented in this file.
+All notable changes to `eikogram-svg` will be documented in this file.
+
+== [Unreleased]
+
+=== Changed
+
+* The gem is renamed from `vectory` to `eikogram-svg`: the module is
+  `Eikogram::Svg`, the require path is `eikogram/svg`, and the CLI executable
+  is `eikogram-svg`. The `vectory` name is retired.
 
 == [0.13.7] — 2026-12-15
 

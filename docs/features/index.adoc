@@ -6,7 +6,7 @@ has_children: true
 ---
 = Features
 
-This section explains what Vectory does with a file after the file has been loaded.
+This section explains what Eikogram::Svg does with a file after the file has been loaded.
 
 == Purpose
 
@@ -14,9 +14,9 @@ This section covers the three capabilities that a caller invokes: the conversion
 
 == The scope of the gem
 
-Vectory converts a vector drawing between EPS, PS, EMF and SVG in both directions, and it renders PNG output from each of those four formats. The gem does not read or write PDF files, and it does not invoke an external conversion tool.
+Eikogram::Svg converts a vector drawing between EPS, PS, EMF and SVG in both directions, and it renders PNG output from each of those four formats. The gem does not read or write PDF files, and it does not invoke an external conversion tool.
 
-The two boundaries are deliberate. A conversion that passes through an intermediate rasterization or through an external interpreter loses the structure of the drawing and makes the output depend on the version of a program that the host happens to have, and Vectory avoids both by converting between typed models of the formats.
+The two boundaries are deliberate. A conversion that passes through an intermediate rasterization or through an external interpreter loses the structure of the drawing and makes the output depend on the version of a program that the host happens to have, and Eikogram::Svg avoids both by converting between typed models of the formats.
 
 == Conversion
 
@@ -42,7 +42,7 @@ No transformer starts an external process. Each of them parses the source into t
 
 == Format detection
 
-link:format-detection/[Format detection] states how `Vectory::FileMagic.detect` reads the first bytes of a file and returns a format symbol.
+link:format-detection/[Format detection] states how `Eikogram::Svg::FileMagic.detect` reads the first bytes of a file and returns a format symbol.
 
 The detection is independent of the file name, which matters because a file often carries a wrong extension. A fixture of the gem's own test suite is named `eps_but_svg_extension.svg`, and its content begins with the EPS signature, so the detection returns `:eps` and the command line converts the file as EPS.
 

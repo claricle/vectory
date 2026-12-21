@@ -5,11 +5,11 @@ require "png_conform"
 require "png_conform/services/validation_orchestrator"
 
 # This integration boundary lives beside the validator rather than the PNG unit specs.
-RSpec.describe Vectory::Png do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe Eikogram::Svg::Png do # rubocop:disable RSpec/SpecFilePathFormat
   include PngConformHelpers
 
   let(:svg) do
-    Vectory::Svg.new(<<~SVG)
+    Eikogram::Svg::Svg.new(<<~SVG)
       <svg xmlns="http://www.w3.org/2000/svg" width="48" height="32" viewBox="0 0 48 32">
         <defs><linearGradient id="paint"><stop stop-color="#2468ac"/>
           <stop offset="1" stop-color="#ef8420"/></linearGradient></defs>
@@ -20,11 +20,11 @@ RSpec.describe Vectory::Png do # rubocop:disable RSpec/SpecFilePathFormat
   end
   let(:png) { svg.to_png(profile: { scale: "2" }, fonts: {}, fallback_fonts: []) }
 
-  let(:directory) { Dir.mktmpdir("vectory-conformance") }
+  let(:directory) { Dir.mktmpdir("eikogram-svg-conformance") }
 
   after { FileUtils.remove_entry(directory) }
 
-  it "validates the written Vectory PNG through the real file boundary" do
+  it "validates the written Eikogram::Svg PNG through the real file boundary" do
     expect(png).to be_a(described_class)
     path = File.join(directory, "rendered.png")
     png.write(path)

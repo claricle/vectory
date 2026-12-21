@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Regenerates vectory-rs/testdata/golden — the Ruby producer's bytes for the
-# vectory corpus (spec/**/*.svg), serialized exactly as the vectory writer
+# eikogram-svg corpus (spec/**/*.svg), serialized exactly as the eikogram-svg writer
 # does: Leptris::XML.parse(content).root.to_xml.
 #
 #   ruby vectory-rs/scripts/gen_ruby_golden.rb [REPO_ROOT] [OUT_DIR]
@@ -9,7 +9,7 @@
 # Defaults: REPO_ROOT = the repository root above this script;
 # OUT_DIR = REPO_ROOT/vectory-rs/testdata/golden.
 #
-# Files that leptris parses but that have no root element (vectory itself
+# Files that leptris parses but that have no root element (eikogram-svg itself
 # raises ParsingError on them) are reported and get no golden — the Rust
 # round-trip test asserts they fail decode with a named error.
 

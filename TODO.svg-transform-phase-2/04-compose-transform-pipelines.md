@@ -8,10 +8,10 @@ Represent grafting and the unary SVG cleanup steps as inspectable transform valu
 
 ## Changes
 
-- Add `lib/vectory/svg_transform.rb` with factories for `graft_into(host_content:)`, `disambiguate(index:, duplicate_ids:)`, `suffix_classes(index:)`, and a namespace step whose arguments exactly match Card 02's accepted contract record.
-- Act as the Cards 01–03 shared-file integrator: add the three primitive autoloads plus the transform and pipeline autoloads to `lib/vectory.rb` together after the primitive files are ready. Behavioral work for Cards 01–03 does not concurrently own this table.
+- Add `lib/eikogram/svg/svg_transform.rb` with factories for `graft_into(host_content:)`, `disambiguate(index:, duplicate_ids:)`, `suffix_classes(index:)`, and a namespace step whose arguments exactly match Card 02's accepted contract record.
+- Act as the Cards 01–03 shared-file integrator: add the three primitive autoloads plus the transform and pipeline autoloads to `lib/eikogram/svg.rb` together after the primitive files are ready. Behavioral work for Cards 01–03 does not concurrently own this table.
 - Make `graft_into(host_content:)` capture the original serialized host and expose the stable step name `graft_into`. Its call delegates to `SvgSubtreeGraft.replace_root_content(host_content, processed_content)`, making the binary primitive unary at execution without concealing either input. Validate the captured host when creating the step and record whether its document element is `svg` for scope checking.
-- Add `lib/vectory/svg_transform_pipeline.rb` for immutable step composition with `>>`, `#call(content)`, and an inspectable `#steps` collection whose entries expose stable names and deeply frozen option snapshots.
+- Add `lib/eikogram/svg/svg_transform_pipeline.rb` for immutable step composition with `>>`, `#call(content)`, and an inspectable `#steps` collection whose entries expose stable names and deeply frozen option snapshots.
 - Adapt `SvgIdDisambiguator.rewrite` through the `disambiguate` step rather than copying its logic. Derive the existing `_inject_<index>` suffix consistently for both ID and class steps.
 - Make `disambiguate(index:, duplicate_ids:)` defensively copy and deeply freeze the supplied collision-map snapshot. Pipeline execution reads that snapshot and never mutates the caller's map or captured nested values.
 - Expose exactly three executable named profiles: `graft` (`G`) for one whole-document graft, `svg_cleanup` (`D -> S -> N`) for one selected SVG, and `graft_then_svg_cleanup` (`G -> D -> S -> N`) for a captured SVG-root host. The complete four-step profile proves that the graft primitive composes with the other transforms; it is not the Standoc complete-host migration flow.
@@ -20,8 +20,8 @@ Represent grafting and the unary SVG cleanup steps as inspectable transform valu
 - For multiple embedded SVGs, run a `G` pipeline once on the complete mapped document. Then, for each selected SVG in document order, construct a fresh `D -> S -> N` pipeline using that SVG's positional index and an immutable snapshot of the caller's current collision map; replace the SVG, merge its post-rewrite IDs into the caller-owned map, and only then construct the next pipeline. Do not reuse a pipeline across evolving map states and do not substitute `SvgIdDisambiguator.duplicate_ids` for the Standoc compatibility path.
 - Return new pipeline values from `>>`; do not mutate either operand. Define stable `ArgumentError` messages that identify an invalid step sequence, incomplete profile, or execution-scope mismatch.
 - Ensure every adapter uses a serialized-string boundary and propagates primitive parse/validation errors without partially advancing a pipeline.
-- Add `spec/vectory/svg_transform_pipeline_spec.rb` for step metadata, host capture, deep snapshot immutability, the three profile names and exact step sequences, canonical-prefix construction, invalid/incomplete order handling, scope rejection, error propagation, ID/class suffix consistency, and idempotence of all three executable profiles.
-- Include one selected-SVG `G -> D -> S -> N` example that preserves captured host-root metadata and applies the namespace contract selected in Card 02 after grafting. Include a complete host with two embedded SVGs where `G` succeeds alone and fresh per-SVG `D -> S -> N` pipelines are built from successive collision-map snapshots. Repeated namespaced root IDs must leave the first root unchanged and give the later root its positional suffix. Test Vectory's batch `SvgIdDisambiguator.duplicate_ids` path separately from the Standoc compatibility oracle.
+- Add `spec/eikogram/svg/svg_transform_pipeline_spec.rb` for step metadata, host capture, deep snapshot immutability, the three profile names and exact step sequences, canonical-prefix construction, invalid/incomplete order handling, scope rejection, error propagation, ID/class suffix consistency, and idempotence of all three executable profiles.
+- Include one selected-SVG `G -> D -> S -> N` example that preserves captured host-root metadata and applies the namespace contract selected in Card 02 after grafting. Include a complete host with two embedded SVGs where `G` succeeds alone and fresh per-SVG `D -> S -> N` pipelines are built from successive collision-map snapshots. Repeated namespaced root IDs must leave the first root unchanged and give the later root its positional suffix. Test Eikogram::Svg's batch `SvgIdDisambiguator.duplicate_ids` path separately from the Standoc compatibility oracle.
 
 ## Dependencies
 
@@ -47,7 +47,7 @@ Represent grafting and the unary SVG cleanup steps as inspectable transform valu
 Planned checks (not yet run):
 
 ```sh
-bundle exec rspec spec/vectory/svg_id_disambiguator_spec.rb spec/vectory/svg_transform_pipeline_spec.rb
+bundle exec rspec spec/eikogram/svg/svg_id_disambiguator_spec.rb spec/eikogram/svg/svg_transform_pipeline_spec.rb
 ```
 
 ## Status

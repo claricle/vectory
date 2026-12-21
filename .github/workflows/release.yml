@@ -1,7 +1,7 @@
 # Trusted publishing (OIDC) release — matches lutaml-model/.github/workflows/release.yml.
 # metanorma/ci switches to OIDC when the rubygems-api-key secret is omitted;
 # each gem must be registered for trusted publishing on rubygems.org
-# (owner=claricle, workflow=release.yml).
+# (owner=eikogram, workflow=release.yml).
 name: release
 
 on:

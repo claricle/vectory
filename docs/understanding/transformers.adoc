@@ -6,19 +6,19 @@ nav_order: 2
 ---
 = Transformer Architecture
 
-This page states how the three transformer gems convert a drawing and how Vectory composes them.
+This page states how the three transformer gems convert a drawing and how Eikogram::Svg composes them.
 
 == Purpose
 
-This page explains the internal arrangement of the transformers that Vectory calls, which is the part of the gem that decides what a conversion preserves and what it costs. A reader who understands the arrangement can explain why a conversion takes the path it takes, and can predict which conversion to reach for when one drawing has to reach several formats.
+This page explains the internal arrangement of the transformers that Eikogram::Svg calls, which is the part of the gem that decides what a conversion preserves and what it costs. A reader who understands the arrangement can explain why a conversion takes the path it takes, and can predict which conversion to reach for when one drawing has to reach several formats.
 
 == Why the gem is built from transformers
 
-A vector drawing is a description of shapes rather than a grid of pixels, and the three vector formats that Vectory reads describe shapes in three unrelated ways. PostScript describes a drawing as a program that a printer interpreter executes. EMF describes a drawing as a sequence of graphics-device-interface records that a Windows application replays. SVG describes a drawing as a tree of XML elements.
+A vector drawing is a description of shapes rather than a grid of pixels, and the three vector formats that Eikogram::Svg reads describe shapes in three unrelated ways. PostScript describes a drawing as a program that a printer interpreter executes. EMF describes a drawing as a sequence of graphics-device-interface records that a Windows application replays. SVG describes a drawing as a tree of XML elements.
 
 A conversion that transcribes the bytes of one description into the bytes of another has no place to stand, because the two descriptions share no vocabulary. The conversion instead has to build the shapes that the source describes and then serialize those shapes in the vocabulary of the target, which requires a typed model of each format.
 
-Vectory therefore depends on three transformers, and each of them owns a typed model of its format together with the conversion between that model and SVG.
+Eikogram::Svg therefore depends on three transformers, and each of them owns a typed model of its format together with the conversion between that model and SVG.
 
 == The three transformers
 
@@ -36,11 +36,11 @@ Vectory therefore depends on three transformers, and each of them owns a typed m
 |A renderer that consumes SVG bytes and produces PNG bytes. The renderer is the only compiled component of the three, and it belongs to the output side alone.
 |===
 
-Each transformer is a separate gem with its own specification suite, and Vectory adds no conversion logic of its own. The conversion methods of the four vector classes are short, and each of them either calls a transformer or chains two conversions through SVG.
+Each transformer is a separate gem with its own specification suite, and Eikogram::Svg adds no conversion logic of its own. The conversion methods of the four vector classes are short, and each of them either calls a transformer or chains two conversions through SVG.
 
 [source,ruby]
 ----
-module Vectory
+module Eikogram::Svg
   class Eps < Vector
     def to_svg
       Svg.from_content(Postsvg.convert(content))
@@ -53,7 +53,7 @@ module Vectory
 end
 ----
 
-That brevity is the design. Vectory holds the object model, the format detection, the image lifecycle, the command line and the SVG mapping, and it delegates every byte-level transformation to a transformer that owns a model of the format.
+That brevity is the design. Eikogram::Svg holds the object model, the format detection, the image lifecycle, the command line and the SVG mapping, and it delegates every byte-level transformation to a transformer that owns a model of the format.
 
 == How a conversion is composed
 
@@ -77,7 +77,7 @@ The `emfsvg` transformer enforces compatibility with strict byte comparisons aga
 
 The `postsvg` transformer proves its reverse direction with a round-trip contract over a pinned SVG corpus. The contract composes the two directions, so that an SVG document becomes PostScript and that PostScript becomes an SVG document again, and it checks the two legs independently. One leg compares the program that the transformer built from the SVG with the program that it parsed from the PostScript it emitted, and the other leg compares the original SVG with the returned SVG as painted geometry. The manifest of that corpus records the families that the contract covers, which are shapes, line strokes, arcs, gray and RGB fills, stroke styles, text, transforms and gradients, and it records the known gaps of each family.
 
-Both contracts belong to the transformer projects and not to Vectory. Vectory inherits the evidence and adds its own suite over the composition, which is the part that neither transformer can test.
+Both contracts belong to the transformer projects and not to Eikogram::Svg. Eikogram::Svg inherits the evidence and adds its own suite over the composition, which is the part that neither transformer can test.
 
 == The typed models below the transformers
 
@@ -95,7 +95,7 @@ Two compiled components exist in the dependency set, and neither of them convert
 
 The `svgpng` renderer is packaged per platform and performs the PNG output. link:../../reference/png/[PNG output] documents the renderer, the platform packages, and the consequence for a host on another platform.
 
-The `claricle-ffi` library is the compiled engine of the SVG transform pipeline, to which `Vectory::Runtime` dispatches. The library serves the composed transform steps of the SVG mapping and serves no format conversion. The variable `VECTORY_RUNTIME` selects the engine, and the default value `auto` falls back to Ruby when the library is absent, so a machine without the library loses no capability. A library that is present but fails to load raises an error instead of selecting Ruby silently.
+The `claricle-ffi` library is the compiled engine of the SVG transform pipeline, to which `Eikogram::Svg::Runtime` dispatches. The library serves the composed transform steps of the SVG mapping and serves no format conversion. The variable `EIKOGRAM_SVG_RUNTIME` selects the engine, and the default value `auto` falls back to Ruby when the library is absent, so a machine without the library loses no capability. A library that is present but fails to load raises an error instead of selecting Ruby silently.
 
 The `postscript` gem also accepts an optional compiled engine for its parser, and that engine is absent from a default installation. Its tests skip with an explicit reason when the engine is unavailable, and those skips do not establish parity between the two parsers.
 
@@ -103,12 +103,12 @@ The `postscript` gem also accepts an optional compiled engine for its parser, an
 
 The gem does not read PDF files and does not write them. A PDF conversion would need a third model and a fourth transformer, and neither exists in the dependency set.
 
-The gem does not invoke an external conversion tool. An earlier architecture of Vectory wrapped a desktop vector editor and a PostScript interpreter, and that architecture is no longer present in the source of the gem. The current source contains no reference to either program, and the environment variables that named their paths are no longer read.
+The gem does not invoke an external conversion tool. An earlier architecture of Eikogram::Svg wrapped a desktop vector editor and a PostScript interpreter, and that architecture is no longer present in the source of the gem. The current source contains no reference to either program, and the environment variables that named their paths are no longer read.
 
 The gem does not rasterize a vector drawing in order to convert it. Every vector conversion is a transformation between typed models, and the only rasterization in the gem is the PNG output, which is an explicit request rather than an intermediate step.
 
 == Next steps
 
-* link:../architecture/[Architecture] states how the object model of Vectory is arranged around the transformers.
+* link:../architecture/[Architecture] states how the object model of Eikogram::Svg is arranged around the transformers.
 * link:../../features/conversion/[Conversion] states which transformer performs which conversion.
 * link:../../features/external-dependencies/[External dependencies] states what the host has to provide.

@@ -35,7 +35,7 @@ Changed-file RuboCop with the actual inherited configuration passes for all 13
 Ruby files. After the lint changes, the seven affected specs pass **168 examples,
 0 failures**. Assertion-heavy examples were split without removing assertions.
 
-Draft PR: https://github.com/claricle/vectory/pull/80. At head `976a69f`, all nine
+Draft PR: https://github.com/eikogram/eikogram-svg-ruby/pull/80. At head `976a69f`, all nine
 Ruby/platform test jobs and the documentation build passed. The link checker
 failed before checking links because `docs/lychee.toml` repeated the `exclude`
 key; those entries are now consolidated and the configuration parses. The final
@@ -51,9 +51,9 @@ for the final head.
    the repository-dispatch credential/configuration failure.
 3. Standoc adoption is tracked at
    https://github.com/metanorma/metanorma-standoc/issues/1301 and depends on a
-   Vectory release containing #77.
-4. After #77 lands, #76's Vectory adapter must rebase and reconcile
-   `vectory.gemspec`, `lib/vectory.rb`, `README.adoc`, and
+   Eikogram::Svg release containing #77.
+4. After #77 lands, #76's Eikogram::Svg adapter must rebase and reconcile
+   `eikogram-svg.gemspec`, `lib/eikogram/svg.rb`, `README.adoc`, and
    `docs/reference/api.adoc`. Keep rendering distinct from content transforms.
 
 ## Standoc boundary

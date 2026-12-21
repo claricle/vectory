@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Dependency-direction guard for the vectory-rs workspace
-# (claricle/claricle#125, claricle/vectory#143).
+# (claricle/claricle#125, eikogram/eikogram-svg-ruby#143).
 #
 # The owner's model-driven law:
 #   * a super-model imports nothing format-specific;
@@ -16,7 +16,7 @@
 # must be classified in RULES below, so adding a crate forces an explicit
 # architecture decision instead of a silent edge.
 #
-# Usage (from the vectory root):
+# Usage (from the eikogram-svg root):
 #   ruby scripts/check_dep_direction.rb                  # check the real graph
 #   ruby scripts/check_dep_direction.rb --self-test      # negative tests
 #   ruby scripts/check_dep_direction.rb --metadata-file FILE
@@ -40,7 +40,7 @@ module DepDirection
       role: "super-model",
       note: "the Eikogram Drawing Model (EKM), the format-free vector drawing super-model; owns the projection traits and LossReport",
     },
-    "claricle-svg" => {
+    "eikogram-svg" => {
       role: "format-model",
       super_model: "eikogram",
       note: "the SVG format model: byte-faithful decode + serialize, the vector-manipulation engine, and the eikogram projection",
@@ -51,18 +51,18 @@ module DepDirection
     },
     "emf88-parity" => {
       role: "suite",
-      note: "the claricle/emf#88 byte-parity acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the claricle-svg eikogram projection to compare final bytes against the Ruby renderer",
-      allowed: %w[claricle-svg],
+      note: "the claricle/emf#88 byte-parity acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the eikogram-svg eikogram projection to compare final bytes against the Ruby renderer",
+      allowed: %w[eikogram-svg],
     },
     "emf90-parity" => {
       role: "suite",
-      note: "the claricle/emf#90 round-trip acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the claricle-svg eikogram projection to compare final bytes against the Ruby pipeline",
-      allowed: %w[claricle-svg],
+      note: "the claricle/emf#90 round-trip acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the eikogram-svg eikogram projection to compare final bytes against the Ruby pipeline",
+      allowed: %w[eikogram-svg],
     },
     "claricle-ffi" => {
       role: "binding",
-      note: "the one C ABI over the claricle hub models: the claricle-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> claricle-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); claricle-emf is an external crates.io dependency, not a workspace crate",
-      allowed: %w[claricle-svg],
+      note: "the one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> eikogram-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); claricle-emf is an external crates.io dependency, not a workspace crate",
+      allowed: %w[eikogram-svg],
     },
   }.freeze
 
@@ -169,35 +169,35 @@ module DepDirection
     emf_model_rules = rules.merge("claricle-emf" => { role: "format-model", super_model: "eikogram" })
     [
       { description: "the current graph shape is legal",
-        members: %w[eikogram claricle-svg claricle],
-        edges: [%w[claricle-svg eikogram normal], %w[claricle claricle-svg normal], %w[claricle eikogram normal]],
+        members: %w[eikogram eikogram-svg claricle],
+        edges: [%w[eikogram-svg eikogram normal], %w[claricle eikogram-svg normal], %w[claricle eikogram normal]],
         expected: [] },
       { description: "a format model may import its own super-model",
-        members: %w[eikogram claricle-svg], edges: [%w[claricle-svg eikogram normal]],
+        members: %w[eikogram eikogram-svg], edges: [%w[eikogram-svg eikogram normal]],
         expected: [] },
       { description: "a format model may not import another format model",
         rules: emf_model_rules,
-        members: %w[eikogram claricle-svg claricle-emf],
-        edges: [%w[claricle-svg claricle-emf normal]],
-        expected: [/ILLEGAL EDGE: claricle-svg --\(normal\)--> claricle-emf/] },
+        members: %w[eikogram eikogram-svg claricle-emf],
+        edges: [%w[eikogram-svg claricle-emf normal]],
+        expected: [/ILLEGAL EDGE: eikogram-svg --\(normal\)--> claricle-emf/] },
       { description: "a format model may not import a transformer",
         rules: rules.merge("emf-transformer" => { role: "transformer", allowed: %w[eikogram] }),
-        members: %w[eikogram claricle-svg emf-transformer],
-        edges: [%w[claricle-svg emf-transformer normal]],
-        expected: [/ILLEGAL EDGE: claricle-svg --\(normal\)--> emf-transformer/] },
+        members: %w[eikogram eikogram-svg emf-transformer],
+        edges: [%w[eikogram-svg emf-transformer normal]],
+        expected: [/ILLEGAL EDGE: eikogram-svg --\(normal\)--> emf-transformer/] },
       { description: "the super-model imports nothing format-specific",
-        members: %w[eikogram claricle-svg], edges: [%w[eikogram claricle-svg normal]],
-        expected: [/ILLEGAL EDGE: eikogram --\(normal\)--> claricle-svg/] },
+        members: %w[eikogram eikogram-svg], edges: [%w[eikogram eikogram-svg normal]],
+        expected: [/ILLEGAL EDGE: eikogram --\(normal\)--> eikogram-svg/] },
       { description: "the hub imports all",
-        members: %w[eikogram claricle-svg claricle claricle-ffi],
-        edges: [%w[claricle eikogram normal], %w[claricle claricle-svg normal], %w[claricle claricle-ffi normal]],
+        members: %w[eikogram eikogram-svg claricle claricle-ffi],
+        edges: [%w[claricle eikogram normal], %w[claricle eikogram-svg normal], %w[claricle claricle-ffi normal]],
         expected: [] },
       { description: "nothing depends on the hub",
-        members: %w[eikogram claricle-svg claricle],
-        edges: [%w[claricle-svg claricle normal]],
-        expected: [/ILLEGAL EDGE: claricle-svg --\(normal\)--> claricle/] },
+        members: %w[eikogram eikogram-svg claricle],
+        edges: [%w[eikogram-svg claricle normal]],
+        expected: [/ILLEGAL EDGE: eikogram-svg --\(normal\)--> claricle/] },
       { description: "an unclassified crate fails the check",
-        members: %w[eikogram claricle-svg svg-engine], edges: [],
+        members: %w[eikogram eikogram-svg svg-engine], edges: [],
         expected: [/UNCLASSIFIED CRATE: svg-engine/] },
     ].map { |case_data| case_data.merge(rules: case_data.fetch(:rules, rules)) }
   end
