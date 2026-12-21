@@ -84,11 +84,35 @@ module Vectory
           if svg_namespace.call(child)
             scan_properties(child)
             record_skipped(child)
-            scan_children(child, svg_namespace) if CONTAINERS.include?(child.name)
+            scan_nested(child, svg_namespace)
           else
-            record("<#{child.name}>", child["id"], "element is not in the SVG namespace")
+            record_foreign(child)
           end
         end
+      end
+
+      def scan_nested(element, svg_namespace)
+        if CONTAINERS.include?(element.name)
+          scan_children(element, svg_namespace)
+        elsif element.name == "text"
+          scan_spans(element, svg_namespace)
+        end
+      end
+
+      # Text only draws its own characters and <tspan> descendants.
+      def scan_spans(element, svg_namespace)
+        element.element_children.each do |child|
+          next record_foreign(child) unless svg_namespace.call(child)
+
+          scan_properties(child)
+          next scan_spans(child, svg_namespace) if child.name == "tspan"
+
+          record("<#{child.name}>", child["id"], "#{child.name} inside <text> is not rendered")
+        end
+      end
+
+      def record_foreign(element)
+        record("<#{element.name}>", element["id"], "element is not in the SVG namespace")
       end
 
       def record_skipped(element)

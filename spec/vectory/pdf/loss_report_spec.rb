@@ -86,6 +86,22 @@ RSpec.describe Vectory::Pdf::LossReport do
     expect(pdf.losses.map { |loss| [loss.construct, loss.id] }).to eq([["<style>", "sheet"]])
   end
 
+  it "declares unsupported paint and effects on <tspan>, nested ones included" do
+    pdf = render(<<~BODY)
+      <text y="20"><tspan id="ts" fill="url(#g)"><tspan id="deep" filter="url(#f)" mask="url(#m)"/></tspan></text>
+    BODY
+
+    expect(pdf.losses.map { |loss| [loss.construct, loss.id] })
+      .to contain_exactly(%w[fill ts], %w[filter deep], %w[mask deep])
+  end
+
+  it "declares non-tspan children of <text>, which are not drawn" do
+    pdf = render(%(<text id="tx"><a id="aa"/><textPath id="tp"/><tspan/></text>))
+
+    expect(pdf.losses.map { |loss| [loss.construct, loss.id] })
+      .to contain_exactly(["<a>", "aa"], ["<textPath>", "tp"])
+  end
+
   it "reports no losses for supported constructs only" do
     pdf = render(<<~BODY)
       <rect id="a" width="40" height="40" fill="red" stroke="blue" opacity="0.5"/>
