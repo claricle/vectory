@@ -26,7 +26,7 @@ class PngShellCheck
     shell = File.expand_path(@options.fetch(:shell))
     verify_package(shell, "ruby", @options.fetch(:sha256))
     packages = @options[:shell_only] ? [shell] : release_packages(shell)
-    Dir.mktmpdir("vectory-png-shell-") do |directory|
+    Dir.mktmpdir("eikogram-svg-png-shell-") do |directory|
       check_selection(directory, packages) unless @options[:shell_only]
       selection_notice if @options[:shell_only]
       check_downstream(directory, shell)
@@ -111,7 +111,7 @@ class PngShellCheck
   # svgpng is deliberately excluded so Bundler must install the supplied package.
   def seed_dependencies(home)
     Gem::Specification.each do |spec|
-      next if spec.name == "svgpng" || spec.name == "vectory" || spec.default_gem?
+      next if spec.name == "svgpng" || spec.name == "eikogram-svg" || spec.default_gem?
 
       link_dependency(home, spec)
     end
@@ -145,7 +145,7 @@ class PngShellCheck
       source "https://rubygems.org"
       gem "svgpng", "= 0.1.0"
     GEMFILE
-    # An isolated Gemfile avoids pretending Vectory's unrelated native dependencies
+    # An isolated Gemfile avoids pretending Eikogram::Svg's unrelated native dependencies
     # are installable on this synthetic platform. Bundler still resolves real gems.
     launcher = <<~RUBY
       require "rubygems"
@@ -182,7 +182,7 @@ class PngShellCheck
     location = File.join(directory, "downstream")
     environment = prepare_bundle(location, [shell], <<~GEMFILE)
       source "https://rubygems.org"
-      gem "vectory", path: #{@root.inspect}
+      gem "eikogram-svg", path: #{@root.inspect}
       gem "svgpng", "= 0.1.0", force_ruby_platform: true
     GEMFILE
     execute(environment, location, @bundler, "install", "--local", "--no-cache", "--quiet")
@@ -197,7 +197,7 @@ class PngShellCheck
   end
 
   def check_conversions(environment, location)
-    cli = File.join(@root, "exe", "vectory")
+    cli = File.join(@root, "exe", "eikogram-svg")
     execute(environment, location, @bundler, "exec", "ruby", cli,
             "convert", "input.eps", "--format", "svg", "--output", "output.svg")
     svg = File.join(location, "output.svg")

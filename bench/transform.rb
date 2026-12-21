@@ -14,13 +14,13 @@ module TransformBench
   def operation(id, data)
     case id
     when "svg-parse"
-      -> { Vectory::SvgDocument.new(data) }
+      -> { Eikogram::Svg::SvgDocument.new(data) }
     when "svg-serialize"
-      document = Vectory::SvgDocument.new(data)
+      document = Eikogram::Svg::SvgDocument.new(data)
       -> { document.content }
     else
       klass = { "transform/emf" => :Emf, "transform/eps" => :Eps, "transform/ps" => :Ps }
-      source = Vectory.const_get(klass.fetch(id))
+      source = Eikogram::Svg.const_get(klass.fetch(id))
       -> { source.from_content(data).to_svg.content }
     end
   end
@@ -91,7 +91,7 @@ module TransformBench
   end
 
   def worker(id)
-    require "vectory"
+    require "eikogram/svg"
     measure(operation(id, input_bytes(id)))
   end
 
@@ -129,7 +129,7 @@ module TransformBench
       commit: sha.strip,
       environment: { arch: RbConfig::CONFIG["host_cpu"], cpu: cpu || "unknown",
                      os: RbConfig::CONFIG["host_os"], ruby: RUBY_VERSION },
-      repo: "claricle/vectory", schema: CheckBudgets::SCHEMA }
+      repo: "eikogram/eikogram-svg-ruby", schema: CheckBudgets::SCHEMA }
   end
 end
 

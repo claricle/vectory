@@ -5,8 +5,8 @@
 //! the super-model (claricle/claricle#125):
 //!
 //! ```text
-//! claricle-svg -> eikogram -> claricle-emf     (SVG -> EMF)
-//! claricle-emf -> eikogram -> claricle-svg     (EMF -> SVG)
+//! eikogram-svg -> eikogram -> claricle-emf     (SVG -> EMF)
+//! claricle-emf -> eikogram -> eikogram-svg     (EMF -> SVG)
 //! ```
 //!
 //! [`convert`] takes the bytes, the source [`Format`], and the target
@@ -23,9 +23,9 @@
 
 use std::fmt;
 
-pub use claricle_svg::eikogram::SvgSource;
-pub use claricle_svg::{Document as SvgDocument, Error as SvgError, Profile as SvgProfile};
 pub use eikogram::{Drawing, FromDrawing, LossEntry, LossReport, ToDrawing};
+pub use eikogram_svg::eikogram::SvgSource;
+pub use eikogram_svg::{Document as SvgDocument, Error as SvgError, Profile as SvgProfile};
 
 /// A supported vector/raster format on the hub's boundary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -108,7 +108,7 @@ pub fn convert(bytes: &[u8], from: Format, to: Format) -> Result<(Vec<u8>, LossR
     }
 }
 
-/// SVG bytes -> Drawing (the claricle-svg `ToDrawing` projection) -> EMF
+/// SVG bytes -> Drawing (the eikogram-svg `ToDrawing` projection) -> EMF
 /// bytes (the claricle-emf eikogram lowering).
 fn svg_to_emf(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
     let source = std::str::from_utf8(bytes).map_err(|error| Error::Decode {
@@ -127,7 +127,7 @@ fn svg_to_emf(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
 }
 
 /// EMF bytes -> Drawing (the claricle-emf `ToDrawing` projection) -> SVG
-/// bytes (the claricle-svg `FromDrawing` projection and its EmfsvgSvgBuilder
+/// bytes (the eikogram-svg `FromDrawing` projection and its EmfsvgSvgBuilder
 /// profile).
 fn emf_to_svg(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
     let document =
@@ -141,6 +141,6 @@ fn emf_to_svg(bytes: &[u8]) -> Result<(Vec<u8>, LossReport), Error> {
         .to_drawing()
         .map_err(|loss| Error::Projection { loss })?;
     let svg = SvgDocument::from_drawing(&drawing).map_err(|loss| Error::Projection { loss })?;
-    let bytes = claricle_svg::serialize(&svg, SvgProfile::EmfsvgSvgBuilder).into_bytes();
+    let bytes = eikogram_svg::serialize(&svg, SvgProfile::EmfsvgSvgBuilder).into_bytes();
     Ok((bytes, LossReport::faithful()))
 }

@@ -7,7 +7,7 @@
   "required": ["cases", "commit", "environment", "repo", "schema"],
   "properties": {
     "schema": { "const": "eikogram-bench-summary/1" },
-    "repo": { "const": "claricle/vectory" },
+    "repo": { "const": "eikogram/eikogram-svg-ruby" },
     "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
     "environment": {
       "type": "object",

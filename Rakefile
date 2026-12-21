@@ -19,10 +19,10 @@ end
 # the native:<platform> tasks (rakelib/native.rake) package the platform
 # gem into pkg/, and this — its tail — proves the source gem still builds
 # binary-free beside it (the gemspec guard holds without
-# VECTORY_VENDOR_CDYLIB).
+# EIKOGRAM_SVG_VENDOR_CDYLIB).
 desc "Build the binary-free source gem (the rb-sys-dock build command's tail)"
 task :gem do
-  sh "gem", "build", "vectory.gemspec"
+  sh "gem", "build", "eikogram-svg.gemspec"
 end
 
 # require "rubocop/rake_task"

@@ -2,9 +2,9 @@
 # frozen_string_literal: true
 
 # One-shot fixture regeneration script.
-# Run from the vectory root: `bundle exec ruby scripts/regenerate_fixtures.rb`
+# Run from the eikogram-svg root: `bundle exec ruby scripts/regenerate_fixtures.rb`
 
-require_relative "../lib/vectory"
+require_relative "../lib/eikogram-svg"
 
 Pairs = [
   ["spec/examples/emf2eps/img.emf", :to_eps, "spec/examples/emf2eps/ref.eps"],
@@ -24,7 +24,7 @@ Pairs.each do |input, method, output|
   ext = File.extname(input).delete(".")
   klass_name = { "emf" => "Emf", "eps" => "Eps", "ps" => "Ps",
                  "svg" => "Svg" }.fetch(ext)
-  klass = Vectory.const_get(klass_name)
+  klass = Eikogram::Svg.const_get(klass_name)
   result = klass.from_path(input).public_send(method)
   File.binwrite(output, result.content)
   puts "[OK] #{input} -> #{output} (#{result.content.bytesize} bytes)"

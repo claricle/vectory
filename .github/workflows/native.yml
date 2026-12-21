@@ -1,7 +1,7 @@
-# The native lane (lane 3, claricle/vectory#99): the Rust SVG model from
+# The native lane (lane 3, eikogram/eikogram-svg-ruby#99): the Rust SVG model from
 # this repository's vectory-rs workspace, built from the pinned workspace
-# rev (VECTORY_RS_REF — the ETASSIA_RS_REF pattern, pointed at claricle/
-# vectory's own rev) and driven through Vectory::Runtime in `native` mode.
+# rev (VECTORY_RS_REF — the ETASSIA_RS_REF pattern, pointed at
+# eikogram/eikogram-svg-ruby's own rev) and driven through Eikogram::Svg::Runtime in `native` mode.
 # Every other CI job (the cimas rake workflow) runs without the library
 # and so proves the pure-Ruby path. Linux only: Ruby and Rust must share
 # a libm.
@@ -47,13 +47,13 @@ jobs:
 
       - name: Native ledger and runtime-switch specs under the demanded engine
         env:
-          VECTORY_NATIVE_LIB: ${{ github.workspace }}/vectory-rs-pinned/vectory-rs/target/release/libvectory_ffi.so
-          VECTORY_RUNTIME: native
+          EIKOGRAM_SVG_NATIVE_LIB: ${{ github.workspace }}/vectory-rs-pinned/vectory-rs/target/release/libvectory_ffi.so
+          EIKOGRAM_SVG_RUNTIME: native
         run: >-
-          bundle exec rspec spec/vectory/runtime_spec.rb
-          spec/vectory/runtime_native_ledger_spec.rb
+          bundle exec rspec spec/eikogram/svg/runtime_spec.rb
+          spec/eikogram/svg/runtime_native_ledger_spec.rb
 
       - name: Per-platform smoke manipulates one corpus SVG natively
         env:
-          VECTORY_RUNTIME: auto
+          EIKOGRAM_SVG_RUNTIME: auto
         run: bundle exec rake native:smoke

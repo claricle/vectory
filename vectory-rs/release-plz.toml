@@ -3,7 +3,7 @@
 # Automatic versioning and changelog generation from conventional commits.
 # See: https://release-plz.dev/docs/config
 #
-# Publishable crates: eikogram and claricle-svg. The claricle hub is held
+# Publishable crates: eikogram and eikogram-svg. The claricle hub is held
 # from publication until claricle-emf publishes: it composes the EMF
 # projection through claricle-emf, pinned by git rev (publish = false).
 # claricle-ffi ships through the rubygems platform gems; emf88-parity and

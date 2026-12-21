@@ -6,37 +6,37 @@ has_children: true
 ---
 = Understanding
 
-This section states how Vectory is built.
+This section states how Eikogram::Svg is built.
 
 == Purpose
 
-This section explains the internal arrangement of Vectory, which is the arrangement of the object model around three transformer gems. The section is written for a maintainer of the gem, for the author of a downstream converter, and for any reader who has to explain why a conversion takes the path it takes.
+This section explains the internal arrangement of Eikogram::Svg, which is the arrangement of the object model around three transformer gems. The section is written for a maintainer of the gem, for the author of a downstream converter, and for any reader who has to explain why a conversion takes the path it takes.
 
 A reader who only wants to perform a conversion needs the link:../getting-started/[Getting Started] section and the link:../reference/[Reference] section. Nothing on these two pages is required in order to use the gem.
 
 == Architecture
 
-link:architecture/[Architecture] states how the object model of Vectory is arranged.
+link:architecture/[Architecture] states how the object model of Eikogram::Svg is arranged.
 
 The page covers the class hierarchy, the factory methods, the conversion methods, the lifecycle of an image object, and the separation of concerns that keeps the object model apart from the transformers. It states what each part owns and what it deliberately does not own.
 
 == Transformer architecture
 
-link:transformers/[Transformer Architecture] states how the three transformer gems convert a drawing and how Vectory composes them.
+link:transformers/[Transformer Architecture] states how the three transformer gems convert a drawing and how Eikogram::Svg composes them.
 
 The page explains why a conversion needs a typed model of each format, how SVG serves as the pivot of every composed conversion, how each transformer establishes its compatibility, and which compiled components exist in the dependency set. The page also states what the architecture excludes, which are PDF conversion, external conversion tools, and rasterization as an intermediate step.
 
 == The two external interfaces
 
-The link:../reference/cli/[Command-line reference] documents the `vectory` program, which is a Thor command with one task. The program detects the input format from the file content, refuses the three conversions that Vectory does not perform, and reports every failure as a message with a documented exit status.
+The link:../reference/cli/[Command-line reference] documents the `eikogram-svg` program, which is a Thor command with one task. The program detects the input format from the file content, refuses the three conversions that Eikogram::Svg does not perform, and reports every failure as a message with a documented exit status.
 
-The link:../reference/api/[Ruby API reference] documents the `Vectory` module, which is the object model that the command line also uses. The two interfaces call the same conversion methods, so they cannot disagree about what is supported.
+The link:../reference/api/[Ruby API reference] documents the `Eikogram::Svg` module, which is the object model that the command line also uses. The two interfaces call the same conversion methods, so they cannot disagree about what is supported.
 
 == The evidence for compatibility
 
 Each transformer proves its own compatibility, and the two vector transformers prove it in different ways.
 
-The `emfsvg` transformer enforces compatibility with strict byte comparisons against a pinned corpus and against committed SVG artifacts. The `postsvg` transformer proves its reverse direction with a round-trip contract over a pinned SVG corpus, and it checks the model leg and the painted-geometry leg independently. Vectory adds its own suite over the composition of the transformers and over the conversion table of the command line.
+The `emfsvg` transformer enforces compatibility with strict byte comparisons against a pinned corpus and against committed SVG artifacts. The `postsvg` transformer proves its reverse direction with a round-trip contract over a pinned SVG corpus, and it checks the model leg and the painted-geometry leg independently. Eikogram::Svg adds its own suite over the composition of the transformers and over the conversion table of the command line.
 
 link:transformers/[Transformer Architecture] states the arrangements in full, and link:../features/conversion/[Conversion] states which transformer performs which conversion.
 
@@ -46,6 +46,6 @@ link:../features/external-dependencies/[External dependencies] states the requir
 
 == See also
 
-* link:../features/[Features] states what Vectory does with a loaded drawing.
+* link:../features/[Features] states what Eikogram::Svg does with a loaded drawing.
 * link:../guides/[Guides] resolves failures.
 * link:../reference/[Reference] documents each conversion pair and both interfaces.

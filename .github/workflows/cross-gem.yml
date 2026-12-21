@@ -1,4 +1,4 @@
-# The cross-gem matrix (claricle/vectory#109): platform gems of vectory
+# The cross-gem matrix (eikogram/eikogram-svg-ruby#109): platform gems of eikogram-svg
 # carrying the vendored claricle-ffi cdylib, on the etassia-rs shape —
 # one rb-sys-dock container job per rakelib/native.rake table platform
 # (all builds on ubuntu runners; rb-sys-dock ships the cross toolchains),
@@ -33,7 +33,7 @@ on:
       - ".github/workflows/cross-gem.yml"
       - "Rakefile"
       - "rakelib/native.rake"
-      - "vectory.gemspec"
+      - "eikogram-svg.gemspec"
       - "scripts/smoke_native.rb"
       - "vectory-rs/**"
   workflow_dispatch:
@@ -62,13 +62,13 @@ jobs:
           ruby-version: "3.4"
 
       # Drives `rake native:$RUBY_TARGET gem` inside the rb-sys-dock
-      # container (the vendored-cdylib tasks set VECTORY_VENDOR_CDYLIB
-      # themselves); VECTORY_VENDOR_CDYLIB here documents the intent on
+      # container (the vendored-cdylib tasks set EIKOGRAM_SVG_VENDOR_CDYLIB
+      # themselves); EIKOGRAM_SVG_VENDOR_CDYLIB here documents the intent on
       # the host side, as the etassia-rs workflow does.
       - uses: oxidize-rb/actions/cross-gem@v1
         id: cross-gem
         env:
-          VECTORY_VENDOR_CDYLIB: "1"
+          EIKOGRAM_SVG_VENDOR_CDYLIB: "1"
         with:
           platform: ${{ matrix.platform }}
           ruby-versions: "3.4"
@@ -111,20 +111,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gem install --no-document pkg/vectory-*-${{ matrix.platform }}.gem
+          gem install --no-document pkg/eikogram-svg-*-${{ matrix.platform }}.gem
           gem install --no-document -v "~> 0.1.7" canon
 
       # The vendored cdylib must be inside the installed gem and must be
-      # the engine Vectory::Native picks up (etassia-rs's installed-gem
+      # the engine Eikogram::Svg::Native picks up (etassia-rs's installed-gem
       # check).
       - name: Verify the engine loads from inside the installed gem
         shell: bash
         run: |
           ruby -e '
-            require "vectory"
-            spec = Gem.loaded_specs.fetch("vectory")
+            require "eikogram/svg"
+            spec = Gem.loaded_specs.fetch("eikogram-svg")
             abort "FAIL: installed platform is #{spec.platform}, expected ${{ matrix.platform }}" unless spec.platform.to_s == "${{ matrix.platform }}"
-            path = Vectory::Native.library_path or abort "FAIL: no vendored cdylib in the installed gem"
+            path = Eikogram::Svg::Native.library_path or abort "FAIL: no vendored cdylib in the installed gem"
             unless File.expand_path(path).start_with?(File.expand_path(spec.full_gem_path))
               abort "FAIL: engine #{path} is not inside #{spec.full_gem_path}"
             end
@@ -136,16 +136,16 @@ jobs:
       - name: Smoke one corpus SVG natively (roundtrip + svg_cleanup)
         shell: bash
         env:
-          VECTORY_RUNTIME: auto
+          EIKOGRAM_SVG_RUNTIME: auto
         run: |
           set -euo pipefail
-          dylib=$(ruby -r vectory -e 'puts Vectory::Native.library_path')
+          dylib=$(ruby -r eikogram-svg -e 'puts Eikogram::Svg::Native.library_path')
           ruby scripts/smoke_native.rb "$dylib" \
             spec/fixtures/svg_transform/pipeline_inputs/selected.svg \
             spec/fixtures/svg_transform/pipeline_inputs/selected.svg
 
   # Push the platform gems to rubygems.org (RUBYGEMS_API_KEY secret, the
-  # owner key for the vectory record): run when the workflow is dispatched
+  # owner key for the eikogram-svg record): run when the workflow is dispatched
   # on a v-tag (or triggered by a tag push). The source (ruby) gem stays
   # the release.yml trusted-publishing path.
   publish:

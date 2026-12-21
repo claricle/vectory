@@ -2,25 +2,25 @@
 layout: default
 title: Home
 nav_order: 1
-description: "Vectory: Vector image conversion library for Ruby"
+description: "Eikogram::Svg: Vector image conversion library for Ruby"
 permalink: /
 ---
-= Vectory Documentation
+= Eikogram::Svg Documentation
 :toc: macro
 :toclevels: 2
 
 [.lead]
-Vectory is a Ruby gem that converts vector drawings between Encapsulated PostScript (EPS), PostScript (PS), Enhanced Metafile (EMF) and Scalable Vector Graphics (SVG) in both directions, and that renders Portable Network Graphics (PNG) output from each of those four formats.
+Eikogram::Svg is a Ruby gem that converts vector drawings between Encapsulated PostScript (EPS), PostScript (PS), Enhanced Metafile (EMF) and Scalable Vector Graphics (SVG) in both directions, and that renders Portable Network Graphics (PNG) output from each of those four formats.
 
 toc::[]
 
-== The problem Vectory addresses
+== The problem Eikogram::Svg addresses
 
 Vector drawings arrive in the formats that their authoring tools emit, and those formats rarely agree. A figure prepared in a Microsoft Windows application is an EMF file, a figure exported from a desktop publishing tool is an EPS or a PS file, and a figure written for the web is an SVG file. A document pipeline that accepts figures from several sources therefore has to read all of these formats and has to write the one format that its renderer accepts.
 
 The conventional answer to this problem installs a desktop vector editor on the host and drives it from a command line. That answer places a large graphical application on every machine that performs a conversion, including continuous integration machines and container images, and it makes the converted bytes depend on the version of that application.
 
-Vectory answers the problem inside Ruby. Every conversion is a model-to-model transformation between typed representations of the source format and the target format, and no conversion in Vectory starts an external process. The command-line interface and the Ruby interface call the same conversions, so the two interfaces cannot disagree about what is supported.
+Eikogram::Svg answers the problem inside Ruby. Every conversion is a model-to-model transformation between typed representations of the source format and the target format, and no conversion in Eikogram::Svg starts an external process. The command-line interface and the Ruby interface call the same conversions, so the two interfaces cannot disagree about what is supported.
 
 == Supported conversions
 
@@ -43,17 +43,17 @@ The input format is detected from the content of the file rather than from its n
 |`eps`, `ps`, `emf`, `png`
 |===
 
-The command `vectory --help` prints the same table, and a specification in the test suite compares the table with the conversion methods that the format classes define, so the table cannot drift away from the code.
+The command `eikogram-svg --help` prints the same table, and a specification in the test suite compares the table with the conversion methods that the format classes define, so the table cannot drift away from the code.
 
-Vectory does not read Portable Document Format (PDF) files and does not write them. The output format `pdf` is refused with exit status 3 and the message that begins `Unsupported output format 'pdf'`.
+Eikogram::Svg does not read Portable Document Format (PDF) files and does not write them. The output format `pdf` is refused with exit status 3 and the message that begins `Unsupported output format 'pdf'`.
 
 == Two interfaces
 
-Vectory exposes one command-line program and one Ruby interface, and both are installed by the same gem.
+Eikogram::Svg exposes one command-line program and one Ruby interface, and both are installed by the same gem.
 
-The command-line program is `vectory`. It accepts one input file and one output format, it prints its own help text from the conversion table above, and it reports every failure as a message with a documented exit status instead of a stack trace. See link:reference/cli/[Command-line reference].
+The command-line program is `eikogram-svg`. It accepts one input file and one output format, it prints its own help text from the conversion table above, and it reports every failure as a message with a documented exit status instead of a stack trace. See link:reference/cli/[Command-line reference].
 
-The Ruby interface is the `Vectory` module. A caller loads a drawing into a format object with a factory method and converts it with a `to_<format>` method, and the result is an object of the target format class that can be written to a file, inspected, or converted again. See link:reference/api/[Ruby API reference].
+The Ruby interface is the `Eikogram::Svg` module. A caller loads a drawing into a format object with a factory method and converts it with a `to_<format>` method, and the result is an object of the target format class that can be written to a file, inspected, or converted again. See link:reference/api/[Ruby API reference].
 
 == Navigation
 
@@ -91,28 +91,28 @@ link:guides/error-handling/[Error handling] lists every error class with its cau
 === By format
 
 EPS (Encapsulated PostScript)::
-A PostScript language file that carries a `%%BoundingBox` comment. Vectory reads it with the postsvg transformer. See link:reference/eps-svg/[EPS and SVG].
+A PostScript language file that carries a `%%BoundingBox` comment. Eikogram::Svg reads it with the postsvg transformer. See link:reference/eps-svg/[EPS and SVG].
 
 PS (PostScript)::
-A PostScript language file without the encapsulation header. Vectory reads it with the postsvg transformer. See link:reference/ps-svg/[PS and SVG].
+A PostScript language file without the encapsulation header. Eikogram::Svg reads it with the postsvg transformer. See link:reference/ps-svg/[PS and SVG].
 
 EMF (Enhanced Metafile)::
-A binary Windows metafile of graphics-device-interface records. Vectory reads it with the emfsvg transformer. See link:reference/emf-svg/[EMF and SVG].
+A binary Windows metafile of graphics-device-interface records. Eikogram::Svg reads it with the emfsvg transformer. See link:reference/emf-svg/[EMF and SVG].
 
 SVG (Scalable Vector Graphics)::
-An XML document. Vectory parses it with the leptris XML library, and every conversion between two non-SVG formats passes through it. See link:reference/api/[Ruby API reference].
+An XML document. Eikogram::Svg parses it with the leptris XML library, and every conversion between two non-SVG formats passes through it. See link:reference/api/[Ruby API reference].
 
 PNG (Portable Network Graphics)::
-A raster image that Vectory writes and never reads. See link:reference/png/[PNG output].
+A raster image that Eikogram::Svg writes and never reads. See link:reference/png/[PNG output].
 
 == Requirements
 
 The host has to provide a Ruby interpreter and nothing else. The gem declares Ruby 3.1 or later as its `required_ruby_version`, and two of its dependencies declare Ruby 3.2 or later, which are the `svgpng` renderer and the `fontisan` gem that `emfsvg` brings. A Ruby of version 3.2 or later is therefore what the complete dependency set resolves on.
 
-The gem installs its own format transformers as Ruby dependencies, and those transformers are `postsvg` for PostScript and EPS, `emfsvg` for EMF, and `svgpng` for PNG rendering. Vectory does not require a vector editor, a PostScript interpreter, or any other conversion tool on the host. The gem contains no reference to such a tool, and no conversion starts a process outside the Ruby interpreter.
+The gem installs its own format transformers as Ruby dependencies, and those transformers are `postsvg` for PostScript and EPS, `emfsvg` for EMF, and `svgpng` for PNG rendering. Eikogram::Svg does not require a vector editor, a PostScript interpreter, or any other conversion tool on the host. The gem contains no reference to such a tool, and no conversion starts a process outside the Ruby interpreter.
 
-PNG rendering is the one operation that needs a compiled library. That library is packaged inside the platform-specific `svgpng` gem for seven targets, which are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`, and no compiler is involved at installation. On any other platform RubyGems selects a Ruby shell package of the same version; every non-PNG conversion continues to work, and a PNG request raises `Vectory::UnsupportedPlatformError`. link:features/external-dependencies/[External dependencies] states the complete requirement.
+PNG rendering is the one operation that needs a compiled library. That library is packaged inside the platform-specific `svgpng` gem for seven targets, which are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`, and no compiler is involved at installation. On any other platform RubyGems selects a Ruby shell package of the same version; every non-PNG conversion continues to work, and a PNG request raises `Eikogram::Svg::UnsupportedPlatformError`. link:features/external-dependencies/[External dependencies] states the complete requirement.
 
 == Getting help
 
-A defect report or a question belongs in the issue tracker of the repository at https://github.com/claricle/vectory/issues[github.com/claricle/vectory/issues]. The source of this documentation is the `docs` directory of the same repository, and the documentation is published from the `main` branch by the `docs` workflow.
+A defect report or a question belongs in the issue tracker of the repository at https://github.com/eikogram/eikogram-svg-ruby/issues[github.com/eikogram/eikogram-svg-ruby/issues]. The source of this documentation is the `docs` directory of the same repository, and the documentation is published from the `main` branch by the `docs` workflow.

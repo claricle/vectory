@@ -1,9 +1,9 @@
 //! # eikogram — the Vector Image Model (VIM)
 //!
-//! The format-neutral vector drawing super-model (claricle/vectory#102): one
+//! The format-neutral vector drawing super-model (eikogram/eikogram-svg-ruby#102): one
 //! internal model for DRAWING semantics, of which file formats are encodings.
 //! SVG is one serialization of it (the `eikogram` projection in the
-//! `claricle-svg` SVG model); EMF is another encoding (the emf workspace's
+//! `eikogram-svg` SVG model); EMF is another encoding (the emf workspace's
 //! projection); pixel rasterization is a third lane.
 //!
 //! ## The projection contract
@@ -53,7 +53,7 @@
 //! ## Boundaries
 //!
 //! Pure data; deterministic construction; zero format concepts. EMF mapping
-//! lives in the emf workspace; SVG projection lives in the `claricle-svg`
+//! lives in the emf workspace; SVG projection lives in the `eikogram-svg`
 //! crate; this crate serializes nothing.
 
 pub mod drawing;

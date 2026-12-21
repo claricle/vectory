@@ -23,8 +23,8 @@ name = "claricle"
 version = "0.1.0"
 dependencies = [
  "claricle-emf",
- "claricle-svg",
  "eikogram",
+ "eikogram-svg",
 ]
 
 [[package]]
@@ -42,18 +42,10 @@ name = "claricle-ffi"
 version = "0.1.0"
 dependencies = [
  "claricle-emf",
- "claricle-svg",
+ "eikogram-svg",
  "libloading",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "claricle-svg"
-version = "0.2.0"
-dependencies = [
- "eikogram",
- "quick-xml",
 ]
 
 [[package]]
@@ -61,11 +53,19 @@ name = "eikogram"
 version = "0.1.0"
 
 [[package]]
+name = "eikogram-svg"
+version = "0.2.0"
+dependencies = [
+ "eikogram",
+ "quick-xml",
+]
+
+[[package]]
 name = "emf88-parity"
 version = "0.1.0"
 dependencies = [
  "claricle-emf",
- "claricle-svg",
+ "eikogram-svg",
 ]
 
 [[package]]
@@ -73,7 +73,7 @@ name = "emf90-parity"
 version = "0.1.0"
 dependencies = [
  "claricle-emf",
- "claricle-svg",
+ "eikogram-svg",
 ]
 
 [[package]]

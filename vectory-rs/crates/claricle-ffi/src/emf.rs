@@ -8,7 +8,7 @@
 //!
 //! ```text
 //! EMF bytes -> claricle-emf (the EMF model) -> its eikogram projection (the
-//!           VIM) -> claricle-svg (its eikogram module, EmfsvgSvgBuilder
+//!           VIM) -> eikogram-svg (its eikogram module, EmfsvgSvgBuilder
 //!           profile) -> SVG bytes
 //! ```
 //!
@@ -59,7 +59,7 @@ use std::ffi::c_char;
 use std::slice;
 
 use claricle_emf::eikogram::{render, RenderFailure, RenderOptions};
-use claricle_svg::eikogram::drawing_to_svg_string;
+use eikogram_svg::eikogram::drawing_to_svg_string;
 
 /// Statuses the ABI answers with. Distinct from the JSON error body so the
 /// loader can raise named Ruby classes without string-matching.
@@ -90,7 +90,7 @@ impl EikogramBuf {
 enum ConversionFailure {
     Parsing(claricle_emf::ParseFailure),
     Rendering(RenderFailure),
-    Serializing(claricle_svg::Error),
+    Serializing(eikogram_svg::Error),
 }
 
 impl From<claricle_emf::ParseFailure> for ConversionFailure {
@@ -105,8 +105,8 @@ impl From<RenderFailure> for ConversionFailure {
     }
 }
 
-impl From<claricle_svg::Error> for ConversionFailure {
-    fn from(error: claricle_svg::Error) -> Self {
+impl From<eikogram_svg::Error> for ConversionFailure {
+    fn from(error: eikogram_svg::Error) -> Self {
         ConversionFailure::Serializing(error)
     }
 }

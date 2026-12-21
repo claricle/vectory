@@ -6,11 +6,11 @@ nav_order: 1
 ---
 = Command-Line Reference
 
-This page documents the `vectory` program.
+This page documents the `eikogram-svg` program.
 
 == Purpose
 
-This page records the command-line interface of Vectory as it behaves in version 0.13.4. Every option, every conversion and every exit status that this page lists is printed by the program itself, because the program generates its help text from the same table that its conversion code consults.
+This page records the command-line interface of Eikogram::Svg as it behaves in version 0.13.4. Every option, every conversion and every exit status that this page lists is printed by the program itself, because the program generates its help text from the same table that its conversion code consults.
 
 == Usage
 
@@ -18,9 +18,9 @@ The program has one task, which is the default task, so a conversion needs no ta
 
 [source,text]
 ----
-vectory [-o OUTPUT_FILE_NAME] -f FORMAT INPUT_FILE_NAME
-vectory --version
-vectory --help
+eikogram-svg [-o OUTPUT_FILE_NAME] -f FORMAT INPUT_FILE_NAME
+eikogram-svg --version
+eikogram-svg --help
 ----
 
 The input file name is a positional argument. The output format is required, and the output path is optional.
@@ -89,7 +89,7 @@ When `-o` is absent, the program composes the output path from the input file's 
 
 [source,shell]
 ----
-vectory -f svg diagram.eps
+eikogram-svg -f svg diagram.eps
 ----
 
 The program reports the path that it wrote.
@@ -141,7 +141,7 @@ A file is not converted to its own format. The message names the other formats t
 
 [source,shell]
 ----
-$ vectory -f eps -o copy.eps diagram.eps
+$ eikogram-svg -f eps -o copy.eps diagram.eps
 Could not convert 'diagram.eps' to the same format 'eps'. Please choose one of the other output formats: 'ps', 'emf', 'svg', 'png'.
 ----
 
@@ -151,7 +151,7 @@ A PNG file is not an input file, because PNG is a raster format and the gem conv
 
 [source,shell]
 ----
-$ vectory -f svg -o diagram.svg image.png
+$ eikogram-svg -f svg -o diagram.svg image.png
 PNG is an output-only format: 'image.png' cannot be an input file. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
 ----
 
@@ -161,7 +161,7 @@ An output format that the gem does not write is refused before the input is read
 
 [source,shell]
 ----
-$ vectory -f pdf -o diagram.pdf diagram.eps
+$ eikogram-svg -f pdf -o diagram.pdf diagram.eps
 Unsupported output format 'pdf'. Please choose one of: 'eps', 'ps', 'emf', 'svg', 'png'.
 ----
 
@@ -173,7 +173,7 @@ A missing input file and an unwritable output path are reported with status 5, a
 
 [source,shell]
 ----
-$ vectory -f svg -o diagram.svg missing.eps
+$ eikogram-svg -f svg -o diagram.svg missing.eps
 Cannot read the input file 'missing.eps': No such file or directory @ rb_sysopen - missing.eps Please check that the file exists and is readable.
 ----
 
@@ -191,7 +191,7 @@ A script reads the exit status instead of parsing the message.
 
 [source,sh]
 ----
-if vectory -f svg -o diagram.svg diagram.eps; then
+if eikogram-svg -f svg -o diagram.svg diagram.eps; then
   echo "converted"
 else
   status=$?

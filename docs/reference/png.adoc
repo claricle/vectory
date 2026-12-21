@@ -6,7 +6,7 @@ nav_order: 9
 ---
 = PNG Output
 
-This page documents the raster output of Vectory.
+This page documents the raster output of Eikogram::Svg.
 
 == Purpose
 
@@ -14,17 +14,17 @@ This page records the one raster format of the gem. PNG is an output format and 
 
 == The position of PNG in the gem
 
-A PNG image is a grid of pixels and not a description of shapes, so a PNG file cannot be a conversion input. Vectory writes PNG and refuses to read it.
+A PNG image is a grid of pixels and not a description of shapes, so a PNG file cannot be a conversion input. Eikogram::Svg writes PNG and refuses to read it.
 
 The command line reports a PNG input with exit status 2 and a message that states the reason.
 
 [source,shell]
 ----
-$ vectory -f svg -o diagram.svg image.png
+$ eikogram-svg -f svg -o diagram.svg image.png
 PNG is an output-only format: 'image.png' cannot be an input file. Please provide a file of one of the following formats: 'eps', 'ps', 'emf', 'svg'.
 ----
 
-The Ruby interface has no data-URI decoder for PNG either. `Vectory::Datauri` selects a vector class from the media type of a URI, and a URI that declares `image/png` raises `Vectory::ConversionError` instead of returning an object.
+The Ruby interface has no data-URI decoder for PNG either. `Eikogram::Svg::Datauri` selects a vector class from the media type of a URI, and a URI that declares `image/png` raises `Eikogram::Svg::ConversionError` instead of returning an object.
 
 == The four render methods
 
@@ -32,7 +32,7 @@ Each vector class declares `to_png`, and the method takes three keyword argument
 
 [source,ruby]
 ----
-Vectory::Eps#to_png(fonts:, fallback_fonts:, profile: {})
+Eikogram::Svg::Eps#to_png(fonts:, fallback_fonts:, profile: {})
 ----
 
 [cols="2,3",options="header"]
@@ -51,7 +51,7 @@ Vectory::Eps#to_png(fonts:, fallback_fonts:, profile: {})
 
 `fonts` and `fallback_fonts` are required keywords and have no default, which is why a drawing without text passes empty collections rather than omitting the arguments.
 
-The three methods on `Vectory::Eps`, `Vectory::Ps` and `Vectory::Emf` convert to SVG and render that SVG. The method on `Vectory::Svg` renders its own content. Every render therefore passes through SVG and none passes through EMF or PostScript.
+The three methods on `Eikogram::Svg::Eps`, `Eikogram::Svg::Ps` and `Eikogram::Svg::Emf` convert to SVG and render that SVG. The method on `Eikogram::Svg::Svg` renders its own content. Every render therefore passes through SVG and none passes through EMF or PostScript.
 
 == The render profile
 
@@ -76,7 +76,7 @@ The three methods on `Vectory::Eps`, `Vectory::Ps` and `Vectory::Emf` convert to
 
 [source,shell]
 ----
-$ vectory -f png --scale 2 --width 100 -o diagram.png diagram.svg
+$ eikogram-svg -f png --scale 2 --width 100 -o diagram.png diagram.svg
 scale cannot be combined with width or height
 ----
 
@@ -84,7 +84,7 @@ One specified dimension derives the other from the aspect ratio of the drawing. 
 
 [source,shell]
 ----
-$ vectory -f png --width 1200 -o diagram.png diagram.svg
+$ eikogram-svg -f png --width 1200 -o diagram.png diagram.svg
 ----
 
 The written file is 1200 pixels wide and 1200 pixels high.
@@ -113,7 +113,7 @@ The following command renders a drawing that requests the family Arial with a fo
 
 [source,shell]
 ----
-vectory -f png -o diagram.png \
+eikogram-svg -f png -o diagram.png \
   --font 'Arial=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
 ----
 
@@ -121,7 +121,7 @@ A family in the option that differs from the family that the font bytes declares
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png \
+$ eikogram-svg -f png -o diagram.png \
     --font 'Arial Bold=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
 Font face is unreadable, or its own family name differs from the family it was given
 ----
@@ -130,7 +130,7 @@ A drawing that requests a family for which no face and no fallback was given fai
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png diagram.ps
+$ eikogram-svg -f png -o diagram.png diagram.ps
 No font face was given for font family "Helvetica"
 ----
 
@@ -154,7 +154,7 @@ A render that uses a fallback face in place of an exact family succeeds and repo
 Font substitution: My Text -> arial; style=normal; weight=400; stretch=normal; scalars=U+0048
 ----
 
-A Ruby caller receives the same information as structured objects in `Vectory::Png#warnings`, which is an immutable array, and decides how to present it.
+A Ruby caller receives the same information as structured objects in `Eikogram::Svg::Png#warnings`, which is an immutable array, and decides how to present it.
 
 == The reference policy
 
@@ -164,7 +164,7 @@ The raw SVG bytes are inspected before any parser can discard a DTD or expand an
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png diagram.svg
+$ eikogram-svg -f png -o diagram.png diagram.svg
 XML DOCTYPE internal subsets are forbidden
 ----
 
@@ -172,7 +172,7 @@ A plain DOCTYPE is accepted, and its external identifier is never loaded. SVG ed
 
 [source,shell]
 ----
-vectory -f png -o diagram.png diagram.svg
+eikogram-svg -f png -o diagram.png diagram.svg
 Output file was written to diagram.png
 ----
 
@@ -180,7 +180,7 @@ A reference to a resource outside the document is rejected, which covers a relat
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png diagram.svg
+$ eikogram-svg -f png -o diagram.png diagram.svg
 External reference forbidden: file at image@href
 ----
 
@@ -220,7 +220,7 @@ Those bounds are allocation bounds and not a time budget. A synchronous native r
 
 == The result object
 
-`to_png` returns a `Vectory::Png`, which is an image object and not a vector object. The class declares the following surface.
+`to_png` returns a `Eikogram::Svg::Png`, which is an image object and not a vector object. The class declares the following surface.
 
 [cols="2,3",options="header"]
 |===
@@ -239,10 +239,10 @@ Those bounds are allocation bounds and not a time budget. A synchronous native r
 |The number of bytes that `content` holds in memory.
 
 |`file_size`
-|The number of bytes of the written file. The method raises `Vectory::NotWrittenToDiskError` before the first write.
+|The number of bytes of the written file. The method raises `Eikogram::Svg::NotWrittenToDiskError` before the first write.
 
 |`path`
-|The path of the last write. The method raises `Vectory::NotWrittenToDiskError` before the first write.
+|The path of the last write. The method raises `Eikogram::Svg::NotWrittenToDiskError` before the first write.
 
 |`warnings`
 |An immutable array of structured substitution warnings, in the order of the renderer.
@@ -251,10 +251,10 @@ Those bounds are allocation bounds and not a time budget. A synchronous native r
 |The object itself. A call without an argument writes a temporary file, and a later call without an argument writes to that same path.
 
 |`to_svg`
-|A `Vectory::Svg` that embeds the PNG bytes in an SVG document.
+|A `Eikogram::Svg::Svg` that embeds the PNG bytes in an SVG document.
 
 |`to_emf`
-|A `Vectory::Emf` that embeds the PNG bytes in an EMF document.
+|A `Eikogram::Svg::Emf` that embeds the PNG bytes in an EMF document.
 |===
 
 The two embedding methods are the only conversions that a PNG object performs. The class has no `to_uri`, because a raster image has no vector data-URI representation in this gem.
@@ -267,46 +267,46 @@ A render failure is one of nine error classes, and the division follows the divi
 |===
 |Error class|Status|Condition that raises it
 
-|`Vectory::RenderProfileError`
+|`Eikogram::Svg::RenderProfileError`
 |4
 |A size, a scale, a background colour, or another key of the profile is invalid.
 
-|`Vectory::MalformedSvgError`
+|`Eikogram::Svg::MalformedSvgError`
 |4
 |The SVG or the XML is malformed.
 
-|`Vectory::FontError`
+|`Eikogram::Svg::FontError`
 |4
 |A face is unreadable, is duplicated, is missing for a family that the drawing uses, or has no glyph for a character.
 
-|`Vectory::ForbiddenExternalReferenceError`
+|`Eikogram::Svg::ForbiddenExternalReferenceError`
 |4
 |The SVG carries a DOCTYPE with an internal subset, or refers to a resource that is not inline.
 
-|`Vectory::RenderLimitError`
+|`Eikogram::Svg::RenderLimitError`
 |4
 |The input, a font, a dimension, the pixel count, or the output buffer exceeded a limit.
 
-|`Vectory::UnsupportedPlatformError`
+|`Eikogram::Svg::UnsupportedPlatformError`
 |5
 |The platform has no packaged renderer.
 
-|`Vectory::RendererLoadError`
+|`Eikogram::Svg::RendererLoadError`
 |5
 |The renderer could not be loaded.
 
-|`Vectory::NativeRenderError`
+|`Eikogram::Svg::NativeRenderError`
 |5
 |The native renderer failed during the render.
 
-|`Vectory::PngEncodingError`
+|`Eikogram::Svg::PngEncodingError`
 |5
 |The PNG encoder failed.
 |===
 
-The five classes with status 4 descend from `Vectory::ConversionError`, and the four classes with status 5 descend from `Vectory::SystemCallError`. link:../../guides/error-handling/[Error handling] states the complete hierarchy.
+The five classes with status 4 descend from `Eikogram::Svg::ConversionError`, and the four classes with status 5 descend from `Eikogram::Svg::SystemCallError`. link:../../guides/error-handling/[Error handling] states the complete hierarchy.
 
-A file that cannot be read, including a font file that `--font` names, raises `Vectory::SystemCallError` and exits with status 5.
+A file that cannot be read, including a font file that `--font` names, raises `Eikogram::Svg::SystemCallError` and exits with status 5.
 
 == The platform packages
 
@@ -314,9 +314,9 @@ The renderer is a compiled library, and it is packaged per platform rather than 
 
 The seven native targets are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`. On one of those targets RubyGems selects the native package of the `svgpng` dependency, and PNG rendering works as soon as the gem is installed.
 
-On any other platform RubyGems selects the `ruby` shell package of the same version. That package carries the Ruby interface of the renderer and no compiled library. Requiring Vectory still works, every conversion between EPS, PS, EMF and SVG still works, and a request for PNG output raises `Vectory::UnsupportedPlatformError`.
+On any other platform RubyGems selects the `ruby` shell package of the same version. That package carries the Ruby interface of the renderer and no compiled library. Requiring Eikogram::Svg still works, every conversion between EPS, PS, EMF and SVG still works, and a request for PNG output raises `Eikogram::Svg::UnsupportedPlatformError`.
 
-The renderer is loaded when PNG output is requested and not when Vectory is required. A caller who never requests PNG never loads the compiled library and never learns whether the host has one.
+The renderer is loaded when PNG output is requested and not when Eikogram::Svg is required. A caller who never requests PNG never loads the compiled library and never learns whether the host has one.
 
 == What byte identity requires
 

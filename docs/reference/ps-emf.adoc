@@ -19,17 +19,17 @@ This page records the two conversions that connect a plain PostScript program an
 |Direction|Ruby method|Command
 
 |PS to EMF
-|`Vectory::Ps#to_emf`
-|`vectory -f emf diagram.ps`
+|`Eikogram::Svg::Ps#to_emf`
+|`eikogram-svg -f emf diagram.ps`
 
 |EMF to PS
-|`Vectory::Emf#to_ps`
-|`vectory -f ps chart.emf`
+|`Eikogram::Svg::Emf#to_ps`
+|`eikogram-svg -f ps chart.emf`
 |===
 
 [source,ruby]
 ----
-module Vectory
+module Eikogram::Svg
   class Ps < Vector
     def to_emf
       to_svg.to_emf
@@ -62,12 +62,12 @@ The result is a binary metafile that a Windows application replays.
 
 [source,shell]
 ----
-vectory -f emf -o diagram.emf diagram.ps
+eikogram-svg -f emf -o diagram.emf diagram.ps
 ----
 
 [source,ruby]
 ----
-Vectory::Ps.from_path("diagram.ps").to_emf.content
+Eikogram::Svg::Ps.from_path("diagram.ps").to_emf.content
 ----
 
 A drawing may also start from a string that the caller already holds, and the conversion is the same.
@@ -75,7 +75,7 @@ A drawing may also start from a string that the caller already holds, and the co
 [source,ruby]
 ----
 content = File.read("diagram.ps")
-Vectory::Ps.from_content(content).to_emf
+Eikogram::Svg::Ps.from_content(content).to_emf
 ----
 
 == EMF to PS
@@ -86,12 +86,12 @@ The result carries a `%%BoundingBox` comment, because the reverse direction of t
 
 [source,shell]
 ----
-vectory -f ps -o chart.ps chart.emf
+eikogram-svg -f ps -o chart.ps chart.emf
 ----
 
 [source,ruby]
 ----
-Vectory::Emf.from_path("chart.emf").to_ps.write("chart.ps").path
+Eikogram::Svg::Emf.from_path("chart.emf").to_ps.write("chart.ps").path
 ----
 
 == What the pair preserves and what it loses
@@ -108,7 +108,7 @@ The gem's own suite converts the fixture `spec/examples/ps2emf/img.ps` through `
 
 == Rendering the pair to PNG
 
-Neither direction of this pair is involved in a PNG conversion. A PNG render always passes through SVG and never through EMF, so `Vectory::Emf#to_png` converts to SVG and renders that SVG. A PostScript source that contains text needs an explicit font at that step, and link:../ps-svg/[PS and SVG] demonstrates the failure and the remedy.
+Neither direction of this pair is involved in a PNG conversion. A PNG render always passes through SVG and never through EMF, so `Eikogram::Svg::Emf#to_png` converts to SVG and renders that SVG. A PostScript source that contains text needs an explicit font at that step, and link:../ps-svg/[PS and SVG] demonstrates the failure and the remedy.
 
 == The related pairs
 
