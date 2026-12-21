@@ -11,6 +11,7 @@ gem "connection_pool", "~> 2.0"
 gem "nokogiri" # dev-only: exercises SvgMapping's duck-typed document-object input (metanorma passes Nokogiri docs)
 gem "openssl", "~> 3.0"
 gem "rake"
+gem "rdoc", groups: %i[development test]
 gem "rspec"
 gem "rubocop"
 gem "rubocop-performance"

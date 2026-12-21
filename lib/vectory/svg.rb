@@ -41,8 +41,8 @@ module Vectory
       Emf.from_content(Emfsvg.from_svg(content))
     end
 
-    def to_pdf
-      Pdf::Renderer.render(content)
+    def to_pdf(fonts: {})
+      Pdf::Renderer.render(content, fonts: fonts)
     end
 
     def to_eps

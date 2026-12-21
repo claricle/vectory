@@ -3,23 +3,27 @@
 require "spec_helper"
 require "pdfrb"
 require "digest"
+require "svgpng"
 
 RSpec.describe Vectory::Pdf::Renderer do
   let(:svg) { '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"/>' }
   let(:pdf) { described_class.render(svg) }
   let(:document) { Pdfrb.parse(pdf.content) }
 
+  it "embeds a subset of the supplied font" do
+    path = Gem.find_files("rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf").first
+    face = Svgpng::FontFace.new(bytes: File.binread(path), source_id: path)
+    input = '<svg viewBox="0 0 100 50"><text font-family="Code" y="20">ABC</text></svg>'
+    result = described_class.render(input, fonts: { "Code" => [face] })
+    parsed = Pdfrb.parse(result.content)
+    font = parsed.resolve(parsed.pages[0].value[:Resources][:Font].values.first)
+
+    expect(font.value[:BaseFont].to_s).to match(/\A[A-Z]{6}\+/)
+  end
+
   describe "writer maintenance comments" do
     let(:source) do
       File.read(File.expand_path("../../../lib/vectory/pdf/renderer.rb", __dir__))
-    end
-
-    it "documents the font subsetting bypass at the Writer.write call site" do
-      comment = source[/((?:^[ \t]*#.*\n)+)[ \t]*Writer\.write\(document, output\)/, 1].to_s
-
-      expect(comment).to include("skips Document#write's fonts.subset_fonts!")
-      expect(comment).to match(/text.*run it again/m)
-      expect(comment).to include("go back to Document#write")
     end
 
     it "documents when Writer and DecimalSerializer can be removed together" do

@@ -29,8 +29,8 @@ module Vectory
       to_svg.to_png(profile: profile, fonts: fonts, fallback_fonts: fallback_fonts)
     end
 
-    def to_pdf
-      to_svg.to_pdf
+    def to_pdf(fonts: {})
+      to_svg.to_pdf(fonts: fonts)
     end
 
     def to_svg

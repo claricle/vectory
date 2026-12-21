@@ -3,13 +3,16 @@
 module Vectory
   # Converts command-line PNG options into the renderer's public values.
   class PngOptions
-    NAMES = %w[font fallback_font width height scale background].freeze
+    PNG_ONLY = %w[fallback_font width height scale background].freeze
 
     def self.validate_format!(options)
       return if options[:format] == "png"
-      return unless NAMES.any? { |name| options.key?(name) }
-
-      raise ConversionError, "Font and render-profile options require PNG output"
+      if PNG_ONLY.any? { |name| options.key?(name) }
+        raise ConversionError, "Fallback fonts and render-profile options require PNG output"
+      end
+      if options.key?("font") && options[:format] != "pdf"
+        raise ConversionError, "Explicit fonts require PNG output or PDF output"
+      end
     end
 
     def initialize(options)
@@ -20,6 +23,12 @@ module Vectory
       PngRenderer.with_errors do
         { profile: profile, fonts: fonts, fallback_fonts: fallback_fonts }
       end
+    end
+
+    def pdf_fonts
+      return {} unless @options[:font]
+
+      PngRenderer.with_errors { fonts }
     end
 
     private
