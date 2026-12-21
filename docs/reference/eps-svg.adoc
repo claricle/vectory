@@ -19,21 +19,21 @@ This page records the two conversions that connect EPS and SVG, which the `posts
 |Direction|Ruby method|Transformer|Command
 
 |EPS to SVG
-|`Vectory::Eps#to_svg`
+|`Eikogram::Svg::Eps#to_svg`
 |`Postsvg.convert`
-|`vectory -f svg diagram.eps`
+|`eikogram-svg -f svg diagram.eps`
 
 |SVG to EPS
-|`Vectory::Svg#to_eps`
+|`Eikogram::Svg::Svg#to_eps`
 |`Postsvg.to_eps`
-|`vectory -f eps drawing.svg`
+|`eikogram-svg -f eps drawing.svg`
 |===
 
-The two methods are the only implementations of the pair. `Vectory::Eps#to_svg` wraps the result of the transformer in an SVG object, and `Vectory::Svg#to_eps` wraps its result in an EPS object.
+The two methods are the only implementations of the pair. `Eikogram::Svg::Eps#to_svg` wraps the result of the transformer in an SVG object, and `Eikogram::Svg::Svg#to_eps` wraps its result in an EPS object.
 
 [source,ruby]
 ----
-module Vectory
+module Eikogram::Svg
   class Eps < Vector
     def to_svg
       Svg.from_content(Postsvg.convert(content))
@@ -56,23 +56,23 @@ The following command converts an EPS file and writes an SVG file beside it.
 
 [source,shell]
 ----
-vectory -f svg -o diagram.svg diagram.eps
+eikogram-svg -f svg -o diagram.svg diagram.eps
 ----
 
 The following Ruby statement returns the SVG bytes as a string.
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
-Vectory::Eps.from_path("diagram.eps").to_svg.content
+Eikogram::Svg::Eps.from_path("diagram.eps").to_svg.content
 ----
 
 The intrinsic size of the source is available before the conversion, and the size of the result is available after it. The EPS object reads its size from the `%%BoundingBox` comment, and the SVG object reads its size from the `width` and `height` attributes of its root element.
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("diagram.eps")
+eps = Eikogram::Svg::Eps.from_path("diagram.eps")
 eps.width     # the width that the bounding box declares
 eps.height    # the height that the bounding box declares
 
@@ -98,14 +98,14 @@ The following command converts an SVG file and writes an EPS file beside it.
 
 [source,shell]
 ----
-vectory -f eps -o drawing.eps drawing.svg
+eikogram-svg -f eps -o drawing.eps drawing.svg
 ----
 
 The following Ruby statement writes the result and returns the path.
 
 [source,ruby]
 ----
-Vectory::Svg.from_path("drawing.svg").to_eps.write("drawing.eps").path
+Eikogram::Svg::Svg.from_path("drawing.svg").to_eps.write("drawing.eps").path
 ----
 
 === What the reverse direction covers
@@ -122,7 +122,7 @@ The `postsvg` transformer proves the reverse direction with a round-trip contrac
 
 == The relationship to the PS pair
 
-EPS and PS differ in one respect that matters to a conversion, which is the encapsulation header. The two classes of Vectory share the same conversion code for that reason, and link:../ps-svg/[PS and SVG] documents the same two directions for a plain PostScript source. link:../eps-ps/[EPS and PS] documents the conversion between the two PostScript flavors, which passes through SVG.
+EPS and PS differ in one respect that matters to a conversion, which is the encapsulation header. The two classes of Eikogram::Svg share the same conversion code for that reason, and link:../ps-svg/[PS and SVG] documents the same two directions for a plain PostScript source. link:../eps-ps/[EPS and PS] documents the conversion between the two PostScript flavors, which passes through SVG.
 
 == Next steps
 

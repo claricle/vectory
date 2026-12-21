@@ -10,19 +10,19 @@ This page performs a first conversion with the command line and with Ruby.
 
 == Purpose
 
-This page introduces the two interfaces of Vectory through conversions that run against the released gem. Every command and every Ruby statement on this page has been executed against version 0.13.4 of the gem.
+This page introduces the two interfaces of Eikogram::Svg through conversions that run against the released gem. Every command and every Ruby statement on this page has been executed against version 0.13.4 of the gem.
 
 The page assumes that the gem is installed. link:../installation/[Installation] covers the installation and states what the host has to provide, which is a Ruby interpreter and no external conversion tool.
 
 == The shape of a conversion
 
-A conversion names one input file and one output format. Vectory detects the format of the input from the content of the file, converts the drawing, and writes the result to a file of the requested format.
+A conversion names one input file and one output format. Eikogram::Svg detects the format of the input from the content of the file, converts the drawing, and writes the result to a file of the requested format.
 
 The input format is never taken from the file name. A file whose name ends in `.svg` and whose content begins with the EPS signature is therefore read as EPS, which the following example demonstrates with a fixture of the gem's own test suite.
 
 [source,shell]
 ----
-vectory -f png -o circle.png spec/examples/eps_but_svg_extension.svg
+eikogram-svg -f png -o circle.png spec/examples/eps_but_svg_extension.svg
 ----
 
 The program reads that file as EPS, converts it to SVG, renders the SVG, and reports success.
@@ -33,7 +33,7 @@ The program takes the output format with `-f` and the output path with `-o`. The
 
 [source,shell]
 ----
-vectory -f svg -o diagram.svg diagram.eps
+eikogram-svg -f svg -o diagram.svg diagram.eps
 ----
 
 The program answers with the path that it wrote and exits with status 0.
@@ -52,51 +52,51 @@ Each of the four input formats converts to three other vector formats and to PNG
 |Input|Command|Engine
 
 |EPS
-|`vectory -f svg diagram.eps`
+|`eikogram-svg -f svg diagram.eps`
 |postsvg
 
 |EPS
-|`vectory -f ps diagram.eps`
+|`eikogram-svg -f ps diagram.eps`
 |postsvg through SVG
 
 |EPS
-|`vectory -f emf diagram.eps`
+|`eikogram-svg -f emf diagram.eps`
 |postsvg and emfsvg through SVG
 
 |PS
-|`vectory -f svg diagram.ps`
+|`eikogram-svg -f svg diagram.ps`
 |postsvg
 
 |PS
-|`vectory -f eps diagram.ps`
+|`eikogram-svg -f eps diagram.ps`
 |postsvg through SVG
 
 |PS
-|`vectory -f emf diagram.ps`
+|`eikogram-svg -f emf diagram.ps`
 |postsvg and emfsvg through SVG
 
 |EMF
-|`vectory -f svg chart.emf`
+|`eikogram-svg -f svg chart.emf`
 |emfsvg
 
 |EMF
-|`vectory -f eps chart.emf`
+|`eikogram-svg -f eps chart.emf`
 |emfsvg and postsvg through SVG
 
 |EMF
-|`vectory -f ps chart.emf`
+|`eikogram-svg -f ps chart.emf`
 |emfsvg and postsvg through SVG
 
 |SVG
-|`vectory -f eps drawing.svg`
+|`eikogram-svg -f eps drawing.svg`
 |postsvg
 
 |SVG
-|`vectory -f ps drawing.svg`
+|`eikogram-svg -f ps drawing.svg`
 |postsvg
 
 |SVG
-|`vectory -f emf drawing.svg`
+|`eikogram-svg -f emf drawing.svg`
 |emfsvg
 |===
 
@@ -110,7 +110,7 @@ The following command renders an SVG file at twice its intrinsic size on a white
 
 [source,shell]
 ----
-vectory -f png -o diagram.png --scale 2 --background '#ffffff' diagram.svg
+eikogram-svg -f png -o diagram.png --scale 2 --background '#ffffff' diagram.svg
 ----
 
 The `--width` and `--height` options set the size in pixels instead. One dimension derives the other from the aspect ratio of the drawing, and `--scale` cannot accompany either dimension.
@@ -123,7 +123,7 @@ The following command supplies one regular face and one bold face of the same fa
 
 [source,shell]
 ----
-vectory -f png -o chart.png \
+eikogram-svg -f png -o chart.png \
   --font 'Example Sans=fonts/ExampleSans-Regular.ttf' \
   --font 'Example Sans=fonts/ExampleSans-Bold.ttf' \
   --fallback-font 'Example Symbols=fonts/ExampleSymbols.ttf' chart.svg
@@ -133,7 +133,7 @@ A drawing that contains text and receives no font fails instead of substituting 
 
 [source,shell]
 ----
-vectory -f png -o diagram.png spec/examples/ps2svg/img.ps
+eikogram-svg -f png -o diagram.png spec/examples/ps2svg/img.ps
 ----
 
 [source,shell]
@@ -151,9 +151,9 @@ The following statement reads an EPS file, converts it to SVG, and returns the S
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
+svg = Eikogram::Svg::Eps.from_path("diagram.eps").to_svg
 svg.content
 ----
 
@@ -161,7 +161,7 @@ The `write` method returns the written object, so a conversion and a write chain
 
 [source,ruby]
 ----
-Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
+Eikogram::Svg::Eps.from_path("diagram.eps").to_svg.write("diagram.svg").path
 ----
 
 A drawing can also start from a string instead of a file.
@@ -169,30 +169,30 @@ A drawing can also start from a string instead of a file.
 [source,ruby]
 ----
 content = File.read("diagram.ps")
-Vectory::Ps.from_content(content).to_svg
+Eikogram::Svg::Ps.from_content(content).to_svg
 ----
 
-An EMF file converts through the same interface, and the target class of the conversion is `Vectory::Svg`.
+An EMF file converts through the same interface, and the target class of the conversion is `Eikogram::Svg::Svg`.
 
 [source,ruby]
 ----
-Vectory::Emf.from_path("chart.emf").to_svg
+Eikogram::Svg::Emf.from_path("chart.emf").to_svg
 ----
 
 An SVG file converts back towards the other three formats.
 
 [source,ruby]
 ----
-Vectory::Svg.from_path("drawing.svg").to_eps
-Vectory::Svg.from_path("drawing.svg").to_ps
-Vectory::Svg.from_path("drawing.svg").to_emf
+Eikogram::Svg::Svg.from_path("drawing.svg").to_eps
+Eikogram::Svg::Svg.from_path("drawing.svg").to_ps
+Eikogram::Svg::Svg.from_path("drawing.svg").to_emf
 ----
 
 PNG rendering takes keyword arguments, and a drawing without text passes empty font collections.
 
 [source,ruby]
 ----
-png = Vectory::Svg.from_path("drawing.svg").to_png(
+png = Eikogram::Svg::Svg.from_path("drawing.svg").to_png(
   profile: { width: 1200, background: "#ffffff" },
   fonts: {},
   fallback_fonts: [],
@@ -213,7 +213,7 @@ A format object reports the intrinsic size of the drawing that it holds. EPS and
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("spec/examples/eps2svg/img.eps")
+eps = Eikogram::Svg::Eps.from_path("spec/examples/eps2svg/img.eps")
 eps.width   # 540.0
 eps.height  # 720.0
 ----
@@ -222,13 +222,13 @@ The object also reports where it came from and where it has been written. `initi
 
 [source,ruby]
 ----
-eps = Vectory::Eps.from_path("diagram.eps")
+eps = Eikogram::Svg::Eps.from_path("diagram.eps")
 eps.initial_path  # "diagram.eps"
 eps.write("copy.eps")
 eps.path           # "copy.eps"
 ----
 
-`path` raises `Vectory::NotWrittenToDiskError` before the first write, because the object has no file until it has been written.
+`path` raises `Eikogram::Svg::NotWrittenToDiskError` before the first write, because the object has no file until it has been written.
 
 == Resolving a failure
 
@@ -260,17 +260,17 @@ Every failure of the command line is a message on standard error with a document
 |The input format and the output format are the same.
 |===
 
-A Ruby caller rescues the error classes of the gem instead of reading a status. `Vectory::Error` is the base class of all of them, `Vectory::ConversionError` covers a drawing that could not be converted, and `Vectory::SystemCallError` covers a file that could not be read or written.
+A Ruby caller rescues the error classes of the gem instead of reading a status. `Eikogram::Svg::Error` is the base class of all of them, `Eikogram::Svg::ConversionError` covers a drawing that could not be converted, and `Eikogram::Svg::SystemCallError` covers a file that could not be read or written.
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
 begin
-  Vectory::Eps.from_path("diagram.eps").to_svg.write("diagram.svg")
-rescue Vectory::ConversionError => e
+  Eikogram::Svg::Eps.from_path("diagram.eps").to_svg.write("diagram.svg")
+rescue Eikogram::Svg::ConversionError => e
   warn "Could not convert the drawing: #{e.message}"
-rescue Vectory::SystemCallError => e
+rescue Eikogram::Svg::SystemCallError => e
   warn "Could not read or write a file: #{e.message}"
 end
 ----

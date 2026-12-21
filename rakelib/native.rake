@@ -3,14 +3,14 @@
 require "rb_sys/toolchain_info"
 require "rubygems/package"
 
-# The vendored-cdylib skeleton (lane 3, claricle/vectory#99; the
+# The vendored-cdylib skeleton (lane 3, eikogram/eikogram-svg-ruby#99; the
 # etassia-rs machinery). The gem builds exactly the way rb-sys-dock drives
 # it — `rake native:$RUBY_TARGET gem` inside the cross container. Each
 # native:<platform> task vendors the claricle-ffi cdylib for that triple
-# into lib/vectory/native/ inside the rake process — triple from rb_sys's
+# into lib/eikogram/svg/native/ inside the rake process — triple from rb_sys's
 # own platform table, cargo build, cp, then declare the file on the spec
 # and package it. The Ruby (source) gem never carries binaries: the
-# gemspec rejects them unless VECTORY_VENDOR_CDYLIB=1, which only these
+# gemspec rejects them unless EIKOGRAM_SVG_VENDOR_CDYLIB=1, which only these
 # tasks set the vendored file under.
 PLATFORM_GEMS = %w[
   x86_64-linux
@@ -33,9 +33,9 @@ def vendor_cdylib(plat)
             File.join(target_dir, "#{triple}/release/#{FFI_BASENAME}.dll")].first
   raise "cdylib artifact not found for #{plat} (#{triple})" unless art
 
-  mkdir_p "lib/vectory/native"
-  cp art, "lib/vectory/native/"
-  File.join("lib/vectory/native", File.basename(art))
+  mkdir_p "lib/eikogram/svg/native"
+  cp art, "lib/eikogram/svg/native/"
+  File.join("lib/eikogram/svg/native", File.basename(art))
 end
 
 namespace :native do
@@ -57,12 +57,12 @@ namespace :native do
     task plat do
       vendored = vendor_cdylib(plat)
 
-      spec = Gem::Specification.load("vectory.gemspec")
-      raise "vectory.gemspec failed to load" if spec.nil?
+      spec = Gem::Specification.load("eikogram-svg.gemspec")
+      raise "eikogram-svg.gemspec failed to load" if spec.nil?
 
       spec.platform = plat
       spec.files << vendored
-      ENV["VECTORY_VENDOR_CDYLIB"] = "1"
+      ENV["EIKOGRAM_SVG_VENDOR_CDYLIB"] = "1"
       gem_file = Gem::Package.build(spec)
       mkdir_p "pkg"
       mv gem_file, "pkg/"

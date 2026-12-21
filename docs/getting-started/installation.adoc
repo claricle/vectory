@@ -10,11 +10,11 @@ This page installs the gem and verifies that the installation works.
 
 == Purpose
 
-This page covers the installation of Vectory and the verification of the installation on the supported hosts. Vectory is distributed as a Ruby gem, and the format transformers that it needs are declared as dependencies of that gem, so one installation command provides every conversion.
+This page covers the installation of Eikogram::Svg and the verification of the installation on the supported hosts. Eikogram::Svg is distributed as a Ruby gem, and the format transformers that it needs are declared as dependencies of that gem, so one installation command provides every conversion.
 
 == What the host has to provide
 
-The host has to provide a Ruby interpreter and nothing else. Vectory does not require Inkscape, Ghostscript, or any other external conversion tool. The gem declares no such dependency, its source contains no reference to either program, and no conversion starts a process outside the Ruby interpreter. A host that has none of those tools performs every documented conversion.
+The host has to provide a Ruby interpreter and nothing else. Eikogram::Svg does not require Inkscape, Ghostscript, or any other external conversion tool. The gem declares no such dependency, its source contains no reference to either program, and no conversion starts a process outside the Ruby interpreter. A host that has none of those tools performs every documented conversion.
 
 The gem declares Ruby 3.1 or later as its `required_ruby_version`, and two of its dependencies declare a higher floor. The `svgpng` dependency declares Ruby 3.2 or later, and the `fontisan` gem that `emfsvg` brings declares Ruby 3.2 or later as well. A Ruby of version 3.2 or later is therefore what the complete dependency set resolves on, and the floor of 3.1 that the gem itself declares is not sufficient to install the gem together with its PNG renderer.
 
@@ -26,7 +26,7 @@ An application declares the gem in its Gemfile.
 
 [source,ruby]
 ----
-gem "vectory"
+gem "eikogram-svg"
 ----
 
 Bundler then installs the gem with its dependencies.
@@ -36,14 +36,14 @@ Bundler then installs the gem with its dependencies.
 bundle install
 ----
 
-A user who needs the `vectory` program without an application installs the gem directly.
+A user who needs the `eikogram-svg` program without an application installs the gem directly.
 
 [source,shell]
 ----
-gem install vectory
+gem install eikogram-svg
 ----
 
-The installation provides the library and the `vectory` executable, because the gem declares `exe` as its `bindir` and `vectory` as its executable.
+The installation provides the library and the `eikogram-svg` executable, because the gem declares `exe` as its `bindir` and `eikogram-svg` as its executable.
 
 == Verifying the installation
 
@@ -51,22 +51,22 @@ The `--version` option prints the version of the installed gem and exits with st
 
 [source,shell]
 ----
-vectory --version
-vectory 0.13.4
+eikogram-svg --version
+eikogram-svg 0.13.4
 ----
 
 The `--help` option prints the whole conversion table, every option of the program, and the meaning of every exit status. It is generated from the same table that the conversion code consults, so the printed help cannot disagree with the behaviour of the program.
 
 [source,shell]
 ----
-vectory --help
+eikogram-svg --help
 ----
 
 A conversion confirms that the transformers load. The following command reads an EPS file and writes an SVG file beside it.
 
 [source,shell]
 ----
-vectory -f svg -o diagram.svg diagram.eps
+eikogram-svg -f svg -o diagram.svg diagram.eps
 ----
 
 The program answers with the path that it wrote.
@@ -82,7 +82,7 @@ The gem declares the following runtime dependencies, and Bundler installs them w
 
 [cols="2,3",options="header"]
 |===
-|Dependency|Purpose in Vectory
+|Dependency|Purpose in Eikogram::Svg
 
 |`postsvg`
 |Converts PostScript and EPS to SVG, and converts SVG to PostScript and EPS. The dependency brings the `postscript` gem, which holds the typed PostScript model.
@@ -100,7 +100,7 @@ The gem declares the following runtime dependencies, and Bundler installs them w
 |Reads the YAML of an optional configuration file.
 
 |`thor`
-|Declares the options of the `vectory` program.
+|Declares the options of the `eikogram-svg` program.
 
 |`crass`
 |Parses the CSS selectors whose class names the SVG transforms suffix.
@@ -115,7 +115,7 @@ The gem declares the following runtime dependencies, and Bundler installs them w
 |Encodes and decodes the payload of a data URI.
 |===
 
-No dependency of Vectory is an optional compile tool. Every dependency above is a Ruby gem that Bundler resolves, and the only compiled code in the set is the renderer that the platform-specific `svgpng` package carries.
+No dependency of Eikogram::Svg is an optional compile tool. Every dependency above is a Ruby gem that Bundler resolves, and the only compiled code in the set is the renderer that the platform-specific `svgpng` package carries.
 
 == The platform packages for PNG rendering
 
@@ -123,41 +123,41 @@ PNG rendering needs a compiled renderer, and that renderer is packaged per platf
 
 The seven native targets are `arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`, `aarch64-linux-musl` and `x64-mingw-ucrt`. On one of those targets RubyGems selects the native package of `svgpng`, and PNG rendering works without a compiler and without a separately installed renderer.
 
-On any other platform RubyGems selects the `ruby` shell package of `svgpng` at the same version. That shell keeps the Ruby interface of the renderer and carries no compiled library. Requiring Vectory still works, and every conversion between EPS, PS, EMF and SVG still works, because those conversions never load the renderer. A request for PNG output raises `Vectory::UnsupportedPlatformError`, which the command line reports with exit status 5.
+On any other platform RubyGems selects the `ruby` shell package of `svgpng` at the same version. That shell keeps the Ruby interface of the renderer and carries no compiled library. Requiring Eikogram::Svg still works, and every conversion between EPS, PS, EMF and SVG still works, because those conversions never load the renderer. A request for PNG output raises `Eikogram::Svg::UnsupportedPlatformError`, which the command line reports with exit status 5.
 
-The renderer is loaded when PNG output is requested and not when Vectory is required. A caller that never requests PNG therefore never loads the compiled library and never learns whether the host has one.
+The renderer is loaded when PNG output is requested and not when Eikogram::Svg is required. A caller that never requests PNG therefore never loads the compiled library and never learns whether the host has one.
 
 == Configuration that the gem reads
 
-Vectory reads its settings from environment variables. The gem consults the following variables.
+Eikogram::Svg reads its settings from environment variables. The gem consults the following variables.
 
 [cols="2,3",options="header"]
 |===
 |Variable|Effect
 
-|`VECTORY_LOG`
-|Sets the initial level of the logger that `Vectory.ui` returns. The value is a level name such as `DEBUG`, and the default level is `WARN`, so a conversion prints only warnings and errors. The `vectory` program resets the level to `INFO` after it has loaded the gem, so the variable changes what a library caller sees and does not change what the program prints.
+|`EIKOGRAM_SVG_LOG`
+|Sets the initial level of the logger that `Eikogram::Svg.ui` returns. The value is a level name such as `DEBUG`, and the default level is `WARN`, so a conversion prints only warnings and errors. The `eikogram-svg` program resets the level to `INFO` after it has loaded the gem, so the variable changes what a library caller sees and does not change what the program prints.
 
-|`VECTORY_RUNTIME`
-|Selects the engine that executes the SVG transform pipeline of `Vectory::Runtime`. The value is `auto`, `ruby` or `native`. The default `auto` uses the compiled engine when its library loads and uses Ruby otherwise, `ruby` never touches the compiled engine, and `native` demands it and raises `Vectory::Runtime::EngineUnavailableError` when it is absent. Any other value raises `ArgumentError`.
+|`EIKOGRAM_SVG_RUNTIME`
+|Selects the engine that executes the SVG transform pipeline of `Eikogram::Svg::Runtime`. The value is `auto`, `ruby` or `native`. The default `auto` uses the compiled engine when its library loads and uses Ruby otherwise, `ruby` never touches the compiled engine, and `native` demands it and raises `Eikogram::Svg::Runtime::EngineUnavailableError` when it is absent. Any other value raises `ArgumentError`.
 
-|`VECTORY_NATIVE_LIB`
+|`EIKOGRAM_SVG_NATIVE_LIB`
 |Names the exact file path of the compiled engine library. When the variable is set, no other location is searched.
 |===
 
-The gem also ships `Vectory::Configuration`, which records a timeout, a cache lifetime, a cache switch, a temporary directory and a verbosity flag, and which a caller can populate from the environment or from a YAML file. No conversion path in this version reads those values, because no conversion starts an external process that a timeout could bound. The object is therefore available for a caller that wants to hold those settings, and setting `VECTORY_TIMEOUT` does not change the behaviour of a conversion.
+The gem also ships `Eikogram::Svg::Configuration`, which records a timeout, a cache lifetime, a cache switch, a temporary directory and a verbosity flag, and which a caller can populate from the environment or from a YAML file. No conversion path in this version reads those values, because no conversion starts an external process that a timeout could bound. The object is therefore available for a caller that wants to hold those settings, and setting `EIKOGRAM_SVG_TIMEOUT` does not change the behaviour of a conversion.
 
-Vectory does not read `INKSCAPE_PATH` or `GHOSTSCRIPT_PATH`. Those variables belonged to an earlier architecture, and the gem no longer contains any code that consults them.
+Eikogram::Svg does not read `INKSCAPE_PATH` or `GHOSTSCRIPT_PATH`. Those variables belonged to an earlier architecture, and the gem no longer contains any code that consults them.
 
 == Troubleshooting
 
 === The program is not found
 
-A shell that cannot find `vectory` has no gem executable directory in its `PATH`. The following command prints the directory that Bundler installed the executable into.
+A shell that cannot find `eikogram-svg` has no gem executable directory in its `PATH`. The following command prints the directory that Bundler installed the executable into.
 
 [source,shell]
 ----
-bundle exec vectory --version
+bundle exec eikogram-svg --version
 ----
 
 === Ruby refuses the gem
@@ -166,7 +166,7 @@ An installation that reports that the gem requires a later Ruby has a Ruby older
 
 === A PNG request reports an unsupported platform
 
-`Vectory::UnsupportedPlatformError` means that the installed `svgpng` package is the Ruby shell and not a native package, which in turn means that the host is not one of the seven native targets. Every conversion between EPS, PS, EMF and SVG continues to work. link:../../reference/png/[PNG output] states the consequence in full.
+`Eikogram::Svg::UnsupportedPlatformError` means that the installed `svgpng` package is the Ruby shell and not a native package, which in turn means that the host is not one of the seven native targets. Every conversion between EPS, PS, EMF and SVG continues to work. link:../../reference/png/[PNG output] states the consequence in full.
 
 == Next steps
 

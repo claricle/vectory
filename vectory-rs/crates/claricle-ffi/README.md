@@ -1,7 +1,7 @@
 # claricle-ffi — the one C ABI over the claricle hub models
 
 The single Fiddle-loadable cdylib behind the Ruby gems' native engines
-(claricle/vectory#143): the two former FFI crates, `vectory-ffi` and
+(eikogram/eikogram-svg-ruby#143): the two former FFI crates, `vectory-ffi` and
 `eikogram-ffi`, collapsed into one crate. Both C ABI symbol families are
 kept intact — the SVG model family (`vectory_v1_*`) and the EMF → drawing
 family (`eikogram_v1_*`).
@@ -18,11 +18,11 @@ both precedents; the native lanes take the lighter one:
 * The ABI passes structs through caller-allocated pointers and returns plain
   `int32` statuses — the convention Fiddle handles without struct-return
   tricks, proven by svgpng's shipped binding on all seven platform targets
-  vectory already depends on.
+  eikogram-svg already depends on.
 * The vendored-cdylib skeleton still follows the etassia-rs machinery:
   `rakelib/native.rake` builds with the rb-sys toolchain table
   (`RbSys::ToolchainInfo`) for `CARGO_BUILD_TARGET`-style cross builds,
-  vendors the dylib into `lib/vectory/native/`, and packages platform gems.
+  vendors the dylib into `lib/eikogram/svg/native/`, and packages platform gems.
   rb-sys is build-time tooling there, never a runtime dependency.
 * One binding style across the program: the parse lane (emf-ffi, snapshot
   v1→v3 in claricle/emf) and this cdylib's EMF render lane agree on plain
@@ -33,8 +33,8 @@ both precedents; the native lanes take the lighter one:
 
 ## The SVG model family — `vectory_v1_*`
 
-The native engine behind the Ruby gem's runtime switch (`Vectory::Runtime`,
-`lib/vectory/runtime.rb`): decode + serialize with the two serializer
+The native engine behind the Ruby gem's runtime switch (`Eikogram::Svg::Runtime`,
+`lib/eikogram/svg/runtime.rb`): decode + serialize with the two serializer
 profiles, and the transform pipeline.
 
 ```c
@@ -56,7 +56,7 @@ void    vectory_v1_free(VectoryBuf *out);
 * The native side owns `out`'s bytes until `vectory_v1_free`; Ruby copies
   them out first and always frees (the svgpng ownership discipline).
 
-`profile`: `0` = `RubyXml` (the vectory writer's bytes), `1` =
+`profile`: `0` = `RubyXml` (the eikogram-svg writer's bytes), `1` =
 `EmfsvgSvgBuilder` (emfsvg's renderer serializer bytes).
 
 `spec` (pipeline): the canonical step spec both lanes interpret —
@@ -64,7 +64,7 @@ void    vectory_v1_free(VectoryBuf *out);
 "disambiguate", "index": 1, "duplicate_ids": {...}}, {"name":
 "suffix_classes", "index": 1}, {"name": "bind_namespaces", "namespaces":
 {"bind": {...}, "unbind": [...], "remap": {...}}}]}`.
-`lib/vectory/runtime_steps.rb` in the gem keeps the Ruby interpretation of
+`lib/eikogram/svg/runtime_steps.rb` in the gem keeps the Ruby interpretation of
 the same shape.
 
 ### Statuses
@@ -86,7 +86,7 @@ composed here — never re-implemented:
 ```text
 EMF bytes -> claricle-emf (the EMF model, claricle/emf)
           -> its eikogram projection (the VIM, ToDrawing)
-          -> claricle-svg (its eikogram module, EmfsvgSvgBuilder profile)
+          -> eikogram-svg (its eikogram module, EmfsvgSvgBuilder profile)
           -> SVG bytes
 ```
 

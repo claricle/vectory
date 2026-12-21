@@ -19,19 +19,19 @@ This page records the two conversions that connect a plain PostScript program an
 |Direction|Ruby method|Transformer|Command
 
 |PS to SVG
-|`Vectory::Ps#to_svg`
+|`Eikogram::Svg::Ps#to_svg`
 |`Postsvg.convert`
-|`vectory -f svg diagram.ps`
+|`eikogram-svg -f svg diagram.ps`
 
 |SVG to PS
-|`Vectory::Svg#to_ps`
+|`Eikogram::Svg::Svg#to_ps`
 |`Postsvg.to_ps`
-|`vectory -f ps drawing.svg`
+|`eikogram-svg -f ps drawing.svg`
 |===
 
 [source,ruby]
 ----
-module Vectory
+module Eikogram::Svg
   class Ps < Vector
     def to_svg
       Svg.from_content(Postsvg.convert(content))
@@ -46,7 +46,7 @@ module Vectory
 end
 ----
 
-The implementation of `Vectory::Ps#to_svg` is the same statement as the implementation of `Vectory::Eps#to_svg`, because the transformer reads both flavors of PostScript with one parser.
+The implementation of `Eikogram::Svg::Ps#to_svg` is the same statement as the implementation of `Eikogram::Svg::Eps#to_svg`, because the transformer reads both flavors of PostScript with one parser.
 
 == PS to SVG
 
@@ -56,16 +56,16 @@ The following command converts a PostScript file and writes an SVG file beside i
 
 [source,shell]
 ----
-vectory -f svg -o diagram.svg diagram.ps
+eikogram-svg -f svg -o diagram.svg diagram.ps
 ----
 
 The following Ruby statement returns the SVG bytes as a string.
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
-Vectory::Ps.from_path("diagram.ps").to_svg.content
+Eikogram::Svg::Ps.from_path("diagram.ps").to_svg.content
 ----
 
 A drawing may also start from a string that the caller already holds.
@@ -73,7 +73,7 @@ A drawing may also start from a string that the caller already holds.
 [source,ruby]
 ----
 content = File.read("diagram.ps")
-Vectory::Ps.from_content(content).to_svg
+Eikogram::Svg::Ps.from_content(content).to_svg
 ----
 
 === What the forward direction does not carry
@@ -88,27 +88,27 @@ The following command converts an SVG file and writes a PostScript file beside i
 
 [source,shell]
 ----
-vectory -f ps -o drawing.ps drawing.svg
+eikogram-svg -f ps -o drawing.ps drawing.svg
 ----
 
 The following Ruby statement writes the result and returns the path.
 
 [source,ruby]
 ----
-Vectory::Svg.from_path("drawing.svg").to_ps.write("drawing.ps").path
+Eikogram::Svg::Svg.from_path("drawing.svg").to_ps.write("drawing.ps").path
 ----
 
 The difference between this conversion and the conversion to EPS is the header alone. `Postsvg.to_ps` writes a plain program, and `Postsvg.to_eps` writes the same program with the EPSF-3.0 header that makes the result an encapsulated file.
 
 == Rendering a PostScript drawing to PNG
 
-A PostScript source reaches PNG through SVG. The `to_png` method of `Vectory::Ps` converts to SVG first and then renders that SVG, so a PostScript drawing that contains text needs an explicit font at the render step.
+A PostScript source reaches PNG through SVG. The `to_png` method of `Eikogram::Svg::Ps` converts to SVG first and then renders that SVG, so a PostScript drawing that contains text needs an explicit font at the render step.
 
 The following conversion of a fixture of the gem's test suite fails for that reason. The fixture draws its text in Helvetica, and no font was supplied.
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png spec/examples/ps2svg/img.ps
+$ eikogram-svg -f png -o diagram.png spec/examples/ps2svg/img.ps
 No font face was given for font family "Helvetica"
 ----
 
@@ -118,7 +118,7 @@ The following example renders a drawing that requests the family Arial with a fo
 
 [source,shell]
 ----
-vectory -f png -o diagram.png \
+eikogram-svg -f png -o diagram.png \
   --font 'Arial=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
 ----
 
@@ -126,7 +126,7 @@ A family in the option that differs from the family that the font bytes declares
 
 [source,shell]
 ----
-$ vectory -f png -o diagram.png \
+$ eikogram-svg -f png -o diagram.png \
     --font 'Arial Bold=/System/Library/Fonts/Supplemental/Arial Bold.ttf' diagram.svg
 Font face is unreadable, or its own family name differs from the family it was given
 ----

@@ -19,19 +19,19 @@ This page records the two conversions that connect EPS and EMF. Both directions 
 |Direction|Ruby method|Command
 
 |EPS to EMF
-|`Vectory::Eps#to_emf`
-|`vectory -f emf diagram.eps`
+|`Eikogram::Svg::Eps#to_emf`
+|`eikogram-svg -f emf diagram.eps`
 
 |EMF to EPS
-|`Vectory::Emf#to_eps`
-|`vectory -f eps chart.emf`
+|`Eikogram::Svg::Emf#to_eps`
+|`eikogram-svg -f eps chart.emf`
 |===
 
 Both methods are implemented as two hops, and the hops belong to different transformers.
 
 [source,ruby]
 ----
-module Vectory
+module Eikogram::Svg
   class Eps < Vector
     def to_emf
       to_svg.to_emf
@@ -64,21 +64,21 @@ The result is a binary metafile that a Windows application replays.
 
 [source,shell]
 ----
-vectory -f emf -o diagram.emf diagram.eps
+eikogram-svg -f emf -o diagram.emf diagram.eps
 ----
 
 [source,ruby]
 ----
-Vectory::Eps.from_path("diagram.eps").to_emf.content
+Eikogram::Svg::Eps.from_path("diagram.eps").to_emf.content
 ----
 
 The intermediate SVG object is available to a caller who wants to inspect the drawing before the second hop.
 
 [source,ruby]
 ----
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
-svg.class          # Vectory::Svg
-svg.to_emf.class   # Vectory::Emf
+svg = Eikogram::Svg::Eps.from_path("diagram.eps").to_svg
+svg.class          # Eikogram::Svg::Svg
+svg.to_emf.class   # Eikogram::Svg::Emf
 ----
 
 == EMF to EPS
@@ -89,12 +89,12 @@ The result is an encapsulated PostScript file.
 
 [source,shell]
 ----
-vectory -f eps -o chart.eps chart.emf
+eikogram-svg -f eps -o chart.eps chart.emf
 ----
 
 [source,ruby]
 ----
-Vectory::Emf.from_path("chart.emf").to_eps.write("chart.eps").path
+Eikogram::Svg::Emf.from_path("chart.emf").to_eps.write("chart.eps").path
 ----
 
 The result carries a `%%BoundingBox` comment, because the reverse direction of the `postsvg` transformer writes one. The comment describes the drawing after the wrapper that the emitted program applies, and link:../eps-ps/[EPS and PS] states that consequence for the PostScript pair.
@@ -113,7 +113,7 @@ The gem's own suite converts the fixture `spec/examples/eps2emf/img.eps` through
 
 == Rendering the pair to PNG
 
-Neither direction of this pair is involved in a PNG conversion. A PNG render always passes through SVG and never through EMF, so `Vectory::Emf#to_png` converts to SVG and renders that SVG. link:../png/[PNG output] documents the render step.
+Neither direction of this pair is involved in a PNG conversion. A PNG render always passes through SVG and never through EMF, so `Eikogram::Svg::Emf#to_png` converts to SVG and renders that SVG. link:../png/[PNG output] documents the render step.
 
 == The related pairs
 

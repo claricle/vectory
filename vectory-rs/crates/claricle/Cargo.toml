@@ -3,10 +3,10 @@ name = "claricle"
 version = "0.1.0"
 edition = "2021"
 license = "BSD-2-Clause"
-repository = "https://github.com/claricle/vectory"
+repository = "https://github.com/eikogram/eikogram-svg-ruby"
 description = "The claricle hub: one conversion entry point over the format models and the eikogram super-model"
 
 [dependencies]
 eikogram = { path = "../eikogram", version = "0.1.0" }
-claricle-svg = { path = "../claricle-svg", version = "0.2.0" }
+eikogram-svg = { path = "../eikogram-svg", version = "0.2.0" }
 claricle-emf = "0.1.0"

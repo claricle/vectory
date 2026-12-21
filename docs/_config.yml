@@ -1,14 +1,14 @@
-# Jekyll configuration for Vectory documentation
+# Jekyll configuration for Eikogram::Svg documentation
 # Uses Just the Docs theme - https://just-the-docs.com/
 
 # Site settings
-title: Vectory
+title: Eikogram::Svg
 description: Vector image conversion library for Ruby (EPS, PS, EMF, SVG)
-url: https://claricle.github.io
-baseurl: /vectory
+url: https://eikogram.github.io
+baseurl: /eikogram-svg-ruby
 
 # Repository
-repository: claricle/vectory
+repository: eikogram/eikogram-svg-ruby
 
 # Theme
 theme: just-the-docs
@@ -48,11 +48,11 @@ nav_fold: true
 # External links
 aux_links:
   "Source":
-    - "https://github.com/claricle/vectory"
+    - "https://github.com/eikogram/eikogram-svg-ruby"
   "Report Issues":
-    - "https://github.com/claricle/vectory/issues"
+    - "https://github.com/eikogram/eikogram-svg-ruby/issues"
   "RubyGems":
-    - "https://rubygems.org/gems/vectory"
+    - "https://rubygems.org/gems/eikogram-svg"
 
 aux_links_new_tab: true
 
@@ -64,7 +64,7 @@ back_to_top_text: "Back to top"
 heading_anchors: true
 
 # Footer
-footer_content: 'Copyright &copy; 2026 Ribose Inc. Distributed under the <a href="https://github.com/claricle/vectory/blob/main/LICENSE">BSD 3-Clause License</a>.'
+footer_content: 'Copyright &copy; 2026 Ribose Inc. Distributed under the <a href="https://github.com/eikogram/eikogram-svg-ruby/blob/main/LICENSE">BSD 3-Clause License</a>.'
 
 # Footer last edit timestamp
 last_edit_timestamp: true

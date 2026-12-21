@@ -29,7 +29,7 @@ The following table names the situations that the guides cover and the page that
 |The command line exited with a status that is not 0.
 |link:error-handling/[Error handling]
 
-|A conversion from Ruby raised an error of the `Vectory` module.
+|A conversion from Ruby raised an error of the `Eikogram::Svg` module.
 |link:error-handling/[Error handling]
 
 |A request for PNG output raised a font error or an unsupported-platform error.
@@ -52,7 +52,7 @@ The following workflow converts a directory of EPS files to SVG and reports ever
 [source,sh]
 ----
 for file in diagrams/*.eps; do
-  vectory -f svg -o "diagrams/$(basename "$file" .eps).svg" "$file" ||
+  eikogram-svg -f svg -o "diagrams/$(basename "$file" .eps).svg" "$file" ||
     echo "conversion failed: $file"
 done
 ----
@@ -61,17 +61,17 @@ The following Ruby statement performs the same work and rescues the error classe
 
 [source,ruby]
 ----
-require "vectory"
+require "eikogram/svg"
 
 Dir["diagrams/*.eps"].each do |file|
   target = file.sub(/\.eps\z/, ".svg")
-  Vectory::Eps.from_path(file).to_svg.write(target)
-rescue Vectory::Error => e
+  Eikogram::Svg::Eps.from_path(file).to_svg.write(target)
+rescue Eikogram::Svg::Error => e
   warn "could not convert #{file}: #{e.message}"
 end
 ----
 
-`Vectory::Error` is the base class of every error of the gem, so the single rescue covers a drawing that could not be converted and a file that could not be written. A caller who wants to distinguish the two rescues `Vectory::ConversionError` first and `Vectory::SystemCallError` second.
+`Eikogram::Svg::Error` is the base class of every error of the gem, so the single rescue covers a drawing that could not be converted and a file that could not be written. A caller who wants to distinguish the two rescues `Eikogram::Svg::ConversionError` first and `Eikogram::Svg::SystemCallError` second.
 
 == See also
 

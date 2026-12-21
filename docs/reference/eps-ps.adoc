@@ -19,19 +19,19 @@ This page records the two conversions that connect the two flavors of PostScript
 |Direction|Ruby method|Command
 
 |EPS to PS
-|`Vectory::Eps#to_ps`
-|`vectory -f ps diagram.eps`
+|`Eikogram::Svg::Eps#to_ps`
+|`eikogram-svg -f ps diagram.eps`
 
 |PS to EPS
-|`Vectory::Ps#to_eps`
-|`vectory -f eps diagram.ps`
+|`Eikogram::Svg::Ps#to_eps`
+|`eikogram-svg -f eps diagram.ps`
 |===
 
 Both methods are implemented as two hops. The first hop produces an SVG object and the second hop produces the target.
 
 [source,ruby]
 ----
-module Vectory
+module Eikogram::Svg
   class Eps < Vector
     def to_ps
       to_svg.to_ps
@@ -64,21 +64,21 @@ The result is a plain PostScript program without the encapsulation header.
 
 [source,shell]
 ----
-vectory -f ps -o diagram.ps diagram.eps
+eikogram-svg -f ps -o diagram.ps diagram.eps
 ----
 
 [source,ruby]
 ----
-Vectory::Eps.from_path("diagram.eps").to_ps.content
+Eikogram::Svg::Eps.from_path("diagram.eps").to_ps.content
 ----
 
 The intermediate SVG object is an ordinary object that a caller can hold and convert again.
 
 [source,ruby]
 ----
-svg = Vectory::Eps.from_path("diagram.eps").to_svg
-svg.class          # Vectory::Svg
-svg.to_ps.class    # Vectory::Ps
+svg = Eikogram::Svg::Eps.from_path("diagram.eps").to_svg
+svg.class          # Eikogram::Svg::Svg
+svg.to_ps.class    # Eikogram::Svg::Ps
 ----
 
 == PS to EPS
@@ -87,12 +87,12 @@ The result is a PostScript program with the EPSF-3.0 header, which is what makes
 
 [source,shell]
 ----
-vectory -f eps -o diagram.eps diagram.ps
+eikogram-svg -f eps -o diagram.eps diagram.ps
 ----
 
 [source,ruby]
 ----
-Vectory::Ps.from_path("diagram.ps").to_eps.write("diagram.eps").path
+Eikogram::Svg::Ps.from_path("diagram.ps").to_eps.write("diagram.eps").path
 ----
 
 == What the pair preserves and what it changes

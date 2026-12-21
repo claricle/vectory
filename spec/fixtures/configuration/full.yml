@@ -1,5 +1,5 @@
 timeout: 60
 cache_ttl: 900
 cache_enabled: true
-temp_dir: /tmp/vectory
+temp_dir: /tmp/eikogram-svg
 verbose_logging: true

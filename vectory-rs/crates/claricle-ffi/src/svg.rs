@@ -1,7 +1,7 @@
-//! The SVG model family — the C ABI over the claricle-svg SVG model.
+//! The SVG model family — the C ABI over the eikogram-svg SVG model.
 //!
-//! Lane 3 (claricle/vectory#99): the native engine behind the Ruby gem's
-//! runtime switch (`Vectory::Runtime`, lib/vectory/runtime.rb).
+//! Lane 3 (eikogram/eikogram-svg-ruby#99): the native engine behind the Ruby gem's
+//! runtime switch (`Eikogram::Svg::Runtime`, lib/eikogram/svg/runtime.rb).
 //!
 //! ## The ABI
 //!
@@ -22,11 +22,11 @@
 //! * the native side owns `out`'s bytes until `vectory_v1_free`; Ruby copies
 //!   them out first and always frees (the svgpng ownership discipline).
 //!
-//! `profile`: 0 = `Profile::RubyXml` (the vectory writer's bytes), 1 =
+//! `profile`: 0 = `Profile::RubyXml` (the eikogram-svg writer's bytes), 1 =
 //! `Profile::EmfsvgSvgBuilder` (emfsvg's renderer serializer bytes).
 //!
 //! `spec` (pipeline): a JSON document mirroring the canonical step spec the
-//! Ruby lane interprets (lib/vectory/runtime_steps.rb keeps the two in
+//! Ruby lane interprets (lib/eikogram/svg/runtime_steps.rb keeps the two in
 //! step):
 //!
 //! ```json
@@ -45,7 +45,7 @@ use std::collections::HashMap;
 use std::ffi::c_char;
 use std::slice;
 
-use claricle_svg::{Error, SvgTransform, SvgTransformPipeline};
+use eikogram_svg::{Error, SvgTransform, SvgTransformPipeline};
 use serde::Deserialize;
 
 /// Statuses the ABI answers with. Distinct from the JSON error body so the
@@ -93,7 +93,7 @@ pub unsafe extern "C" fn vectory_v1_roundtrip(
     let Some(profile) = wire_profile(profile) else {
         return write_invalid_argument(out, &format!("unknown profile {profile}"));
     };
-    respond(claricle_svg::roundtrip(content, profile), out)
+    respond(eikogram_svg::roundtrip(content, profile), out)
 }
 
 /// Execute a transform pipeline: bytes -> the spec'd profile steps -> bytes.
@@ -156,16 +156,16 @@ unsafe fn read_input<'a>(input: *const c_char, len: usize) -> Option<&'a str> {
     std::str::from_utf8(bytes).ok()
 }
 
-fn wire_profile(profile: i32) -> Option<claricle_svg::serialize::Profile> {
+fn wire_profile(profile: i32) -> Option<eikogram_svg::serialize::Profile> {
     match profile {
-        PROFILE_RUBY_XML => Some(claricle_svg::serialize::Profile::RubyXml),
-        PROFILE_EMFSVG_SVG_BUILDER => Some(claricle_svg::serialize::Profile::EmfsvgSvgBuilder),
+        PROFILE_RUBY_XML => Some(eikogram_svg::serialize::Profile::RubyXml),
+        PROFILE_EMFSVG_SVG_BUILDER => Some(eikogram_svg::serialize::Profile::EmfsvgSvgBuilder),
         _ => None,
     }
 }
 
 /// The canonical step spec, JSON on the wire — the same shape the Ruby lane
-/// interprets (lib/vectory/runtime_steps.rb keeps the two in step).
+/// interprets (lib/eikogram/svg/runtime_steps.rb keeps the two in step).
 #[derive(Debug, Deserialize)]
 struct StepSpec {
     name: String,
