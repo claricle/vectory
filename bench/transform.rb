@@ -96,7 +96,8 @@ module TransformBench
   end
 
   def worker_result(id)
-    output, status = Open3.capture2(RbConfig.ruby, __FILE__, id)
+    lib = File.expand_path("../lib", __dir__)
+    output, status = Open3.capture2(RbConfig.ruby, "-I", lib, __FILE__, id)
     raise "Worker failed for #{id}" unless status.success?
 
     JSON.parse(output)
