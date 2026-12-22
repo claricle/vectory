@@ -15,8 +15,9 @@
 #                     and the vector-manipulation engine; owns its eikogram
 #                     projection (eikogram/eikogram-svg-ruby#97)
 #   claricle        — the hub: the unified conversion entry point
-#                     (claricle::convert); composes the EMF projection from
-#                     claricle-emf
+#                     (claricle::convert); composes the vector format
+#                     projections (SVG, EMF, CGM, PDF) through eikogram and
+#                     the raster lane (PNG, DIB) through eikopixel
 #   emf88-parity    — the byte-parity acceptance harness (the emf#88 gate)
 #   emf90-parity    — the round-trip acceptance harness (the emf#90 gate)
 #   claricle-ffi    — the one C ABI over the claricle hub models: the

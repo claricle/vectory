@@ -1,14 +1,140 @@
-//! The hub's conversion entry point: the implemented vector pair
-//! (SVG <-> EMF) through the Eikogram Drawing Model, plus the clear
-//! unsupported-pair error for the raster lane.
+//! The hub's conversion entry point: the vector matrix through the Eikogram
+//! Drawing Model (SVG, EMF, CGM, PDF), the PNG <-> DIB raster lane through
+//! the `eikopixel` pixel surface, and the clear unsupported-pair errors.
 
 use claricle::{convert, Error, Format, LossReport};
+use eikopixel::ToSurface;
 
 const SIMPLE_SVG: &str = concat!(
     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">",
     "<rect x=\"1\" y=\"1\" width=\"4\" height=\"4\" fill=\"#ff0000\"/>",
     "</svg>"
 );
+
+/// A CGM clear-text metafile (ISO/IEC 8632-4) exercising the drawing
+/// vocabulary: polyline, polygon, rectangle, circle, and the paint state.
+const CLEAR_TEXT_CGM: &str = r#"
+% a hand-written clear-text metafile %
+begmf 'sample';
+mfversion 1;
+colourprecision 8;
+vdctype INTEGER;
+integerprecision 16;
+indexprecision 16;
+realprec FIXED 16 16;
+begpic "P";
+colrmode DIRECT;
+vdcext (0,0) (200,100);
+linewidthmode ABSOLUTE;
+edgewidthmode ABSOLUTE;
+begpicbody;
+linecolour 255,0,0;
+linewidth 3;
+linetype 1;
+line (10,10) (50,10) (50,40);
+polygon (20,10),(60,10),(60,50),(20,50);
+interiorstyle SOLID;
+fillcolour 0 255 0;
+edgevis ON;
+edgecolour 0,0,255;
+edgewidth 2;
+edgetype 1;
+rect 100 20 160 70;
+circle (100,50) 10;
+endpic;
+endmf;
+"#;
+
+// ---------------------------------------------------------------------------
+// A byte-exact binary CGM fixture builder (ISO/IEC 8632-3 short-form
+// elements), used to mint a clean drawing source for the vector matrix.
+// ---------------------------------------------------------------------------
+
+fn short(class: u8, id: u8, params: &[u8]) -> Vec<u8> {
+    let header = ((u16::from(class)) << 12) | ((u16::from(id) & 0x7F) << 5) | params.len() as u16;
+    let mut out = header.to_be_bytes().to_vec();
+    out.extend_from_slice(params);
+    if params.len() % 2 == 1 {
+        out.push(0);
+    }
+    out
+}
+
+fn cat(parts: &[Vec<u8>]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for part in parts {
+        out.extend_from_slice(part);
+    }
+    out
+}
+
+fn i16s(values: &[i64]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for value in values {
+        out.extend_from_slice(&(*value as i16).to_be_bytes());
+    }
+    out
+}
+
+fn cgm_string(value: &str) -> Vec<u8> {
+    let mut out = vec![value.len() as u8];
+    out.extend_from_slice(value.as_bytes());
+    out
+}
+
+/// A minimal CGM metafile drawing one green-filled polygon: no stroke, so
+/// the drawing lowers cleanly to every vector target.
+fn cgm_fill_fixture() -> Vec<u8> {
+    cat(&[
+        short(0, 1, &cgm_string("fixture")),   // BEGIN METAFILE
+        short(1, 1, &i16s(&[1])),              // METAFILE VERSION 1
+        short(0, 3, &cgm_string("P")),         // BEGIN PICTURE
+        short(2, 2, &i16s(&[1])),              // COLOUR SELECTION MODE direct
+        short(2, 6, &i16s(&[0, 0, 200, 100])), // VDC EXTENT
+        short(2, 3, &i16s(&[0])),              // LINE WIDTH SPEC MODE absolute
+        short(2, 5, &i16s(&[0])),              // EDGE WIDTH SPEC MODE absolute
+        short(0, 4, &[]),                      // BEGIN PICTURE BODY
+        short(5, 22, &i16s(&[1])),             // INTERIOR STYLE solid
+        short(5, 23, &[0, 255, 0]),            // FILL COLOUR green
+        short(4, 7, &i16s(&[20, 10, 60, 10, 60, 50, 20, 50])), // POLYGON
+        short(0, 5, &[]),                      // END PICTURE
+        short(0, 2, &[]),                      // END METAFILE
+    ])
+}
+
+fn tiny_png() -> Vec<u8> {
+    let rgba = [
+        255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+    ];
+    claricle_png::encode_rgba8(2, 2, &rgba).expect("2x2 PNG fixture encodes")
+}
+
+fn loud_loss(error: Error, expected_code: &str) -> LossReport {
+    let loss = match error {
+        Error::Projection { loss } => loss,
+        other => panic!("expected an Error::Projection loss, got {other:?}"),
+    };
+    assert!(!loss.is_faithful(), "the report must be loud");
+    assert!(
+        loss.entries()
+            .iter()
+            .any(|entry| entry.code == expected_code),
+        "expected loss code {expected_code}, got {loss}"
+    );
+    loss
+}
+
+fn convert_ok(bytes: &[u8], from: Format, to: Format) -> Vec<u8> {
+    let (output, report) =
+        convert(bytes, from, to).unwrap_or_else(|error| panic!("{from} -> {to}: {error}"));
+    assert!(!output.is_empty(), "{from} -> {to} produced no bytes");
+    assert!(report.is_faithful(), "{from} -> {to} report: {report}");
+    output
+}
+
+// ---------------------------------------------------------------------------
+// The original SVG <-> EMF pairs.
+// ---------------------------------------------------------------------------
 
 #[test]
 fn svg_to_emf_returns_emf_bytes_and_a_faithful_report() {
@@ -36,13 +162,162 @@ fn emf_to_svg_round_trips_through_the_hub() {
     assert!(svg.contains("<svg"), "{svg}");
 }
 
+// ---------------------------------------------------------------------------
+// The vector matrix (SVG, EMF, CGM, PDF) through the Eikogram Drawing Model.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn cgm_fixture_converts_to_every_vector_target() {
+    let cgm = cgm_fill_fixture();
+    let svg =
+        String::from_utf8(convert_ok(&cgm, Format::Cgm, Format::Svg)).expect("SVG output is UTF-8");
+    assert!(svg.starts_with("<?xml"), "{svg}");
+    assert!(svg.contains("<svg"), "{svg}");
+
+    let emf = convert_ok(&cgm, Format::Cgm, Format::Emf);
+    assert_eq!(&emf[..4], &[1, 0, 0, 0]);
+    assert_eq!(&emf[40..44], b" EMF");
+
+    let pdf = convert_ok(&cgm, Format::Cgm, Format::Pdf);
+    assert!(pdf.starts_with(b"%PDF-"), "{:?}", &pdf[..pdf.len().min(8)]);
+    assert!(pdf.ends_with(b"%%EOF\n"));
+}
+
+#[test]
+fn cgm_clear_text_input_projects_through_the_hub() {
+    for target in [Format::Svg, Format::Emf] {
+        let output = convert_ok(CLEAR_TEXT_CGM.as_bytes(), Format::Cgm, target);
+        if target == Format::Svg {
+            let svg = String::from_utf8(output).expect("SVG output is UTF-8");
+            assert!(svg.starts_with("<?xml"), "{svg}");
+            assert!(svg.contains("<svg"), "{svg}");
+        }
+    }
+    // The sample's circle cannot lower to PDF faithfully (approximated as
+    // cubic Beziers): the hub answers with the loud loss report.
+    let error = match convert(CLEAR_TEXT_CGM.as_bytes(), Format::Cgm, Format::Pdf) {
+        Ok((output, report)) => panic!(
+            "clear-text CGM -> PDF must be loud for a circle, got {} bytes, report {report}",
+            output.len()
+        ),
+        Err(error) => error,
+    };
+    loud_loss(error, "shape-approximated");
+}
+
+#[test]
+fn every_ordered_vector_pair_is_faithful_or_loud() {
+    let cgm = cgm_fill_fixture();
+    let emf = convert_ok(&cgm, Format::Cgm, Format::Emf);
+    let pdf = convert_ok(&cgm, Format::Cgm, Format::Pdf);
+    let svg = convert_ok(&cgm, Format::Cgm, Format::Svg);
+    let samples = [
+        (Format::Cgm, cgm),
+        (Format::Emf, emf),
+        (Format::Pdf, pdf),
+        (Format::Svg, svg),
+    ];
+    let sample = |format: Format| -> &[u8] {
+        &samples
+            .iter()
+            .find(|(candidate, _)| *candidate == format)
+            .expect("sample present")
+            .1
+    };
+
+    // Faithful pairs: every target projection carries the drawing cleanly.
+    for (from, to) in [
+        (Format::Cgm, Format::Svg),
+        (Format::Cgm, Format::Emf),
+        (Format::Cgm, Format::Pdf),
+        (Format::Pdf, Format::Svg),
+        (Format::Pdf, Format::Emf),
+        (Format::Pdf, Format::Cgm),
+        (Format::Emf, Format::Svg),
+        (Format::Emf, Format::Pdf),
+        (Format::Svg, Format::Emf),
+    ] {
+        let output = convert_ok(sample(from), from, to);
+        if to == Format::Cgm {
+            assert!(eikogram_cgm::Document::parse(&output).is_ok());
+        }
+    }
+
+    // Loud pairs: the published projection refuses what it cannot carry and
+    // names the loss.
+    for (from, to, code) in [
+        // The SVG ingest carries device-space fields CGM/PDF cannot express.
+        (Format::Svg, Format::Cgm, "cgm-lower-draw-field"),
+        (Format::Svg, Format::Pdf, "run-device-paint"),
+        // The EMF projection always carries stroke line style; CGM cannot.
+        (Format::Emf, Format::Cgm, "cgm-lower-line-style"),
+    ] {
+        let error = match convert(sample(from), from, to) {
+            Ok((output, report)) => panic!(
+                "{from} -> {to} must be loud, got {} bytes and report {report}",
+                output.len()
+            ),
+            Err(error) => error,
+        };
+        loud_loss(error, code);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The raster lane (PNG <-> DIB) through the eikopixel pixel surface.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn png_and_dib_round_trip_through_the_pixel_surface() {
+    let rgba = [
+        255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+    ];
+    let png = tiny_png();
+    let (dib, report) = convert(&png, Format::Png, Format::Dib).expect("PNG -> DIB succeeds");
+    assert!(!dib.is_empty(), "PNG -> DIB produced no bytes");
+    assert!(report.is_faithful(), "PNG -> DIB report: {report}");
+    // BITMAPINFOHEADER: the leading biSize word is 40.
+    assert_eq!(&dib[..4], &[40, 0, 0, 0]);
+
+    let (png_again, report) = convert(&dib, Format::Dib, Format::Png).expect("DIB -> PNG succeeds");
+    assert!(report.is_faithful(), "DIB -> PNG report: {report}");
+    assert_eq!(
+        &png_again[..8],
+        &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
+    );
+    let decoded = claricle_png::Png::decode(&png_again).expect("output PNG decodes");
+    let surface = decoded.to_surface().expect("output PNG yields a surface");
+    assert_eq!(surface.width, 2);
+    assert_eq!(surface.height, 2);
+    assert_eq!(
+        surface.rgba8_pixels().expect("RGBA-8 surface"),
+        rgba.as_slice()
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Unsupported pairs and decode failures.
+// ---------------------------------------------------------------------------
+
 #[test]
 fn raster_and_unimplemented_pairs_answer_a_clear_error() {
     for (from, to) in [
+        // Vector <-> raster has no rasterizer/tracer projection yet.
         (Format::Svg, Format::Png),
         (Format::Png, Format::Svg),
         (Format::Emf, Format::Dib),
         (Format::Dib, Format::Emf),
+        (Format::Cgm, Format::Png),
+        (Format::Pdf, Format::Dib),
+        // PostScript has no published drawing projection yet.
+        (Format::Svg, Format::Ps),
+        (Format::Ps, Format::Svg),
+        (Format::Emf, Format::Ps),
+        (Format::Ps, Format::Cgm),
+        (Format::Ps, Format::Ps),
+        // Same-format pairs are not conversions.
+        (Format::Svg, Format::Svg),
+        (Format::Png, Format::Png),
     ] {
         let error = convert(b"", from, to).expect_err("unsupported pair");
         assert_eq!(error, Error::Unsupported { from, to });
@@ -50,6 +325,38 @@ fn raster_and_unimplemented_pairs_answer_a_clear_error() {
         assert!(message.contains(from.name()), "{message}");
         assert!(message.contains(to.name()), "{message}");
     }
+    let ps_message = convert(b"", Format::Svg, Format::Ps)
+        .expect_err("PS is unsupported")
+        .to_string();
+    assert!(
+        ps_message.contains("eikogram-postscript"),
+        "the PS error names the missing projection: {ps_message}"
+    );
+    let raster_message = convert(b"", Format::Svg, Format::Png)
+        .expect_err("vector rasterization is unsupported")
+        .to_string();
+    assert!(
+        raster_message.contains("vector <-> raster"),
+        "the vector/raster error explains the gap: {raster_message}"
+    );
+}
+
+#[test]
+fn format_names_are_stable() {
+    assert_eq!(Format::Svg.name(), "svg");
+    assert_eq!(Format::Emf.name(), "emf");
+    assert_eq!(Format::Cgm.name(), "cgm");
+    assert_eq!(Format::Pdf.name(), "pdf");
+    assert_eq!(Format::Ps.name(), "ps");
+    assert_eq!(Format::Png.name(), "png");
+    assert_eq!(Format::Dib.name(), "dib");
+    assert!(Format::Cgm.is_vector());
+    assert!(Format::Ps.is_vector());
+    assert!(Format::Png.is_raster());
+    assert!(Format::Dib.is_raster());
+    assert!(Format::Cgm.has_drawing_projection());
+    assert!(!Format::Ps.has_drawing_projection());
+    assert!(Format::Png.has_surface_projection());
 }
 
 #[test]
@@ -67,6 +374,38 @@ fn invalid_source_bytes_answer_a_decode_error() {
         error,
         Error::Decode {
             format: Format::Emf,
+            ..
+        }
+    ));
+    let error = convert(b"\x01\x02\x03", Format::Cgm, Format::Svg).expect_err("not CGM");
+    assert!(matches!(
+        error,
+        Error::Decode {
+            format: Format::Cgm,
+            ..
+        }
+    ));
+    let error = convert(b"not a pdf", Format::Pdf, Format::Svg).expect_err("not PDF");
+    assert!(matches!(
+        error,
+        Error::Decode {
+            format: Format::Pdf,
+            ..
+        }
+    ));
+    let error = convert(b"not a png", Format::Png, Format::Dib).expect_err("not PNG");
+    assert!(matches!(
+        error,
+        Error::Decode {
+            format: Format::Png,
+            ..
+        }
+    ));
+    let error = convert(b"not a dib", Format::Dib, Format::Png).expect_err("not DIB");
+    assert!(matches!(
+        error,
+        Error::Decode {
+            format: Format::Dib,
             ..
         }
     ));
