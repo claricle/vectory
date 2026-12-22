@@ -31,6 +31,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/cross-gem.yml"
+      - ".github/actions/**"
       - "Rakefile"
       - "rakelib/native.rake"
       - "eikogram-svg.gemspec"
@@ -64,8 +65,12 @@ jobs:
       # Drives `rake native:$RUBY_TARGET gem` inside the rb-sys-dock
       # container (the vendored-cdylib tasks set EIKOGRAM_SVG_VENDOR_CDYLIB
       # themselves); EIKOGRAM_SVG_VENDOR_CDYLIB here documents the intent on
-      # the host side, as the etassia-rs workflow does.
-      - uses: oxidize-rb/actions/cross-gem@v1
+      # the host side, as the etassia-rs workflow does. Local cross-gem-rc2
+      # action: rb_sys 0.9.130 pins rake-compiler-dock = 1.12.0 and
+      # upstream oxidize-rb/rb-sys#816 is rc1 only, so the action swaps in
+      # rake-compiler-dock 1.13.0.rc2 and rebuilds the rb-sys image on the
+      # rc2 base (Ruby 4.1 support).
+      - uses: ./.github/actions/cross-gem-rc2
         id: cross-gem
         env:
           EIKOGRAM_SVG_VENDOR_CDYLIB: "1"
