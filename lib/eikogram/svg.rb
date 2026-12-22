@@ -44,6 +44,7 @@ module Eikogram
     autoload :Emf, "eikogram/svg/emf"
     autoload :Png, "eikogram/svg/png"
     autoload :Pdf, "eikogram/svg/pdf"
+    autoload :FontManifest, "eikogram/svg/font_manifest"
     autoload :PngRenderer, "eikogram/svg/png_renderer"
     autoload :SvgInputPolicy, "eikogram/svg/svg_input_policy"
     autoload :Svg, "eikogram/svg/svg"

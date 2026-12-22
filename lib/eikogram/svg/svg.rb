@@ -33,7 +33,10 @@ module Eikogram
         self.content = content
       end
 
-      def to_png(fonts:, fallback_fonts:, profile: {})
+      def to_png(fonts: nil, fallback_fonts: nil, font_manifest: nil, profile: {})
+        fonts, fallback_fonts = FontManifest.resolve(
+          fonts: fonts, fallback_fonts: fallback_fonts, font_manifest: font_manifest,
+        )
         PngRenderer.render(content, profile: profile, fonts: fonts,
                                     fallback_fonts: fallback_fonts)
       end
