@@ -121,25 +121,18 @@ dependencies = [
 
 [[package]]
 name = "claricle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "claricle-dib",
- "claricle-emf",
- "claricle-png",
  "eikogram",
  "eikogram-cgm",
+ "eikogram-emf",
  "eikogram-pdf",
  "eikogram-svg",
+ "eikomatrix",
+ "eikomatrix-qr",
  "eikopixel",
-]
-
-[[package]]
-name = "claricle-dib"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef6abba2fa11bc414de5a719a2fde4c22023f14b4f4534c2b49766b377f85ae4"
-dependencies = [
- "eikopixel",
+ "eikopixel-dib",
+ "eikopixel-png",
 ]
 
 [[package]]
@@ -161,16 +154,6 @@ dependencies = [
  "libloading",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "claricle-png"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d505edde44eb87782a462ddf8b895191edfb7a5cd17545f6da6cbaad9c2b71f"
-dependencies = [
- "eikopixel",
- "libz-sys",
 ]
 
 [[package]]
@@ -225,6 +208,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "eikogram-emf"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c214e7bab263a26a83978788773c71e47245df40d786d872e1f0e01a175edab4"
+dependencies = [
+ "eikogram",
+ "libz-sys",
+]
+
+[[package]]
 name = "eikogram-pdf"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -248,10 +241,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "eikomatrix"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d27ab9806b7ca8459a10c6b97bfc9589351b16fa729492e9df5052b1f5199bbe"
+
+[[package]]
+name = "eikomatrix-qr"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b724053ba1c3e19ff2a24b07e5618e3219db1f59852a29c79c23549fc181f170"
+dependencies = [
+ "eikogram",
+ "eikomatrix",
+ "eikopixel",
+ "flate2",
+]
+
+[[package]]
 name = "eikopixel"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9a397d69f9a1d6b4216b8915bacd493c8c61134c7c2111839b2f4ed525963666"
+
+[[package]]
+name = "eikopixel-dib"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8387cba6b711cba4d923453a989daca9dc3468eb74968e855396c5db7076a773"
+dependencies = [
+ "eikopixel",
+]
+
+[[package]]
+name = "eikopixel-png"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4752562ac39afef1fdd9899da736c86651cd5b84ba2633b8397ad8e06bd3b18"
+dependencies = [
+ "eikopixel",
+ "libz-sys",
+]
 
 [[package]]
 name = "emf88-parity"

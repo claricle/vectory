@@ -1,8 +1,10 @@
 //! The hub's conversion entry point: the vector matrix through the Eikogram
 //! Drawing Model (SVG, EMF, CGM, PDF), the PNG <-> DIB raster lane through
-//! the `eikopixel` pixel surface, and the clear unsupported-pair errors.
+//! the `eikopixel` pixel surface, the QR lane through the `eikomatrix`
+//! matrix-symbol super-model, and the clear unsupported-pair errors.
 
 use claricle::{convert, Error, Format, LossReport};
+use eikomatrix_qr::{encode, from_surface, PngOptions, QrMatrix};
 use eikopixel::ToSurface;
 
 const SIMPLE_SVG: &str = concat!(
@@ -106,7 +108,7 @@ fn tiny_png() -> Vec<u8> {
     let rgba = [
         255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
     ];
-    claricle_png::encode_rgba8(2, 2, &rgba).expect("2x2 PNG fixture encodes")
+    eikopixel_png::encode_rgba8(2, 2, &rgba).expect("2x2 PNG fixture encodes")
 }
 
 fn loud_loss(error: Error, expected_code: &str) -> LossReport {
@@ -285,7 +287,7 @@ fn png_and_dib_round_trip_through_the_pixel_surface() {
         &png_again[..8],
         &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
     );
-    let decoded = claricle_png::Png::decode(&png_again).expect("output PNG decodes");
+    let decoded = eikopixel_png::Png::decode(&png_again).expect("output PNG decodes");
     let surface = decoded.to_surface().expect("output PNG yields a surface");
     assert_eq!(surface.width, 2);
     assert_eq!(surface.height, 2);
@@ -318,6 +320,10 @@ fn raster_and_unimplemented_pairs_answer_a_clear_error() {
         // Same-format pairs are not conversions.
         (Format::Svg, Format::Svg),
         (Format::Png, Format::Png),
+        (Format::Qr, Format::Qr),
+        // PostScript has no projection; the QR matrix lane cannot reach it.
+        (Format::Qr, Format::Ps),
+        (Format::Ps, Format::Qr),
     ] {
         let error = convert(b"", from, to).expect_err("unsupported pair");
         assert_eq!(error, Error::Unsupported { from, to });
@@ -350,13 +356,19 @@ fn format_names_are_stable() {
     assert_eq!(Format::Ps.name(), "ps");
     assert_eq!(Format::Png.name(), "png");
     assert_eq!(Format::Dib.name(), "dib");
+    assert_eq!(Format::Qr.name(), "qr");
     assert!(Format::Cgm.is_vector());
     assert!(Format::Ps.is_vector());
     assert!(Format::Png.is_raster());
     assert!(Format::Dib.is_raster());
+    assert!(Format::Qr.is_matrix());
+    assert!(!Format::Qr.is_vector());
+    assert!(!Format::Qr.is_raster());
     assert!(Format::Cgm.has_drawing_projection());
     assert!(!Format::Ps.has_drawing_projection());
     assert!(Format::Png.has_surface_projection());
+    assert!(Format::Qr.has_matrix_projection());
+    assert!(!Format::Svg.has_matrix_projection());
 }
 
 #[test]
@@ -409,4 +421,134 @@ fn invalid_source_bytes_answer_a_decode_error() {
             ..
         }
     ));
+    let error = convert(b"not a qr png", Format::Qr, Format::Svg).expect_err("not a QR PNG");
+    assert!(matches!(
+        error,
+        Error::Decode {
+            format: Format::Qr,
+            ..
+        }
+    ));
+}
+
+// ---------------------------------------------------------------------------
+// The QR lane (Format::Qr) through the eikomatrix matrix-symbol super-model.
+// ---------------------------------------------------------------------------
+
+fn qr_fixture() -> (QrMatrix, Vec<u8>) {
+    let matrix = encode("HELLO WORLD").expect("QR fixture encodes");
+    let bytes = eikomatrix_qr::to_png(&matrix, &PngOptions::default());
+    (matrix, bytes)
+}
+
+fn qr_from_png(bytes: &[u8]) -> QrMatrix {
+    let surface = eikopixel_png::Png::decode(bytes)
+        .expect("QR PNG decodes")
+        .to_surface()
+        .expect("QR PNG yields a surface");
+    from_surface(&surface).expect("QR PNG carries a matrix symbol")
+}
+
+#[test]
+fn qr_bytes_round_trip_through_svg() {
+    let (matrix, qr_bytes) = qr_fixture();
+    let (svg, report) = convert(&qr_bytes, Format::Qr, Format::Svg).expect("QR -> SVG succeeds");
+    assert!(report.is_faithful(), "QR -> SVG report: {report}");
+    let svg = String::from_utf8(svg).expect("SVG output is UTF-8");
+    assert!(svg.contains("<svg"), "{svg}");
+
+    let (recovered, report) = convert(svg.as_bytes(), Format::Svg, Format::Qr).expect("SVG -> QR");
+    assert!(report.is_faithful(), "SVG -> QR report: {report}");
+    assert_eq!(
+        recovered, qr_bytes,
+        "SVG -> QR re-emits the canonical QR bytes"
+    );
+    assert_eq!(qr_from_png(&recovered), matrix);
+}
+
+#[test]
+fn qr_bytes_round_trip_through_png_and_dib() {
+    let (matrix, qr_bytes) = qr_fixture();
+
+    let (png, report) = convert(&qr_bytes, Format::Qr, Format::Png).expect("QR -> PNG succeeds");
+    assert!(report.is_faithful(), "QR -> PNG report: {report}");
+    assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+    assert_eq!(qr_from_png(&png), matrix);
+
+    let (qr_again, report) = convert(&png, Format::Png, Format::Qr).expect("PNG -> QR succeeds");
+    assert!(report.is_faithful(), "PNG -> QR report: {report}");
+    assert_eq!(
+        qr_again, qr_bytes,
+        "PNG -> QR re-emits the canonical QR bytes"
+    );
+
+    let (dib, report) = convert(&qr_bytes, Format::Qr, Format::Dib).expect("QR -> DIB succeeds");
+    assert!(report.is_faithful(), "QR -> DIB report: {report}");
+    assert_eq!(&dib[..4], &[40, 0, 0, 0]);
+    let (qr_from_dib, report) = convert(&dib, Format::Dib, Format::Qr).expect("DIB -> QR succeeds");
+    assert!(report.is_faithful(), "DIB -> QR report: {report}");
+    assert_eq!(qr_from_dib, qr_bytes);
+}
+
+#[test]
+fn qr_projects_to_every_vector_target_and_back() {
+    let (_matrix, qr_bytes) = qr_fixture();
+
+    for target in [Format::Svg, Format::Emf, Format::Cgm, Format::Pdf] {
+        let (output, report) = convert(&qr_bytes, Format::Qr, target)
+            .unwrap_or_else(|error| panic!("QR -> {target}: {error}"));
+        assert!(!output.is_empty(), "QR -> {target} produced no bytes");
+        assert!(report.is_faithful(), "QR -> {target} report: {report}");
+
+        match target {
+            Format::Svg => {
+                let svg = std::str::from_utf8(&output).expect("SVG output is UTF-8");
+                assert!(svg.contains("<svg"), "{svg}");
+            }
+            Format::Emf => {
+                assert_eq!(&output[..4], &[1, 0, 0, 0]);
+                assert_eq!(&output[40..44], b" EMF");
+            }
+            Format::Cgm => {
+                assert!(eikogram_cgm::Document::parse(&output).is_ok());
+            }
+            Format::Pdf => {
+                assert!(output.starts_with(b"%PDF-"));
+                assert!(output.ends_with(b"%%EOF\n"));
+            }
+            _ => unreachable!(),
+        }
+
+        if target == Format::Emf {
+            // The EMF drawing projection lowers the symbol to path bodies
+            // the matrix projection does not recover as module shapes.
+            let error = match convert(&output, target, Format::Qr) {
+                Ok((bytes, report)) => panic!(
+                    "EMF -> QR must be loud, got {} bytes and report {report}",
+                    bytes.len()
+                ),
+                Err(error) => error,
+            };
+            loud_loss(error, "empty-matrix");
+        } else {
+            let (back, report) = convert(&output, target, Format::Qr)
+                .unwrap_or_else(|error| panic!("{target} -> QR: {error}"));
+            assert!(report.is_faithful(), "{target} -> QR report: {report}");
+            assert_eq!(back, qr_bytes, "{target} -> QR recovers the symbol");
+        }
+    }
+}
+
+#[test]
+fn qr_lane_refuses_non_symbol_sources_loudly() {
+    // A plain SVG that is not a matrix symbol is refused loudly.
+    let error = convert(SIMPLE_SVG.as_bytes(), Format::Svg, Format::Qr)
+        .expect_err("a non-symbol SVG is not a QR matrix");
+    assert!(matches!(error, Error::Projection { .. }), "{error:?}");
+
+    // A plain PNG that is not a matrix symbol is refused loudly.
+    let png = tiny_png();
+    let error =
+        convert(&png, Format::Png, Format::Qr).expect_err("a non-symbol PNG is not a QR matrix");
+    assert!(matches!(error, Error::Projection { .. }), "{error:?}");
 }
