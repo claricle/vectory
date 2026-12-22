@@ -39,7 +39,7 @@ RSpec.describe Eikogram::Svg::Publish do
         expect(file["sha256"]).to eq(Digest::SHA256.file(path).hexdigest)
       end
       expect(outputs.last.fetch("conformance")).to include(
-        "profile" => "strict", "validator_version" => PngConform::VERSION,
+        "profile" => "strict", "validator_version" => Eikopixel::Png::VERSION,
         "status" => "pass", "findings_count" => 0
       )
     end
@@ -71,7 +71,7 @@ RSpec.describe Eikogram::Svg::Publish do
   it "accepts a red stroke under base and only loads the HTML validator" do
     svg.write(input)
     allow(Kernel).to receive(:require).and_call_original
-    allow(Kernel).to receive(:require).with("png_conform").and_raise(LoadError)
+    allow(Kernel).to receive(:require).with("eikopixel-png").and_raise(LoadError)
     receipt = described_class.call(input, targets: [:html], out_dir: out_dir)
     expect(receipt["outputs"].size).to eq(1)
     expect(receipt.dig("outputs", 0, "conformance")).to eq(
@@ -121,7 +121,7 @@ RSpec.describe Eikogram::Svg::Publish do
     end
   end
 
-  { html: "svg_conform", print: "png_conform" }.each do |target, name|
+  { html: "svg_conform", print: "eikopixel-png" }.each do |target, name|
     it "names the missing #{name} gem before emitting files" do
       svg.write(input)
       allow(Kernel).to receive(:require).and_call_original

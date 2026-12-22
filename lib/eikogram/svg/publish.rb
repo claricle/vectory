@@ -63,12 +63,12 @@ module Eikogram
 
       def load_validators(formats)
         load_validator("svg_conform") if formats.include?(:svg)
-        load_validator("png_conform") if formats.include?(:png)
+        load_validator("eikopixel-png") if formats.include?(:png)
       end
 
       def load_validator(name)
         Kernel.require name
-        Kernel.require "png_conform/services/validation_orchestrator" if name == "png_conform"
+        Kernel.require "eikopixel/png/services/validation_orchestrator" if name == "eikopixel-png"
       rescue LoadError => e
         raise ConformanceUnavailable, "Cannot load #{name} for publishing: #{e.message}"
       end
@@ -100,8 +100,8 @@ module Eikogram
           result = SvgConform.validate_file(path, profile: SVG_PROFILE)
           verdict(SVG_PROFILE, SvgConform::VERSION, result)
         when :png
-          result = PngConform::Services::ValidationOrchestrator.validate_file(path, profile: PNG_PROFILE)
-          verdict(PNG_PROFILE, PngConform::VERSION, result)
+          result = Eikopixel::Png::Services::ValidationOrchestrator.validate_file(path, profile: PNG_PROFILE)
+          verdict(PNG_PROFILE, Eikopixel::Png::VERSION, result)
         when :eps
           { "status" => "unchecked", "reason" => "no EPS/PS conformance basis exists (claricle D22)" }
         end
