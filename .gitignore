@@ -9,6 +9,9 @@ Gemfile.lock
 /lib/eikogram/svg/native/*.dll
 /pkg/
 
+# Written by `rake bench CORPUS=dir`
+/bench/report.json
+
 .sass-cache
 _site
 CLAUDE.md
