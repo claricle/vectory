@@ -366,13 +366,14 @@ fn every_vector_source_rasterizes_to_png() {
             "{from} -> PNG surface"
         );
         let pixels = surface.rgba8_pixels().expect("RGBA-8 surface");
-        let opaque = pixels.chunks_exact(4).filter(|px| px[3] > 0).count();
+        let chunks = pixels.as_chunks::<4>().0;
+        let opaque = chunks.iter().filter(|px| px[3] > 0).count();
         assert!(opaque > 0, "{from} -> PNG must have opaque pixels");
         if from != Format::Emf {
             // The EMF projection of the fixture carries a black fill/stroke;
             // the other vector sources preserve the green fill.
-            let green = pixels
-                .chunks_exact(4)
+            let green = chunks
+                .iter()
                 .filter(|px| px[1] > 0 && px[0] == 0 && px[3] > 0)
                 .count();
             assert!(green > 0, "{from} -> PNG must contain the green polygon");
