@@ -9,20 +9,22 @@ let (bytes, report) = claricle::convert(input, Format::Svg, Format::Pdf)?;
 
 Every conversion composes through a super-model — the Eikogram Drawing Model
 (`eikogram`) for vector formats, the Eikogram Pixel Model (`eikopixel`) for
-raster formats — and returns the converted bytes plus a `LossReport`
-(faithful or loud).
+raster formats, and the Eikomatrix Matrix Symbol Model (`eikomatrix`) for the
+QR lane — and returns the converted bytes plus a `LossReport` (faithful or
+loud).
 
 ## Format coverage
 
-| from \ to | `svg` | `emf` | `cgm` | `pdf` | `ps` | `png` | `dib` |
-|-----------|-------|-------|-------|-------|------|-------|-------|
-| `svg`     | —     | YES   | YES   | YES   | —    | —     | —     |
-| `emf`     | YES   | —     | YES   | YES   | —    | —     | —     |
-| `cgm`     | YES   | YES   | —     | YES   | —    | —     | —     |
-| `pdf`     | YES   | YES   | YES   | —     | —    | —     | —     |
-| `ps`      | —     | —     | —     | —     | —    | —     | —     |
-| `png`     | —     | —     | —     | —     | —    | —     | YES   |
-| `dib`     | —     | —     | —     | —     | —    | YES   | —     |
+| from \ to | `svg` | `emf` | `cgm` | `pdf` | `ps` | `png` | `dib` | `qr` |
+|-----------|-------|-------|-------|-------|------|-------|-------|------|
+| `svg`     | —     | YES   | YES   | YES   | —    | —     | —     | YES  |
+| `emf`     | YES   | —     | YES   | YES   | —    | —     | —     | YES  |
+| `cgm`     | YES   | YES   | —     | YES   | —    | —     | —     | YES  |
+| `pdf`     | YES   | YES   | YES   | —     | —    | —     | —     | YES  |
+| `ps`      | —     | —     | —     | —     | —    | —     | —     | —    |
+| `png`     | —     | —     | —     | —     | —    | —     | YES   | YES  |
+| `dib`     | —     | —     | —     | —     | —    | YES   | —     | YES  |
+| `qr`      | YES   | YES   | YES   | YES   | —    | YES   | YES   | —    |
 
 `YES` marks a pair wired in the hub; every wired pair is faithful-or-loud at
 run time (see below). `—` answers `Error::Unsupported`.
@@ -35,18 +37,40 @@ Every ordered vector pair composes `source -> Drawing -> target` through the
 | format | source decode `ToDrawing` | target encode `FromDrawing` |
 |--------|---------------------------|-----------------------------|
 | `svg`  | `eikogram-svg` (`SvgSource`, the emfsvg-parity ingest) | `eikogram-svg` (`Document::from_drawing`, `EmfsvgSvgBuilder` profile) |
-| `emf`  | `claricle-emf` 0.1.0 | `claricle-emf` 0.1.0 (`drawing_to_emf`) |
+| `emf`  | `eikogram-emf` 0.1.0 | `eikogram-emf` 0.1.0 (`drawing_to_emf`) |
 | `cgm`  | `eikogram-cgm` 0.1.0 (binary and clear-text encodings) | `eikogram-cgm` 0.1.0 |
 | `pdf`  | `eikogram-pdf` 0.1.0 (first page) | `eikogram-pdf` 0.1.0 (`drawing_to_document`, `to_bytes`) |
 
 ### Raster lane (`png`, `dib`)
 
 `png <-> dib` composes through the `eikopixel` 0.1.0 `Surface` with the
-published `claricle-png` 0.2.0 and `claricle-dib` 0.1.0 format models
+published `eikopixel-png` 0.2.0 and `eikopixel-dib` 0.1.0 format models
 (`ToSurface` / `FromSurface`).
 
 Vector <-> raster pairs (rasterization and tracing) have no projection yet
 and answer `Error::Unsupported`.
+
+### Matrix lane (`qr`)
+
+The QR lane composes through the `eikomatrix` 0.1.0 matrix-symbol super-model:
+`eikomatrix-qr` 0.1.1 projects a `QrMatrix` to and from `eikomatrix::Matrix`
+(`ToMatrix` / `FromMatrix`), to and from the Eikogram Drawing Model
+(`ToDrawing` / `FromDrawing`, module-unit shapes), and to and from the
+`eikopixel` pixel surface (`ToSurface` / `FromSurface`).
+
+**The `qr` byte representation.** A QR symbol is a module matrix, not a file
+format, so its bytes are ambiguous; the hub fixes one canonical form:
+`Format::Qr` bytes are the standalone PNG rendering of the symbol —
+`eikomatrix_qr::to_png` with default options (4 pixels per module, the
+symbol's quiet zone, opaque black on white). That form round-trips: the PNG
+is decoded through the `eikopixel` surface and `eikomatrix_qr::from_surface`
+samples the module grid back. SVG input reaches the symbol through the
+drawing model: `svg -> qr` runs `SvgSource::to_drawing` and then
+`QrMatrix::from_drawing` (the drawing must hold one filled shape per dark
+module on a uniform quiet zone, as `qr -> svg` emits it). The standalone SVG
+text of `eikomatrix_qr::to_svg` is an output rendering only and is not a hub
+input; `qr -> svg` emits the hub's standard SVG through the drawing model
+(`QrMatrix::to_drawing`, then the `eikogram-svg` projection).
 
 ### Not yet wired
 
@@ -54,8 +78,6 @@ and answer `Error::Unsupported`.
   ships the lexer, token stream, DSC parser, and serializer, but no
   `eikogram` drawing projection; every `ps` pair answers `Error::Unsupported`
   until that projection lands.
-* **QR** — the `eikomatrix` super-model has not landed; the hub exposes no QR
-  format yet.
 * Same-format pairs are not conversions and answer `Error::Unsupported`.
 
 ## Loss semantics
@@ -71,4 +93,7 @@ projections some wired pairs are loud for ordinary content:
   (`cgm-lower-line-style`); a `pdf -> cgm` conversion with stroke state is
   loud for the same reason;
 * `cgm -> pdf` — circles and ellipses lower as cubic Béziers
-  (`shape-approximated`).
+  (`shape-approximated`);
+* `emf -> qr` — the EMF projection lowers the drawing to path bodies the
+  matrix projection does not recover as module shapes (`empty-matrix`); every
+  other `qr` pair is faithful for a matrix-symbol source.
