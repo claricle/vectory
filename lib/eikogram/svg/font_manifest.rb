@@ -70,12 +70,7 @@ module Eikogram
           raise FontManifestError, "fonts: must map family names to font files"
         end
 
-        @families = families.to_h do |family, faces|
-          faces = Array(faces)
-          raise FontManifestError, "Font family #{family} has no font files" if faces.empty?
-
-          [family.to_s, faces.map { |face| resolve_path(face, base_dir) }]
-        end
+        @families = families.to_h { |family, faces| resolve_family(family, faces, base_dir) }
         @fallbacks = Array(fallbacks).map { |face| resolve_path(face, base_dir) }
       end
 
@@ -91,6 +86,16 @@ module Eikogram
 
       private
 
+      def resolve_family(family, faces, base_dir)
+        family = family.to_s
+        raise FontManifestError, "fonts: has a blank font family name" if family.strip.empty?
+
+        faces = Array(faces)
+        raise FontManifestError, "Font family #{family} has no font files" if faces.empty?
+
+        [family, faces.map { |face| resolve_path(face, base_dir) }]
+      end
+
       def resolve_path(path, base_dir)
         full = File.expand_path(path.to_s, base_dir)
         raise FontManifestError, "Font file not found: #{full}" unless File.file?(full)
@@ -98,11 +103,12 @@ module Eikogram
         full
       end
 
+      # Same error mapping as the fonts: path: a renderer error (an empty or
+      # unreadable face) becomes an Eikogram::Svg::Error subclass.
       def face(path)
-        require "svgpng"
-        Svgpng::FontFace.new(bytes: File.binread(path), source_id: path)
-      rescue LoadError => e
-        raise RendererLoadError, e.message
+        PngRenderer.with_errors do
+          Svgpng::FontFace.new(bytes: File.binread(path), source_id: path)
+        end
       end
     end
   end

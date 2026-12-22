@@ -112,6 +112,17 @@ RSpec.describe Eikogram::Svg::FontManifest do
         .to raise_error(Eikogram::Svg::FontManifestError, /Example Sans has no font files/)
     end
 
+    it "raises when a family name is a YAML null" do
+      File.write(manifest_path, "fonts:\n  ~:\n    - fonts/Sans.ttf\n")
+      expect { described_class.load(manifest_path) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /blank font family name/)
+    end
+
+    it "raises when a family name is blank" do
+      expect { described_class.new(families: { "  " => ["Sans.ttf"] }, base_dir: File.join(directory, "config", "fonts")) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /blank font family name/)
+    end
+
     it "accepts an empty manifest" do
       File.write(manifest_path, "")
       empty = described_class.load(manifest_path)
@@ -142,6 +153,13 @@ RSpec.describe Eikogram::Svg::FontManifest do
 
     it "rejects a manifest together with fallback_fonts:" do
       expect { svg.to_png(font_manifest: manifest, fallback_fonts: []) }.to raise_error(ArgumentError, /not both/)
+    end
+
+    it "raises an Eikogram error, not the renderer's, when a manifest font file is empty" do
+      allow(Svgpng::FontFace).to receive(:new).and_call_original
+      File.binwrite(File.join(directory, "config", "fonts", "Empty.ttf"), "")
+      File.write(manifest_path, "fallback_fonts:\n  - fonts/Empty.ttf\n")
+      expect { svg.to_png(font_manifest: manifest) }.to raise_error(Eikogram::Svg::FontError)
     end
 
     it "defaults to no fonts when nothing is given" do
