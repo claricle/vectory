@@ -84,7 +84,7 @@ renderer's SVG bytes out. The conversion is the full landed pipeline,
 composed here — never re-implemented:
 
 ```text
-EMF bytes -> claricle-emf (the EMF model, claricle/emf)
+EMF bytes -> eikogram-emf (the EMF model, claricle/emf)
           -> its eikogram projection (the VIM, ToDrawing)
           -> eikogram-svg (its eikogram module, EmfsvgSvgBuilder profile)
           -> SVG bytes
@@ -102,7 +102,7 @@ void    eikogram_v1_free(EikogramBuf *out);
 * status `0` — success; `out` holds the SVG bytes.
 * status nonzero — failure; `out` holds JSON `{"class": ..., "message": ...}`
   where `class` names the Ruby error class the loader raises:
-  `ParseError` (the claricle-emf parse failure), `RenderError` /
+  `ParseError` (the eikogram-emf parse failure), `RenderError` /
   `ResourceLimitError` (the projection's raised conditions), `RenderError`
   for the SVG model's serialization failures.
 * The native side owns `out`'s bytes until `eikogram_v1_free`; Ruby copies
@@ -117,7 +117,7 @@ void    eikogram_v1_free(EikogramBuf *out);
 | ---- | ---------- | --------------------------------------------- |
 | 0    | success    | —                                             |
 | 1    | bad call   | `ArgumentError`                               |
-| 2    | parse      | `ParseError` (the claricle-emf parse failure)  |
+| 2    | parse      | `ParseError` (the eikogram-emf parse failure)  |
 | 3    | render     | `RenderError`, `ResourceLimitError`           |
 | 4    | serialize  | `RenderError` (the SVG model's error)         |
 

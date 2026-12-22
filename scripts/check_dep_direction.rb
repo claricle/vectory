@@ -47,21 +47,21 @@ module DepDirection
     },
     "claricle" => {
       role: "hub",
-      note: "the hub: the single conversion entry point over the format models and super-models; claricle-emf is an external pinned git dependency, not a workspace crate",
+      note: "the hub: the single conversion entry point over the format models and super-models; eikogram-emf is an external pinned git dependency, not a workspace crate",
     },
     "emf88-parity" => {
       role: "suite",
-      note: "the claricle/emf#88 byte-parity acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the eikogram-svg eikogram projection to compare final bytes against the Ruby renderer",
+      note: "the claricle/emf#88 byte-parity acceptance harness; binds the eikogram-emf eikogram projection (external pinned git dependency) and the eikogram-svg eikogram projection to compare final bytes against the Ruby renderer",
       allowed: %w[eikogram-svg],
     },
     "emf90-parity" => {
       role: "suite",
-      note: "the claricle/emf#90 round-trip acceptance harness; binds the claricle-emf eikogram projection (external pinned git dependency) and the eikogram-svg eikogram projection to compare final bytes against the Ruby pipeline",
+      note: "the claricle/emf#90 round-trip acceptance harness; binds the eikogram-emf eikogram projection (external pinned git dependency) and the eikogram-svg eikogram projection to compare final bytes against the Ruby pipeline",
       allowed: %w[eikogram-svg],
     },
     "claricle-ffi" => {
       role: "binding",
-      note: "the one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> eikogram-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); claricle-emf is an external crates.io dependency, not a workspace crate",
+      note: "the one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> eikogram-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); eikogram-emf is an external crates.io dependency, not a workspace crate",
       allowed: %w[eikogram-svg],
     },
   }.freeze
@@ -166,7 +166,7 @@ module DepDirection
   # Synthetic graphs exercising every rule arm of {check}; an empty
   # `expected` list asserts zero violations (the legal shape).
   def self_test_cases(rules)
-    emf_model_rules = rules.merge("claricle-emf" => { role: "format-model", super_model: "eikogram" })
+    emf_model_rules = rules.merge("eikogram-emf" => { role: "format-model", super_model: "eikogram" })
     [
       { description: "the current graph shape is legal",
         members: %w[eikogram eikogram-svg claricle],
@@ -177,9 +177,9 @@ module DepDirection
         expected: [] },
       { description: "a format model may not import another format model",
         rules: emf_model_rules,
-        members: %w[eikogram eikogram-svg claricle-emf],
-        edges: [%w[eikogram-svg claricle-emf normal]],
-        expected: [/ILLEGAL EDGE: eikogram-svg --\(normal\)--> claricle-emf/] },
+        members: %w[eikogram eikogram-svg eikogram-emf],
+        edges: [%w[eikogram-svg eikogram-emf normal]],
+        expected: [/ILLEGAL EDGE: eikogram-svg --\(normal\)--> eikogram-emf/] },
       { description: "a format model may not import a transformer",
         rules: rules.merge("emf-transformer" => { role: "transformer", allowed: %w[eikogram] }),
         members: %w[eikogram eikogram-svg emf-transformer],

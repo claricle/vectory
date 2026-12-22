@@ -17,10 +17,10 @@ loud).
 
 | from \ to | `svg` | `emf` | `cgm` | `pdf` | `ps` | `png` | `dib` | `qr` |
 |-----------|-------|-------|-------|-------|------|-------|-------|------|
-| `svg`     | —     | YES   | YES   | YES   | —    | —     | —     | YES  |
-| `emf`     | YES   | —     | YES   | YES   | —    | —     | —     | YES  |
-| `cgm`     | YES   | YES   | —     | YES   | —    | —     | —     | YES  |
-| `pdf`     | YES   | YES   | YES   | —     | —    | —     | —     | YES  |
+| `svg`     | —     | YES   | YES   | YES   | —    | YES   | YES   | YES  |
+| `emf`     | YES   | —     | YES   | YES   | —    | YES   | YES   | YES  |
+| `cgm`     | YES   | YES   | —     | YES   | —    | YES   | YES   | YES  |
+| `pdf`     | YES   | YES   | YES   | —     | —    | YES   | YES   | YES  |
 | `ps`      | —     | —     | —     | —     | —    | —     | —     | —    |
 | `png`     | —     | —     | —     | —     | —    | —     | YES   | YES  |
 | `dib`     | —     | —     | —     | —     | —    | YES   | —     | YES  |
@@ -47,8 +47,13 @@ Every ordered vector pair composes `source -> Drawing -> target` through the
 published `eikopixel-png` 0.2.0 and `eikopixel-dib` 0.1.0 format models
 (`ToSurface` / `FromSurface`).
 
-Vector <-> raster pairs (rasterization and tracing) have no projection yet
-and answer `Error::Unsupported`.
+Every vector source (`svg`, `emf`, `cgm`, `pdf`) -> `png` / `dib` composes
+`source -> Drawing -> Surface -> target` through the `eikogram` 0.1.1
+rasterization lane (`eikogram::raster::rasterize`, the `raster` feature) at
+scale 1.0 with a transparent background: the `eikogram-svg`/`eikogram-emf`/
+`eikogram-cgm`/`eikogram-pdf` drawing projection, then the rasterizer, then
+the `eikopixel-png` / `eikopixel-dib` surface projection. Raster -> vector
+(tracing) has no projection yet and answers `Error::Unsupported`.
 
 ### Matrix lane (`qr`)
 
@@ -96,4 +101,8 @@ projections some wired pairs are loud for ordinary content:
   (`shape-approximated`);
 * `emf -> qr` — the EMF projection lowers the drawing to path bodies the
   matrix projection does not recover as module shapes (`empty-matrix`); every
-  other `qr` pair is faithful for a matrix-symbol source.
+  other `qr` pair is faithful for a matrix-symbol source;
+* every vector -> raster pair — content the rasterizer does not model (text
+  runs, embedded images, pattern and hatch fills, `clip-from-path`) answers
+  the rasterizer's loss code (`text`, `image`, `pattern-fill`, `hatch-fill`,
+  `clip-from-path`).

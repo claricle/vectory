@@ -35,7 +35,7 @@ members = [
     "crates/claricle-ffi",
 ]
 
-# claricle-emf (crates.io) depends on the eikogram super-model from the
+# eikogram-emf (crates.io) depends on the eikogram super-model from the
 # registry; patch that dependency onto the workspace's path crate so one
 # eikogram::Drawing type flows through both format models instead of two
 # distinct packages with the same name.
