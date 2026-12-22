@@ -71,6 +71,47 @@ RSpec.describe Eikogram::Svg::FontManifest do
         .to raise_error(Eikogram::Svg::FontManifestError, /mapping/)
     end
 
+    it "raises FontManifestError on YAML that does not parse" do
+      File.write(manifest_path, "fonts: [\n")
+      expect { described_class.load(manifest_path) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /not valid YAML/)
+    end
+
+    it "resolves YAML anchors and aliases" do
+      File.write(manifest_path, <<~YAML)
+        fonts:
+          Example Sans: &sans
+            - fonts/Sans.ttf
+          Example Copy: *sans
+        fallback_fonts:
+          - fonts/Symbols.ttf
+      YAML
+      expect(manifest.families["Example Copy"]).to eq(manifest.families["Example Sans"])
+    end
+
+    it "raises FontManifestError for a key YAML reads as a Date" do
+      File.write(manifest_path, "fonts:\n  2024-01-01:\n    - fonts/Sans.ttf\n")
+      expect { described_class.load(manifest_path) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /Date/)
+    end
+
+    it "raises FontManifestError for a key YAML reads as a Symbol" do
+      File.write(manifest_path, ":fonts:\n  Example Sans:\n    - fonts/Sans.ttf\n")
+      expect { described_class.load(manifest_path) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /Symbol/)
+    end
+
+    it "raises when a family lists no font files" do
+      File.write(manifest_path, "fonts:\n  Example Sans:\n")
+      expect { described_class.load(manifest_path) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /Example Sans has no font files/)
+    end
+
+    it "raises when a family lists an empty set of font files" do
+      expect { described_class.new(families: { "Example Sans" => [] }) }
+        .to raise_error(Eikogram::Svg::FontManifestError, /Example Sans has no font files/)
+    end
+
     it "accepts an empty manifest" do
       File.write(manifest_path, "")
       empty = described_class.load(manifest_path)

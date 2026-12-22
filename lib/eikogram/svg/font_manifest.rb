@@ -31,9 +31,13 @@ module Eikogram
         end
 
         data = begin
-          YAML.safe_load_file(path)
+          YAML.safe_load_file(path, aliases: true)
         rescue Psych::SyntaxError => e
           raise FontManifestError, "Font manifest #{path} is not valid YAML: #{e.message}"
+        rescue Psych::Exception => e
+          # Valid YAML that safe_load refuses, e.g. a key YAML reads as a
+          # Date or Symbol.
+          raise FontManifestError, "Font manifest #{path} cannot be read: #{e.message}"
         end
         from_hash(data, base_dir: File.dirname(path))
       end
@@ -67,7 +71,10 @@ module Eikogram
         end
 
         @families = families.to_h do |family, faces|
-          [family.to_s, Array(faces).map { |face| resolve_path(face, base_dir) }]
+          faces = Array(faces)
+          raise FontManifestError, "Font family #{family} has no font files" if faces.empty?
+
+          [family.to_s, faces.map { |face| resolve_path(face, base_dir) }]
         end
         @fallbacks = Array(fallbacks).map { |face| resolve_path(face, base_dir) }
       end
