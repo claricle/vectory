@@ -4,11 +4,17 @@ All notable changes to `eikogram-svg` will be documented in this file.
 
 == [Unreleased]
 
+== [0.13.8] — 2026-12-22
+
 === Changed
 
 * The gem is renamed from `vectory` to `eikogram-svg`: the module is
   `Eikogram::Svg`, the require path is `eikogram/svg`, and the CLI executable
   is `eikogram-svg`. The `vectory` name is retired.
+* Depend on the eikogram sibling gems (`eikogram-emf`, `eikogram-emfsvg`,
+  `eikogram-pdf`, `eikogram-postsvg`) and use their `Eikogram::*` namespaces,
+  declaring `eikogram-emf` directly in the gemspec.
+* Follow the `eikopixel-png` rename (`Eikopixel::Png`).
 
 == [0.13.7] — 2026-12-15
 
