@@ -113,6 +113,10 @@ jobs:
           set -euo pipefail
           gem install --no-document pkg/eikogram-svg-*-${{ matrix.platform }}.gem
           gem install --no-document -v "~> 0.1.7" canon
+          # canon 0.1.23 requires rainbow at runtime without declaring it;
+          # the dev bundle used to get it transitively through the absorbed
+          # EMF/PostScript dependencies, so install it explicitly here.
+          gem install --no-document rainbow
 
       # The vendored cdylib must be inside the installed gem and must be
       # the engine Eikogram::Svg::Native picks up (etassia-rs's installed-gem

@@ -2,36 +2,6 @@ require "spec_helper"
 
 RSpec.describe Eikogram::Svg::Datauri do
   describe "::from_vector" do
-    context "eps" do
-      let(:input) { "spec/examples/eps2emf/img.eps" }
-      let(:vector) { Eikogram::Svg::Eps.from_path(input) }
-
-      it "returns datauri content" do
-        expect(described_class.from_vector(vector).content)
-          .to eq File.read("#{input}.datauri")
-      end
-    end
-
-    context "ps" do
-      let(:input) { "spec/examples/ps2emf/img.ps" }
-      let(:vector) { Eikogram::Svg::Ps.from_path(input) }
-
-      it "returns datauri content" do
-        expect(described_class.from_vector(vector).content)
-          .to eq File.read("#{input}.datauri")
-      end
-    end
-
-    context "emf" do
-      let(:input) { "spec/examples/emf2eps/img.emf" }
-      let(:vector) { Eikogram::Svg::Emf.from_path(input) }
-
-      it "returns datauri content" do
-        expect(described_class.from_vector(vector).content)
-          .to eq File.read("#{input}.datauri")
-      end
-    end
-
     describe "svg" do
       let(:input) { "spec/examples/svg2emf/img.svg" }
       let(:vector) { Eikogram::Svg::Svg.from_path(input) }
@@ -50,36 +20,6 @@ RSpec.describe Eikogram::Svg::Datauri do
       it "raises conversion error" do
         expect { described_class.new(not_a_datauri).to_vector }
           .to raise_error(Eikogram::Svg::ConversionError)
-      end
-    end
-
-    context "eps" do
-      let(:input)     { "spec/examples/eps2emf/img.eps.datauri" }
-      let(:reference) { "spec/examples/eps2emf/img.eps" }
-
-      it "returns eps content" do
-        expect(described_class.from_path(input).to_vector.content)
-          .to eq File.read(reference)
-      end
-
-      it "returns Eps class" do
-        expect(described_class.from_path(input).to_vector)
-          .to be_a(Eikogram::Svg::Eps)
-      end
-    end
-
-    context "emf" do
-      let(:input)     { "spec/examples/emf2eps/img.emf.datauri" }
-      let(:reference) { "spec/examples/emf2eps/img.emf" }
-
-      it "returns emf content" do
-        expect(described_class.from_path(input).to_vector.content)
-          .to eq File.binread(reference)
-      end
-
-      it "returns Emf class" do
-        expect(described_class.from_path(input).to_vector)
-          .to be_a(Eikogram::Svg::Emf)
       end
     end
 
@@ -109,23 +49,6 @@ RSpec.describe Eikogram::Svg::Datauri do
       end
     end
 
-    context "eps" do
-      let(:input) { "spec/examples/eps2emf/img.eps.datauri" }
-
-      it "returns eps" do
-        expect(described_class.from_path(input).mime)
-          .to eq "application/postscript"
-      end
-    end
-
-    context "emf" do
-      let(:input) { "spec/examples/emf2eps/img.emf.datauri" }
-
-      it "returns emf" do
-        expect(described_class.from_path(input).mime).to eq "image/emf"
-      end
-    end
-
     context "svg" do
       let(:input) { "spec/examples/svg2emf/img.svg.datauri" }
 
@@ -148,27 +71,6 @@ RSpec.describe Eikogram::Svg::Datauri do
       end
     end
 
-    context "eps" do
-      let(:input) { "spec/examples/eps2emf/img.eps.datauri" }
-
-      it "returns height and width" do
-        expect(described_class.from_path(input).height)
-          .to eq 720
-
-        expect(described_class.from_path(input).width)
-          .to eq 540
-      end
-    end
-
-    context "emf" do
-      let(:input) { "spec/examples/emf2eps/img.emf.datauri" }
-
-      it "returns height and width" do
-        expect(described_class.from_path(input).height).to eq 1275
-        expect(described_class.from_path(input).width).to eq 1275
-      end
-    end
-
     context "svg" do
       let(:input) { "spec/examples/svg2emf/img.svg.datauri" }
 
@@ -180,11 +82,11 @@ RSpec.describe Eikogram::Svg::Datauri do
   end
 
   describe "round-trip integrity" do
-    context "emf" do
-      let(:input_path) { "spec/examples/emf2eps/img.emf" }
+    context "svg" do
+      let(:input_path) { "spec/examples/svg2emf/img.svg" }
 
-      it "preserves EMF content through Data URI round-trip" do
-        original = Eikogram::Svg::Emf.from_path(input_path)
+      it "preserves SVG content through Data URI round-trip" do
+        original = Eikogram::Svg::Svg.from_path(input_path)
         datauri1 = described_class.from_vector(original)
         restored = datauri1.to_vector
         datauri2 = described_class.from_vector(restored)

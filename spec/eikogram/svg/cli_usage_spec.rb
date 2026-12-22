@@ -91,7 +91,7 @@ RSpec.describe Eikogram::Svg::CLI do
       status = nil
       stderr = capture_stderr do
         status = described_class.start(
-          ["-f", "svg", "spec/examples/svg2emf/img.svg", "spec/examples/svg2eps/img.svg"],
+          ["-f", "png", "spec/examples/svg2emf/img.svg", "spec/examples/svg2emf/img.svg"],
         )
       end
 
@@ -104,10 +104,10 @@ RSpec.describe Eikogram::Svg::CLI do
         input = File.join(dir, "help")
         File.binwrite(input, File.binread("spec/examples/svg2emf/img.svg"))
 
-        status = described_class.start(["convert", input, "-f", "eps", "-o", File.join(dir, "o.eps")])
+        status = described_class.start(["convert", input, "-f", "pdf", "-o", File.join(dir, "o.pdf")])
 
         expect(status).to be described_class::STATUS_SUCCESS
-        expect(File).to exist(File.join(dir, "o.eps"))
+        expect(File).to exist(File.join(dir, "o.pdf"))
       end
     end
   end
