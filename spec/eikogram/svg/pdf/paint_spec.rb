@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "pdfrb"
+require "eikogram-pdf"
 require "eikogram/svg/pdf/renderer"
 
 RSpec.describe Eikogram::Svg::Pdf::Paint do
   def stream(body, attributes = "")
     pdf = Eikogram::Svg::Pdf::Renderer.render(%(<svg viewBox="0 0 200 100" #{attributes}>#{body}</svg>))
-    Pdfrb.parse(pdf.content).pages[0].decoded_content
+    Eikogram::Pdf.parse(pdf.content).pages[0].decoded_content
   end
 
   def rect(attributes = "")
@@ -18,7 +18,7 @@ RSpec.describe Eikogram::Svg::Pdf::Paint do
     it "renders the #{variant} fixture with unsupported paint servers" do
       file = File.expand_path("../../../fixtures/svg-style-attrs-#{variant}.svg", __dir__)
       pdf = Eikogram::Svg::Svg.from_content(File.read(file)).to_pdf
-      output = Pdfrb.parse(pdf.content).pages[0].decoded_content
+      output = Eikogram::Pdf.parse(pdf.content).pages[0].decoded_content
       expect(output).to include("10 10 50 50 re\nn\n", "20 20 30 30 re\nn\n")
     end
   end

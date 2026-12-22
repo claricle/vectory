@@ -48,7 +48,9 @@ RSpec.describe Eikogram::Svg::CLI do
       end
     end
 
-    let(:formats_with_text) { %w[ps eps] }
+    # The eps fixture's PS text resolves to Palatino-Roman; the ps fixture's
+    # Level 2 fallback branch is not taken, so it produces no text.
+    let(:pdf_fonts) { { "eps" => "Palatino-Roman" } }
 
     {
       "svg" => "spec/examples/svg2emf/img.svg",
@@ -60,9 +62,9 @@ RSpec.describe Eikogram::Svg::CLI do
         with_tmp_dir do |dir|
           output = File.join(dir, "output.pdf")
           args = ["-f", "pdf", "-o", output]
-          if formats_with_text.include?(format)
+          if (family = pdf_fonts[format])
             font = Gem.find_files("rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf").first
-            args.push("--font", "Helvetica=#{font}")
+            args.push("--font", "#{family}=#{font}")
           end
           status = described_class.start([*args, input])
 
@@ -74,9 +76,14 @@ RSpec.describe Eikogram::Svg::CLI do
 
     it "reports a font error for PS text without a supplied PDF font" do
       with_tmp_dir do |dir|
+        input = File.join(dir, "text.ps")
+        ps = "%!PS-Adobe-3.0\n%%BoundingBox: 0 0 100 100\n" \
+             "/Helvetica findfont 12 scalefont setfont\n" \
+             "10 50 moveto (Hello) show\nshowpage\n"
+        File.write(input, ps)
         output = File.join(dir, "output.pdf")
         expect(Eikogram::Svg.ui).to receive(:error).with(/No supplied font for "Helvetica"/)
-        status = described_class.start(["-f", "pdf", "-o", output, "spec/examples/ps2svg/img.ps"])
+        status = described_class.start(["-f", "pdf", "-o", output, input])
 
         expect(status).to be described_class::STATUS_CONVERSION_ERROR
         expect(File).not_to exist(output)
