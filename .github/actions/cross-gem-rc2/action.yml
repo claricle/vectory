@@ -195,7 +195,14 @@ runs:
         if [ -n "$INPUT_RUBY_VERSIONS" ] && [ "$INPUT_RUBY_VERSIONS" != "default" ]; then
           args+=(--ruby-versions "$INPUT_RUBY_VERSIONS")
         fi
-        rb-sys-dock "${args[@]}" --build
+        # eikogram-svg: run the rake build directly instead of rb-sys-dock's
+        # --build default command. That default runs `bundle install` under
+        # the rc2 image's default Ruby 4.1.0-preview2, which cannot resolve
+        # this gem's locked precompiled platform gems (their gemspecs cap Ruby
+        # at < 4.1.dev) and falls back to compiling parsanol from source. The
+        # build needs only the image's rake and rb_sys gems, so run rake
+        # without bundler (Rakefile guards its dev-only rspec require).
+        rb-sys-dock "${args[@]}" "rake native:\$RUBY_TARGET gem"
 
     - name: Save cache
       uses: actions/cache/save@v5
