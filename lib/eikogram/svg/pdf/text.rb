@@ -37,7 +37,7 @@ module Eikogram
           end
         end
         private_constant :CmapFormatFour
-        Pdfrb::Font::TrueType::Cmap.prepend(CmapFormatFour)
+        Eikogram::Pdf::Font::TrueType::Cmap.prepend(CmapFormatFour)
 
         DEFAULT_SIZE = 16
         ABSOLUTE_SIZES = {
@@ -182,7 +182,7 @@ module Eikogram
         end
 
         def face_for(char, faces, family)
-          encoding = Pdfrb::Font::Encoding
+          encoding = Eikogram::Pdf::Font::Encoding
           if encoding.reverse_table_for(:WinAnsiEncoding).key?(char.ord)
             face = faces.find { |candidate| font_file(candidate).cmap.glyph_id_for(char.ord).positive? }
             return face if face
@@ -196,7 +196,7 @@ module Eikogram
           @font_files[face] ||= begin
             raise FontError unless complete_font_tables?(face.bytes)
 
-            Pdfrb::Font::TrueType::File.new(face.bytes)
+            Eikogram::Pdf::Font::TrueType::File.new(face.bytes)
           end
         rescue StandardError
           # pdfrb exposes malformed font directories as Ruby parser errors.

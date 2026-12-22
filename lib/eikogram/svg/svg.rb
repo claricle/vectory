@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "leptris"
-require "postsvg"
+require "eikogram-postsvg"
 
 module Eikogram
   module Svg
@@ -39,7 +39,7 @@ module Eikogram
       end
 
       def to_emf
-        Emf.from_content(Emfsvg.from_svg(content))
+        Emf.from_content(Eikogram::Emfsvg.from_svg(content))
       end
 
       def to_pdf(fonts: {})
@@ -47,11 +47,11 @@ module Eikogram
       end
 
       def to_eps
-        Eps.from_content(Postsvg.to_eps(content))
+        Eps.from_content(Eikogram::Postsvg.to_eps(content))
       end
 
       def to_ps
-        Ps.from_content(Postsvg.to_ps(content))
+        Ps.from_content(Eikogram::Postsvg.to_ps(content))
       end
 
       def height

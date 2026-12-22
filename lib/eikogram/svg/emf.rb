@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "emf"
-require "emfsvg"
+require "eikogram-emf"
+require "eikogram-emfsvg"
 
 module Eikogram
   module Svg
@@ -38,7 +38,7 @@ module Eikogram
       end
 
       def to_svg
-        Svg.from_content(Emfsvg.from_bytes(content))
+        Svg.from_content(Eikogram::Emfsvg.from_bytes(content))
       end
 
       def to_eps
@@ -66,7 +66,7 @@ module Eikogram
       private
 
       def parse_header_bounds
-        ::Emf.parse(content).header.bounds
+        Eikogram::Emf.parse(content).header.bounds
       rescue StandardError
         nil
       end

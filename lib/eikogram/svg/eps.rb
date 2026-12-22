@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "postsvg"
+require "eikogram-postsvg"
 
 module Eikogram
   module Svg
@@ -35,7 +35,7 @@ module Eikogram
       end
 
       def to_svg
-        Svg.from_content(Postsvg.convert(content))
+        Svg.from_content(Eikogram::Postsvg.convert(content))
       end
 
       def to_emf

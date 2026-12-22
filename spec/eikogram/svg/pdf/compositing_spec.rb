@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "pdfrb"
+require "eikogram-pdf"
 require "eikogram/svg/pdf/renderer"
 
 RSpec.describe Eikogram::Svg::Pdf::Compositing do
@@ -11,7 +11,7 @@ RSpec.describe Eikogram::Svg::Pdf::Compositing do
   end
 
   def document(body, attributes = "")
-    Pdfrb.parse(render(body, attributes))
+    Eikogram::Pdf.parse(render(body, attributes))
   end
 
   def rect(attributes = "")
@@ -166,7 +166,7 @@ RSpec.describe Eikogram::Svg::Pdf::Compositing do
   it "writes small opacity values using valid PDF decimal syntax" do
     bytes = render(rect('fill-opacity="0.00001"'))
     expect(bytes[/\/ca\s+(\S+)/, 1]).to match(/\A0?\.\d+\z/)
-    expect(states(Pdfrb.parse(bytes))).to contain_exactly(include(ca: 0.00001, CA: 1))
+    expect(states(Eikogram::Pdf.parse(bytes))).to contain_exactly(include(ca: 0.00001, CA: 1))
   end
 
   it "inherits paint opacity, honors inline style, and restores siblings" do

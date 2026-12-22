@@ -388,16 +388,20 @@ module Eikogram
 
       # postsvg and emfsvg take seconds to load, so the engines are required
       # here, on the failure path, instead of when the CLI starts. postsvg raises
-      # the Postscript errors it aliases (its own error file cannot be loaded
-      # over those aliases), so Postscript::Error is the base class to match.
+      # the Postscript errors it aliases; Eikogram::Postsvg::Error is that alias
+      # both in the transition eikogram-postsvg release (which still names the
+      # old postscript gem) and once it consumes eikogram-postscript, whose
+      # Eikogram::Postscript::Error is also matched when defined.
       # emfsvg's parser raises the Emf gem's error classes, which are not
-      # Emfsvg::Error subclasses.
+      # Eikogram::Emfsvg::Error subclasses.
       def engine_error_classes
-        require "emf"
-        require "emfsvg"
-        require "postsvg"
+        require "eikogram-emf"
+        require "eikogram-emfsvg"
+        require "eikogram-postsvg"
 
-        [::Emf::Error, Emfsvg::Error, Postscript::Error]
+        errors = [Eikogram::Emf::Error, Eikogram::Emfsvg::Error, Eikogram::Postsvg::Error]
+        errors << Eikogram::Postscript::Error if defined?(Eikogram::Postscript::Error)
+        errors
       end
 
       def current_dir_path(input_path, output_format)

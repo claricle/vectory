@@ -1,21 +1,21 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "pdfrb"
+require "eikogram-pdf"
 require "digest"
 require "svgpng"
 
 RSpec.describe Eikogram::Svg::Pdf::Renderer do
   let(:svg) { '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"/>' }
   let(:pdf) { described_class.render(svg) }
-  let(:document) { Pdfrb.parse(pdf.content) }
+  let(:document) { Eikogram::Pdf.parse(pdf.content) }
 
   it "embeds a subset of the supplied font" do
     path = Gem.find_files("rdoc/generator/template/darkfish/fonts/SourceCodePro-Regular.ttf").first
     face = Svgpng::FontFace.new(bytes: File.binread(path), source_id: path)
     input = '<svg viewBox="0 0 100 50"><text font-family="Code" y="20">ABC</text></svg>'
     result = described_class.render(input, fonts: { "Code" => [face] })
-    parsed = Pdfrb.parse(result.content)
+    parsed = Eikogram::Pdf.parse(result.content)
     font = parsed.resolve(parsed.pages[0].value[:Resources][:Font].values.first)
 
     expect(font.value[:BaseFont].to_s).to match(/\A[A-Z]{6}\+/)
@@ -27,7 +27,7 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do
     end
 
     it "documents when Writer and DecimalSerializer can be removed together" do
-      comment = source[/((?:^[ \t]*#.*\n)+)[ \t]*class Writer < Pdfrb::Writer/, 1].to_s
+      comment = source[/((?:^[ \t]*#.*\n)+)[ \t]*class Writer < Eikogram::Pdf::Writer/, 1].to_s
 
       expect(comment).to include("removed together with DecimalSerializer")
       expect(comment).to match(/once pdfrb.*writes decimals/m)
@@ -109,7 +109,7 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do
   it "changes the identifier when the SVG content changes" do
     other = described_class.render(svg.sub("200", "300"))
 
-    expect(Pdfrb.parse(other.content).trailer[:ID])
+    expect(Eikogram::Pdf.parse(other.content).trailer[:ID])
       .not_to eq(document.trailer[:ID])
   end
 
@@ -120,7 +120,7 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do
     expect(result).to be_a(Eikogram::Svg::Vector)
     expect(result.mime).to eq("application/pdf")
     expect(result.class.default_extension).to eq("pdf")
-    expect(Pdfrb.parse(result.content).pages.count).to eq(1)
+    expect(Eikogram::Pdf.parse(result.content).pages.count).to eq(1)
   end
 
   it "writes PDF bytes through the existing image API" do
