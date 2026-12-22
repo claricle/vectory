@@ -6,7 +6,7 @@
 #
 # Publishable now: eikogram (the Eikogram Drawing Model) and eikogram-svg
 # (the SVG format model). The claricle hub is held from publication until
-# claricle-emf publishes: it composes the EMF projection through claricle-emf,
+# eikogram-emf publishes: it composes the EMF projection through eikogram-emf,
 # pinned by git rev (publish = false); claricle-ffi ships through the
 # rubygems platform gems, and the parity harnesses are acceptance-only.
 #

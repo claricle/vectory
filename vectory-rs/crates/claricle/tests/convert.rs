@@ -298,19 +298,117 @@ fn png_and_dib_round_trip_through_the_pixel_surface() {
 }
 
 // ---------------------------------------------------------------------------
+// The rasterization lane (vector -> PNG/DIB) through eikogram::raster.
+// ---------------------------------------------------------------------------
+
+fn surface_of_png(bytes: &[u8]) -> eikopixel::Surface {
+    let png = eikopixel_png::Png::decode(bytes).expect("PNG decodes");
+    png.to_surface().expect("PNG yields a surface")
+}
+
+fn rgba_pixel(surface: &eikopixel::Surface, x: u32, y: u32) -> [u8; 4] {
+    let pixels = surface.rgba8_pixels().expect("RGBA-8 surface");
+    let index = y as usize * surface.stride + x as usize * 4;
+    [
+        pixels[index],
+        pixels[index + 1],
+        pixels[index + 2],
+        pixels[index + 3],
+    ]
+}
+
+#[test]
+fn svg_rasterizes_to_png_with_the_expected_pixels() {
+    let (png, report) = convert(SIMPLE_SVG.as_bytes(), Format::Svg, Format::Png)
+        .expect("SVG -> PNG conversion succeeds");
+    assert!(report.is_faithful(), "SVG -> PNG report: {report}");
+    assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+    let surface = surface_of_png(&png);
+    assert_eq!((surface.width, surface.height), (10, 10));
+    // The red rect occupies x 1..5, y 1..5; outside is transparent.
+    assert_eq!(rgba_pixel(&surface, 1, 1), [255, 0, 0, 255]);
+    assert_eq!(rgba_pixel(&surface, 4, 4), [255, 0, 0, 255]);
+    assert_eq!(rgba_pixel(&surface, 0, 0), [0, 0, 0, 0]);
+    assert_eq!(rgba_pixel(&surface, 5, 5), [0, 0, 0, 0]);
+}
+
+#[test]
+fn svg_rasterizes_to_dib() {
+    let (dib, report) = convert(SIMPLE_SVG.as_bytes(), Format::Svg, Format::Dib)
+        .expect("SVG -> DIB conversion succeeds");
+    assert!(report.is_faithful(), "SVG -> DIB report: {report}");
+    assert_eq!(&dib[..4], &[40, 0, 0, 0]);
+    let image = eikopixel_dib::DibImage::parse(&dib).expect("output DIB parses");
+    let surface = image.to_surface().expect("DIB yields a surface");
+    assert_eq!((surface.width, surface.height), (10, 10));
+    assert_eq!(rgba_pixel(&surface, 1, 1), [255, 0, 0, 255]);
+}
+
+#[test]
+fn every_vector_source_rasterizes_to_png() {
+    let cgm = cgm_fill_fixture();
+    let emf = convert_ok(&cgm, Format::Cgm, Format::Emf);
+    let pdf = convert_ok(&cgm, Format::Cgm, Format::Pdf);
+    let svg = convert_ok(&cgm, Format::Cgm, Format::Svg);
+    for (from, bytes) in [
+        (Format::Cgm, cgm),
+        (Format::Emf, emf),
+        (Format::Pdf, pdf),
+        (Format::Svg, svg),
+    ] {
+        let (png, report) = convert(&bytes, from, Format::Png)
+            .unwrap_or_else(|error| panic!("{from} -> PNG: {error}"));
+        assert!(report.is_faithful(), "{from} -> PNG report: {report}");
+        assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+        let surface = surface_of_png(&png);
+        assert!(
+            surface.width > 0 && surface.height > 0,
+            "{from} -> PNG surface"
+        );
+        let pixels = surface.rgba8_pixels().expect("RGBA-8 surface");
+        let chunks = pixels.as_chunks::<4>().0;
+        let opaque = chunks.iter().filter(|px| px[3] > 0).count();
+        assert!(opaque > 0, "{from} -> PNG must have opaque pixels");
+        if from != Format::Emf {
+            // The EMF projection of the fixture carries a black fill/stroke;
+            // the other vector sources preserve the green fill.
+            let green = chunks
+                .iter()
+                .filter(|px| px[1] > 0 && px[0] == 0 && px[3] > 0)
+                .count();
+            assert!(green > 0, "{from} -> PNG must contain the green polygon");
+        }
+    }
+}
+
+const TEXT_SVG: &str = concat!(
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\">",
+    "<rect x=\"0\" y=\"0\" width=\"5\" height=\"5\" fill=\"#000000\"/>",
+    "<text x=\"2\" y=\"12\" font-size=\"10\">Hi</text>",
+    "</svg>"
+);
+
+#[test]
+fn rasterizing_a_drawing_with_text_is_loud() {
+    for target in [Format::Png, Format::Dib] {
+        let error = convert(TEXT_SVG.as_bytes(), Format::Svg, target)
+            .expect_err("text cannot be rasterized faithfully");
+        loud_loss(error, "text");
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Unsupported pairs and decode failures.
 // ---------------------------------------------------------------------------
 
 #[test]
 fn raster_and_unimplemented_pairs_answer_a_clear_error() {
     for (from, to) in [
-        // Vector <-> raster has no rasterizer/tracer projection yet.
-        (Format::Svg, Format::Png),
+        // Raster -> vector tracing has no projection yet.
         (Format::Png, Format::Svg),
-        (Format::Emf, Format::Dib),
         (Format::Dib, Format::Emf),
-        (Format::Cgm, Format::Png),
-        (Format::Pdf, Format::Dib),
+        (Format::Png, Format::Cgm),
+        (Format::Dib, Format::Pdf),
         // PostScript has no published drawing projection yet.
         (Format::Svg, Format::Ps),
         (Format::Ps, Format::Svg),
@@ -338,12 +436,12 @@ fn raster_and_unimplemented_pairs_answer_a_clear_error() {
         ps_message.contains("eikogram-postscript"),
         "the PS error names the missing projection: {ps_message}"
     );
-    let raster_message = convert(b"", Format::Svg, Format::Png)
-        .expect_err("vector rasterization is unsupported")
+    let raster_message = convert(b"", Format::Png, Format::Svg)
+        .expect_err("vector tracing is unsupported")
         .to_string();
     assert!(
-        raster_message.contains("vector <-> raster"),
-        "the vector/raster error explains the gap: {raster_message}"
+        raster_message.contains("raster -> vector tracing"),
+        "the raster/vector error explains the gap: {raster_message}"
     );
 }
 

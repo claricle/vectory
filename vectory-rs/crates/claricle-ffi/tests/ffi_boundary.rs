@@ -1,6 +1,6 @@
 //! The FFI boundary is byte-transparent (claricle/emf#91): rendering through
 //! the LOADED cdylib must equal the direct transformer chain
-//! (claricle-emf -> its eikogram projection -> eikogram-svg) byte for byte,
+//! (eikogram-emf -> its eikogram projection -> eikogram-svg) byte for byte,
 //! over a deterministic corpus subset. An empty/short input answers the named
 //! parse failure; the free path accepts the zeroed buffer.
 //!
@@ -114,11 +114,11 @@ fn library_path() -> Option<PathBuf> {
 /// The direct transformer chain (no FFI) — the reference the boundary is
 /// checked against.
 fn direct_render(emf: &[u8]) -> Result<String, String> {
-    let document = claricle_emf::parse(emf, &claricle_emf::ParseLimits::default())
+    let document = eikogram_emf::parse(emf, &eikogram_emf::ParseLimits::default())
         .map_err(|error| format!("parse: {error}"))?;
-    let drawing = claricle_emf::eikogram::render(
+    let drawing = eikogram_emf::eikogram::render(
         &document,
-        &claricle_emf::eikogram::RenderOptions::default(),
+        &eikogram_emf::eikogram::RenderOptions::default(),
     )
     .map_err(|error| format!("render: {error}"))?;
     Ok(eikogram_svg::eikogram::drawing_to_svg(&drawing))

@@ -9,6 +9,7 @@
 //! eikogram-emf -> eikogram -> eikogram-svg     (EMF -> SVG)
 //! eikogram-cgm -> eikogram                     (CGM projection)
 //! eikogram-pdf -> eikogram                     (PDF projection)
+//! eikogram -> eikogram::raster -> eikopixel    (vector -> PNG/DIB rasterization)
 //! eikopixel-png <-> eikopixel <-> eikopixel-dib (PNG <-> DIB raster lane)
 //! eikomatrix-qr -> eikomatrix -> eikogram / eikopixel (QR lane)
 //! ```
@@ -28,10 +29,10 @@
 //!
 //! | from \ to | `svg` | `emf` | `cgm` | `pdf` | `ps` | `png` | `dib` | `qr` |
 //! |-----------|-------|-------|-------|-------|------|-------|-------|------|
-//! | `svg`     | —     | YES   | YES   | YES   | —    | —     | —     | YES  |
-//! | `emf`     | YES   | —     | YES   | YES   | —    | —     | —     | YES  |
-//! | `cgm`     | YES   | YES   | —     | YES   | —    | —     | —     | YES  |
-//! | `pdf`     | YES   | YES   | YES   | —     | —    | —     | —     | YES  |
+//! | `svg`     | —     | YES   | YES   | YES   | —    | YES   | YES   | YES  |
+//! | `emf`     | YES   | —     | YES   | YES   | —    | YES   | YES   | YES  |
+//! | `cgm`     | YES   | YES   | —     | YES   | —    | YES   | YES   | YES  |
+//! | `pdf`     | YES   | YES   | YES   | —     | —    | YES   | YES   | YES  |
 //! | `ps`      | —     | —     | —     | —     | —    | —     | —     | —    |
 //! | `png`     | —     | —     | —     | —     | —    | —     | YES   | YES  |
 //! | `dib`     | —     | —     | —     | —     | —    | YES   | —     | YES  |
@@ -45,8 +46,11 @@
 //! * **Raster (`Png`, `Dib`)** — `Png <-> Dib` composes through the
 //!   `eikopixel` [`Surface`](eikopixel::Surface) with the projections of the
 //!   published `eikopixel-png` 0.2.0 and `eikopixel-dib` 0.1.0 crates.
-//!   Vector <-> raster pairs (rasterization and tracing) have no projection
-//!   yet and answer [`Error::Unsupported`].
+//!   Vector -> raster composes `source -> Drawing -> Surface -> target`
+//!   through the `eikogram` rasterization lane (`eikogram::raster::rasterize`,
+//!   the `raster` feature) at scale 1.0 with a transparent background; it is
+//!   faithful or loud like every other pair. The reverse, raster -> vector
+//!   tracing, has no projection yet and answers [`Error::Unsupported`].
 //! * **Matrix (`Qr`)** — the QR lane composes through the `eikomatrix`
 //!   matrix-symbol super-model: `eikomatrix-qr` 0.1.1 projects a `QrMatrix`
 //!   to and from `eikomatrix::Matrix` (`ToMatrix` / `FromMatrix`), to and
@@ -94,7 +98,11 @@
 //!   (`shape-approximated`);
 //! * `emf -> qr` — the EMF projection lowers the drawing to path bodies the
 //!   matrix projection does not recover as module shapes (`empty-matrix`);
-//!   every other `qr` pair is faithful for a matrix-symbol source.
+//!   every other `qr` pair is faithful for a matrix-symbol source;
+//! * every vector -> raster pair — content the rasterizer does not model
+//!   (text runs, embedded images, pattern and hatch fills, `clip-from-path`)
+//!   answers the rasterizer's loss code (`text`, `image`, `pattern-fill`,
+//!   `hatch-fill`, `clip-from-path`).
 
 use std::fmt;
 
@@ -210,11 +218,11 @@ impl fmt::Display for Error {
                 } else if matches!(from, Format::Ps) || matches!(to, Format::Ps) {
                     "the published eikogram-postscript 0.1.0 crate has no eikogram \
                      drawing projection yet"
-                } else if from.is_vector() != to.is_vector() && !from.is_matrix() && !to.is_matrix()
-                {
-                    "vector <-> raster conversion has no projection yet (the raster \
-                     lane covers png <-> dib through eikopixel, and the matrix lane \
-                     covers qr through eikomatrix)"
+                } else if from.has_surface_projection() && to.has_drawing_projection() {
+                    "raster -> vector tracing has no projection yet (the raster lane \
+                     covers vector -> png/dib through the eikogram rasterizer and \
+                     png <-> dib through eikopixel, and the matrix lane covers qr \
+                     through eikomatrix)"
                 } else {
                     "no projection connects this pair yet"
                 };
@@ -261,10 +269,33 @@ pub fn convert(bytes: &[u8], from: Format, to: Format) -> Result<(Vec<u8>, LossR
         let surface = surface_from(bytes, from)?;
         return surface_to(&surface, to);
     }
+    if from.has_drawing_projection() && to.has_surface_projection() {
+        return vector_to_raster(bytes, from, to);
+    }
     if from.has_matrix_projection() || to.has_matrix_projection() {
         return matrix_convert(bytes, from, to);
     }
     Err(Error::Unsupported { from, to })
+}
+
+// ---------------------------------------------------------------------------
+// The rasterization lane: bytes -> Drawing -> Surface -> bytes.
+// ---------------------------------------------------------------------------
+
+/// Decodes a drawing-projected vector source and rasterizes it through the
+/// `eikogram` rasterization lane (`eikogram::raster::rasterize`) into the
+/// target surface-projected format. A rasterizer [`LossReport`] is answered
+/// as [`Error::Projection`], never a silent drop.
+fn vector_to_raster(
+    bytes: &[u8],
+    from: Format,
+    to: Format,
+) -> Result<(Vec<u8>, LossReport), Error> {
+    let drawing = drawing_from(bytes, from)?;
+    let options = eikogram::raster::RasterOptions::default();
+    let surface = eikogram::raster::rasterize(&drawing, &options)
+        .map_err(|loss| Error::Projection { loss })?;
+    surface_to(&surface, to)
 }
 
 // ---------------------------------------------------------------------------

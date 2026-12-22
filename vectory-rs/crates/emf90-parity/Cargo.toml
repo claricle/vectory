@@ -7,4 +7,4 @@ description = "The claricle/emf#90 round-trip acceptance harness: EMF -> VIM -> 
 
 [dev-dependencies]
 eikogram-svg = { path = "../eikogram-svg" }
-claricle-emf = "0.1.0"
+eikogram-emf = "0.1.0"

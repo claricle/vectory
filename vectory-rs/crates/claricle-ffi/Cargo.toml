@@ -9,7 +9,7 @@ description = "The one C ABI over the claricle hub models: the eikogram-svg SVG 
 crate-type = ["cdylib"]
 
 [dependencies]
-claricle-emf = "0.1.0"
+eikogram-emf = "0.1.0"
 eikogram-svg = { path = "../eikogram-svg" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
