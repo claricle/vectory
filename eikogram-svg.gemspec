@@ -50,6 +50,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "base64"
   spec.add_dependency "crass", "~> 1.0", ">= 1.0.7"
+  spec.add_dependency "eikogram-emf", "~> 0.2"
   spec.add_dependency "eikogram-emfsvg", "~> 0.1", ">= 0.1.2"
   spec.add_dependency "eikogram-pdf", "~> 0.8", ">= 0.8.13"
   spec.add_dependency "eikogram-postsvg", "~> 0.3"

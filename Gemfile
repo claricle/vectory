@@ -8,11 +8,6 @@ gemspec
 gem "asciidoctor", "~> 2.0", group: :development
 gem "canon", "~> 0.1.7"
 gem "connection_pool", "~> 2.0"
-# Required directly by lib/eikogram/svg/emf.rb and the CLI. The published
-# eikogram-emfsvg 0.1.6 still depends on the retired emf gem (whose executable
-# collides with eikogram-emf at install time); this development entry covers the
-# in-repo bundle until the eikogram-emfsvg release that depends on eikogram-emf.
-gem "eikogram-emf", "~> 0.2"
 gem "nokogiri" # dev-only: exercises SvgMapping's duck-typed document-object input (metanorma passes Nokogiri docs)
 gem "openssl", "~> 3.0"
 gem "rake"
