@@ -19,8 +19,8 @@ RSpec.describe Eikogram::Svg::Bench do
     JSON.parse(File.read(report_path))
   end
 
-  def paths
-    %w[emfsvg/img.emf eps2svg/img.eps ps2svg/img.ps svg/action_schemaexpg1.svg]
+  def ids
+    %w[corpus/emfsvg/img.emf corpus/eps2svg/img.eps corpus/ps2svg/img.ps corpus/svg/action_schemaexpg1.svg]
   end
 
   # Drives `rake bench CORPUS=... MANIFEST=...` through rakelib/bench.rake.
@@ -39,26 +39,69 @@ RSpec.describe Eikogram::Svg::Bench do
     run_task({ "CORPUS" => corpus, "MANIFEST" => manifest, "REPORT" => report_path }.merge(extra))
   end
 
+  # The keywords bench/summary.schema.json uses, checked without a new gem.
+  # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+  def schema_errors(value, schema, path = "$")
+    return ["#{path}: expected #{schema['const'].inspect}"] if schema.key?("const") && value != schema["const"]
+    return ["#{path}: #{value.inspect} not in enum"] if schema.key?("enum") && !schema["enum"].include?(value)
+
+    case value
+    when Hash then object_errors(value, schema, path)
+    when Array then array_errors(value, schema, path)
+    else scalar_errors(value, schema, path)
+    end
+  end
+
+  def object_errors(value, schema, path)
+    props = schema.fetch("properties", {})
+    errors = (schema.fetch("required", []) - value.keys).map { |key| "#{path}: missing #{key}" }
+    errors += (value.keys - props.keys).map { |key| "#{path}: unexpected #{key}" } if schema["additionalProperties"] == false
+    errors + value.flat_map { |key, item| props.key?(key) ? schema_errors(item, props[key], "#{path}.#{key}") : [] }
+  end
+
+  def array_errors(value, schema, path)
+    errors = value.size < schema.fetch("minItems", 0) ? ["#{path}: too few items"] : []
+    errors + value.each_with_index.flat_map { |item, i| schema_errors(item, schema.fetch("items"), "#{path}[#{i}]") }
+  end
+
+  def scalar_errors(value, schema, path)
+    errors = []
+    errors << "#{path}: not a string" if schema["type"] == "string" && !value.is_a?(String)
+    errors << "#{path}: not an integer" if schema["type"] == "integer" && !value.is_a?(Integer)
+    errors << "#{path}: no match" if schema["pattern"] && !value.to_s.match?(schema["pattern"])
+    errors << "#{path}: below minimum" if schema["minimum"] && value.is_a?(Numeric) && value < schema["minimum"]
+    errors
+  end
+  # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+
   after { FileUtils.remove_entry(report_dir) }
 
   describe "rake bench CORPUS=dir" do
-    # The real conversion engines may be unavailable on a host (a missing
-    # native library); the report must still be valid, with the failure
-    # recorded per file.
-    it "writes a versioned report with one row per manifest file and prints the table" do
-      expect { bench_sample }.to output(/Report written to/).to_stdout
+    before { stub_const("#{described_class}::DEFAULT_CONVERTER", fake_converter) }
 
-      expect(report.keys).to eq(%w[corpus files schema summary versions])
-      expect(report["schema"]).to eq("eikogram-bench-report/1")
-      expect(report["versions"]).to include("eikogram_svg" => Eikogram::Svg::VERSION, "ruby" => RUBY_VERSION)
-      expect(report["files"].map { |file| file["path"] }).to eq(paths)
-      expect(report["files"].map { |file| file["status"] }).to all(satisfy { |status| %w[ok error].include?(status) })
+    it "writes a report that validates against bench/summary.schema.json" do
+      expect { bench_sample }.to output(/pass/).to_stdout
+
+      schema = JSON.parse(File.read(File.expand_path("../../../bench/summary.schema.json", __dir__)))
+      expect(schema_errors(report, schema)).to eq([])
+    end
+
+    it "reports one case per manifest file, ordered by id, with the pinned inputs" do
+      expect { bench_sample }.to output.to_stdout
+
+      expect(report["cases"].map { |row| row["id"] }).to eq(ids)
+      expect(report["cases"].map { |row| row.dig("input", "path") }).to eq(ids.map { |id| id.delete_prefix("corpus/") })
+      expect(report["cases"]).to all(include("iterations" => 1, "status" => satisfy { |s| %w[pass over_budget].include?(s) }))
+    end
+
+    it "prints the summary table and where the report went" do
+      expect { bench_sample }.to output(%r{corpus/emfsvg/img\.emf.*ms.*objects.*\n.*\n.*\n.*\n\d+ pass, \d+ over budget}m).to_stdout
     end
 
     it "accepts JOBS" do
-      expect { bench_sample("JOBS" => "2") }.to output(/Report written to/).to_stdout
+      expect { bench_sample("JOBS" => "2") }.to output.to_stdout
 
-      expect(report["files"].map { |file| file["path"] }).to eq(paths)
+      expect(report["cases"].map { |row| row["id"] }).to eq(ids)
     end
 
     it "refuses on a manifest mismatch and writes no report" do
@@ -69,47 +112,48 @@ RSpec.describe Eikogram::Svg::Bench do
         .to raise_error(SystemExit).and output(%r{bench refused.*emfsvg/img\.emf: expected 0{64}}m).to_stderr
       expect(File.exist?(report_path)).to be(false)
     end
+
+    it "fails the run, naming the files, when a conversion fails, and writes no report" do
+      stub_const("#{described_class}::DEFAULT_CONVERTER", ->(*) { raise "boom" })
+
+      expect { bench_sample }.to raise_error(SystemExit).and output(/bench failed.*emfsvg\/img\.emf: RuntimeError: boom/m).to_stderr
+      expect(File.exist?(report_path)).to be(false)
+    end
   end
 
   describe "#run" do
     let(:result) { described_class.new(corpus: corpus, manifest: manifest, converter: fake_converter).run }
 
-    it "reports one timed ok row per file, ordered by path, with no diagnostics or losses" do
-      expect(result["files"].map { |file| file["path"] }).to eq(paths)
-      expect(result["files"]).to all(include("status" => "ok", "sha256" => match(/\A\h{64}\z/),
-                                             "wall_ms" => be >= 0, "output_bytes" => be_positive))
-      expect(result.to_s).not_to match(/diagnostics|losses/)
+    it "uses the eikogram-bench-summary/1 format for this repository" do
+      expect(result).to include("schema" => "eikogram-bench-summary/1", "repo" => "eikogram/eikogram-svg-ruby")
+      expect(result["commit"]).to match(/\A\h{40}\z/)
     end
 
-    it "summarises the run" do
-      expect(result["summary"]).to include("files" => 4, "ok" => 4, "failed" => 0)
+    it "marks a case over budget when it exceeds the pinned limits" do
+      allow(TransformBench).to receive(:peak_rss_bytes).and_return(2**40)
+
+      expect(result["cases"].map { |row| row["status"] }).to all(eq("over_budget"))
     end
 
-    it "converts SVG to EPS and the others to SVG" do
-      targets = result["files"].to_h { |file| [file["path"], file["target"]] }
+    it "calls the normal conversion API by default" do
+      emf = double(to_svg: double(content: "<svg/>")) # rubocop:disable RSpec/VerifiedDoubles
+      stub_const("Eikogram::Svg::Emf", double(from_path: emf)) # rubocop:disable RSpec/VerifiedDoubles
 
-      expect(targets).to include("emfsvg/img.emf" => "svg", "svg/action_schemaexpg1.svg" => "eps")
+      expect(described_class::DEFAULT_CONVERTER.call("x.emf", :emf, "svg")).to eq("<svg/>")
     end
 
-    it "keeps the order with several jobs" do
-      parallel = described_class.new(corpus: corpus, manifest: manifest, jobs: 3, converter: fake_converter).run
+    it "fails the run, not the worker thread, when detection raises" do
+      allow(Eikogram::Svg::FileMagic).to receive(:detect).and_call_original
+      allow(Eikogram::Svg::FileMagic).to receive(:detect).with(%r{eps2svg/img\.eps\z}).and_raise(Errno::EACCES)
 
-      expect(parallel["files"].map { |file| file["path"] }).to eq(paths)
+      expect { described_class.new(corpus: corpus, manifest: manifest, jobs: 2, converter: fake_converter).run }
+        .to raise_error(described_class::ConversionFailed, %r{\A1 of 4 conversions failed:\n  eps2svg/img\.eps: Errno::EACCES})
     end
 
-    it "records a failing conversion as an error row and counts it" do
-      failing = ->(*) { raise "boom" }
-      failed = described_class.new(corpus: corpus, manifest: manifest, converter: failing).run
+    it "fails the run for an input format it cannot convert" do
+      allow(Eikogram::Svg::FileMagic).to receive(:detect).and_return(nil)
 
-      expect(failed["files"].first).to include("status" => "error", "error" => "RuntimeError: boom")
-      expect(failed["summary"]).to include("ok" => 0, "failed" => 4)
-    end
-
-    it "prints a summary table" do
-      table = described_class.summary_table(result)
-
-      expect(table).to match(%r{emfsvg/img\.emf\s+emf\s+-> svg\s+ok})
-      expect(table).to end_with(" total").and include("4 ok, 0 failed")
+      expect { result }.to raise_error(described_class::ConversionFailed, /4 of 4.*unsupported input format/m)
     end
 
     it "refuses when a manifest file is missing from the corpus" do

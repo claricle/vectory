@@ -2,7 +2,9 @@
 
 require "digest"
 require "json"
+require "open3"
 require "eikogram/svg"
+require_relative "../../../bench/transform"
 
 module Eikogram
   module Svg
@@ -10,23 +12,32 @@ module Eikogram
     #
     # It checks every corpus file against a pinned SHA-256 manifest
     # (`sha256sum` format: "<hex>  <path relative to the corpus>"), converts
-    # each file once through the normal conversion API, times it, and writes
-    # a small versioned report (SCHEMA). The report carries no diagnostics or
-    # loss fields; those would arrive as a new schema version.
+    # each file once through the normal conversion API, and returns a summary
+    # in the existing eikogram-bench-summary/1 format (bench/summary.schema.json),
+    # one case per file. A file that cannot be converted fails the run: the
+    # format has no way to record a failed case, so no report is written.
+    #
+    # Each case is one cold sample (iterations 1, no warmup), measured against
+    # the budget of the matching pinned transform case in bench/budgets.yml
+    # (transform/ps, the loosest, where none matches).
     class Bench
-      SCHEMA = "eikogram-bench-report/1"
+      SCHEMA = CheckBudgets::SCHEMA
+      REPO = "eikogram/eikogram-svg-ruby"
       DEFAULT_MANIFEST = "corpus.sha256"
       DEFAULT_REPORT = "bench/report.json"
       # Input format => the output format the benchmark converts it to.
       TARGETS = { eps: "svg", ps: "svg", emf: "svg", svg: "eps" }.freeze
       TEXT_EXTENSIONS = %w[.svg .ps .eps].freeze
-
-      class ManifestMismatch < Eikogram::Svg::Error; end
+      FALLBACK_BUDGET = "transform/ps"
 
       # The normal conversion API, once per file: returns the output content.
       DEFAULT_CONVERTER = lambda do |path, input_format, target|
         Eikogram::Svg.const_get(input_format.to_s.capitalize).from_path(path).public_send("to_#{target}").content
       end
+
+      class ManifestMismatch < Eikogram::Svg::Error; end
+
+      class ConversionFailed < Eikogram::Svg::Error; end
 
       # converter: a callable (path, input_format, target) -> output content;
       # the default is the real conversion API.
@@ -37,13 +48,19 @@ module Eikogram
         @jobs = [Integer(jobs), 1].max
       end
 
-      # Verify, run and return the report (a Hash); refuses on any mismatch
-      # before a single conversion runs.
+      # Verify, run and return the summary (a Hash); refuses on any mismatch
+      # before a single conversion runs, and raises ConversionFailed, naming
+      # every file, when any conversion fails.
       def run
-        entries = verified_entries
-        started = clock
-        files = measure_all(entries)
-        report(files, ((clock - started) * 1000).round(3))
+        rows = measure_all(verified_entries)
+        failures = rows.select { |row| row.key?("error") }
+        unless failures.empty?
+          raise ConversionFailed,
+                "#{failures.size} of #{rows.size} conversions failed:\n  " \
+                "#{failures.map { |row| "#{row['path']}: #{row['error']}" }.join("\n  ")}"
+        end
+
+        summary(rows)
       end
 
       def write(path = DEFAULT_REPORT)
@@ -53,17 +70,16 @@ module Eikogram
       end
 
       def self.summary_table(report)
-        rows = report.fetch("files").map { |file| table_row(file) }
-        totals = report.fetch("summary")
-        rows << format("%<ok>d ok, %<failed>d failed, %<ms>.3f ms total",
-                       ok: totals["ok"], failed: totals["failed"], ms: totals["total_wall_ms"])
+        rows = report.fetch("cases").map { |row| table_row(row) }
+        counts = report.fetch("cases").map { |row| row.fetch("status") }.tally
+        rows << "#{counts.fetch('pass', 0)} pass, #{counts.fetch('over_budget', 0)} over budget"
         rows.join("\n")
       end
 
-      def self.table_row(file)
-        format("%-40<path>s %-5<from>s -> %-4<to>s %-7<status>s %10<ms>.3f ms",
-               path: file["path"], from: file["input_format"], to: file["target"],
-               status: file["status"], ms: file["wall_ms"])
+      def self.table_row(row)
+        format("%-44<id>s %10<ms>.3f ms %10<allocations>d objects  %<status>s",
+               id: row["id"], ms: row.dig("wall_ms", "median"),
+               allocations: row["allocations"], status: row["status"])
       end
 
       private
@@ -132,55 +148,63 @@ module Eikogram
         nil
       end
 
+      # Detection and conversion share one rescue, so a failing file becomes a
+      # failure row instead of escaping its worker thread.
       def measure(entry)
         full = full_path(entry["path"])
         input_format = FileMagic.detect(full)
-        target = TARGETS[input_format]
-        row = { "input_format" => input_format&.to_s, "path" => entry["path"],
-                "sha256" => entry["sha256"], "target" => target }
-        return row.merge("error" => "unsupported input format", "status" => "error", "wall_ms" => 0.0) unless target
+        target = TARGETS[input_format] or raise Eikogram::Svg::Error, "unsupported input format"
 
-        convert(row, full, input_format, target)
+        sample(entry, full, input_format, target)
+      rescue StandardError, LoadError => e
+        { "path" => entry["path"], "error" => error_text(e) }
       end
 
-      def convert(row, full, input_format, target)
+      def sample(entry, full, input_format, target)
+        allocated = GC.stat(:total_allocated_objects)
         start = clock
-        output = @converter.call(full, input_format, target)
-        row.merge("output_bytes" => output.bytesize, "status" => "ok", "wall_ms" => elapsed_ms(start))
-      rescue StandardError, LoadError => e
-        row.merge("error" => error_text(e), "status" => "error", "wall_ms" => elapsed_ms(start))
+        @converter.call(full, input_format, target)
+        elapsed = (clock - start) * 1000
+
+        build_case(entry, input_format, elapsed, GC.stat(:total_allocated_objects) - allocated)
+      end
+
+      def build_case(entry, input_format, elapsed_ms, allocations)
+        limits = budget_for(input_format)
+        row = { "allocations" => allocations, "budget" => limits.sort.to_h, "id" => "corpus/#{entry['path']}",
+                "input" => { "path" => entry["path"], "sha256" => entry["sha256"] }, "iterations" => 1,
+                "peak_rss_bytes" => TransformBench.peak_rss_bytes,
+                "wall_ms" => { "median" => elapsed_ms.round(6), "p95" => elapsed_ms.round(6) } }
+        row["status"] = CheckBudgets.violations(row, limits).empty? ? "pass" : "over_budget"
+        row.sort.to_h
+      end
+
+      def budget_for(input_format)
+        CheckBudgets::LIMITS.fetch("transform/#{input_format}") { CheckBudgets::LIMITS.fetch(FALLBACK_BUDGET) }
+      end
+
+      def summary(rows)
+        { "cases" => rows.sort_by { |row| row["id"] },
+          "commit" => commit,
+          "environment" => { "arch" => RbConfig::CONFIG["host_cpu"], "cpu" => TransformBench.cpu || "unknown",
+                             "os" => RbConfig::CONFIG["host_os"], "ruby" => RUBY_VERSION },
+          "repo" => REPO,
+          "schema" => SCHEMA }
+      end
+
+      def commit
+        sha, status = Open3.capture2("git", "rev-parse", "HEAD", chdir: File.expand_path("../../..", __dir__))
+        raise Eikogram::Svg::Error, "Cannot determine commit" unless status.success?
+
+        sha.strip
       end
 
       def error_text(error)
         "#{error.class}: #{error.message.lines.first.to_s.strip}"
       end
 
-      def report(files, total_ms)
-        failed = files.count { |file| file["status"] != "ok" }
-        { "corpus" => { "dir" => @corpus, "files" => files.size, "manifest" => @manifest },
-          "files" => files.map { |file| file.sort.to_h },
-          "schema" => SCHEMA,
-          "summary" => { "failed" => failed, "files" => files.size,
-                         "ok" => files.size - failed, "total_wall_ms" => total_ms },
-          "versions" => versions }
-      end
-
-      def versions
-        tools = { "eikogram_svg" => Eikogram::Svg::VERSION, "ruby" => RUBY_VERSION }
-        { "Eikogram::Emfsvg" => "emfsvg", "Eikogram::Postsvg" => "postsvg" }.each do |const, key|
-          next unless Object.const_defined?("#{const}::VERSION")
-
-          tools[key] = Object.const_get("#{const}::VERSION")
-        end
-        tools.sort.to_h
-      end
-
       def clock
         Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      end
-
-      def elapsed_ms(start)
-        ((clock - start) * 1000).round(3)
       end
     end
   end

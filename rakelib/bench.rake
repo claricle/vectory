@@ -25,6 +25,8 @@ namespace :bench do
       report = bench.write(path)
     rescue Eikogram::Svg::Bench::ManifestMismatch => e
       abort "bench refused: #{e.message}"
+    rescue Eikogram::Svg::Bench::ConversionFailed => e
+      abort "bench failed: #{e.message}"
     end
 
     puts Eikogram::Svg::Bench.summary_table(report)
