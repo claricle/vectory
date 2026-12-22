@@ -95,32 +95,6 @@ RSpec.describe Eikogram::Svg::FontManifest do
       )
     end
 
-    # Class names, not constants: each class is loaded inside its own
-    # examples, so one missing native backend does not fail the whole file.
-    %w[Emf Eps Ps].each do |name|
-      context "with #{name}" do
-        it "gives #{name} the same faces as SVG" do
-          image = Eikogram::Svg.const_get(name).from_content("source")
-          allow(image).to receive(:to_svg).and_return(svg)
-          image.to_png(font_manifest: manifest, profile: { width: 4 })
-          expect(rendered).to eq(
-            [[svg.content,
-              { profile: { width: 4 }, fonts: manifest.fonts, fallback_fonts: manifest.fallback_fonts }]],
-          )
-        end
-
-        it "passes font_manifest: unchanged to the #{name} to_svg step" do
-          image = Eikogram::Svg.const_get(name).from_content("source")
-          step = instance_double(Eikogram::Svg::Svg)
-          allow(image).to receive(:to_svg).and_return(step)
-          calls = []
-          allow(step).to receive(:to_png) { |**options| calls << options }
-          image.to_png(font_manifest: manifest)
-          expect(calls).to eq([{ profile: {}, fonts: nil, fallback_fonts: nil, font_manifest: manifest }])
-        end
-      end
-    end
-
     it "rejects a manifest together with fonts:" do
       expect { svg.to_png(font_manifest: manifest, fonts: {}) }.to raise_error(ArgumentError, /not both/)
     end

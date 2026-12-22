@@ -93,44 +93,6 @@ RSpec.describe Eikogram::Svg::CLI, :png_cli do
     expect(File.binread(output)).to eq(result.png_bytes)
   end
 
-  context "with a delegated EMF source" do
-    let(:input) { File.join(directory, "input.emf") }
-
-    before do
-      File.binwrite(input, Eikogram::Svg::FileMagic::EMF_MAGIC)
-      source = Eikogram::Svg::Emf.from_path(input)
-      allow(Eikogram::Svg::Emf).to receive(:from_path).with(input).and_return(source)
-      allow(source).to receive(:to_svg).and_return(Eikogram::Svg::Svg.from_content(svg))
-    end
-
-    it_behaves_like "PNG options and warnings"
-
-    it "forwards profile options through the SVG projection" do
-      result = native_result
-      allow(Svgpng).to receive(:render).with(
-        anything, profile: { width: 8 }, fonts: {}, fallback_fonts: []
-      ).and_return(result)
-      expect(Svgpng).to receive(:render)
-      status, = capture_png_cli(png_cli_arguments(input, output, "--width", "8"))
-      expect(status).to eq(0)
-      expect(File.binread(output)).to eq(result.png_bytes)
-    end
-
-    it "maps a renderer subclass failure to the conversion exit status" do
-      allow(Svgpng).to receive(:render).and_raise(Svgpng::DuplicateFontError, "duplicate face")
-      expect(Eikogram::Svg.ui).to receive(:error).with("duplicate face")
-      expect(capture_png_cli(png_cli_arguments(input, output)).first).to eq(4)
-      expect(File).not_to exist(output)
-    end
-
-    it "maps a renderer system failure to the system exit status" do
-      allow(Svgpng).to receive(:render).and_raise(Svgpng::EncodingError, "encoder failed")
-      expect(Eikogram::Svg.ui).to receive(:error).with("encoder failed")
-      expect(capture_png_cli(png_cli_arguments(input, output)).first).to eq(5)
-      expect(File).not_to exist(output)
-    end
-  end
-
   [Svgpng::ProfileError, Svgpng::InputError, Svgpng::FontError,
    Svgpng::FontMetadataError, Svgpng::DuplicateFontError,
    Svgpng::MissingFamilyError, Svgpng::MissingGlyphError,
@@ -176,11 +138,11 @@ RSpec.describe Eikogram::Svg::CLI, :png_cli do
     expect(File).not_to exist(output)
   end
 
-  %w[font fallback-font width height scale background].each do |option|
+  %w[fallback-font width height scale background].each do |option|
     it "rejects --#{option} for non-PNG output before conversion" do
       expect(Svgpng).not_to receive(:render)
       expect(Eikogram::Svg.ui).to receive(:error).with(/require PNG output/)
-      status, = capture_png_cli(["-f", "emf", "-o", output, "--#{option}", "value", input])
+      status, = capture_png_cli(["-f", "pdf", "-o", output, "--#{option}", "value", input])
       expect(status).to eq(4)
       expect(File).not_to exist(output)
     end

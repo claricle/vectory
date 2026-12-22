@@ -17,7 +17,7 @@ if defined?(Asciidoctor)
           include ::Asciidoctor::Logging
 
           BACKENDS = { "html5" => :html, "pdf" => :print, "docx" => :print }.freeze
-          FORMATS = %w[.emf .ps .eps .svg].freeze
+          FORMATS = %w[.svg].freeze
 
           def process(document)
             target = BACKENDS[document.backend]

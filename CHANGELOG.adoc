@@ -4,6 +4,19 @@ All notable changes to `eikogram-svg` will be documented in this file.
 
 == [Unreleased]
 
+== [0.14.0] — 2026-12-22
+
+=== Changed
+
+* The EMF/EPS/PS conversion layer moved to the claricle hub gem: the
+  `Emf`, `Eps` and `Ps` classes, the `Svg#to_emf` / `#to_eps` / `#to_ps`
+  conversion methods, the CLI's EMF/EPS/PS formats and the eps/emf data-URI
+  branches are removed. `eikogram-svg` no longer depends on
+  `eikogram-emf`, `eikogram-emfsvg` or `eikogram-postsvg`; it is the SVG
+  model, manipulation, and PNG/PDF output library.
+* `Publish` publishes SVG input to its HTML (SVG) and print (PNG) targets.
+* The release workflow is self-contained for RubyGems Trusted Publishing.
+
 == [0.13.8] — 2026-12-22
 
 === Changed

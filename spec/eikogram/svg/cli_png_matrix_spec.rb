@@ -13,7 +13,7 @@ RSpec.describe Eikogram::Svg::CLI, :png_input_matrix do
 
   before { Eikogram::Svg.ui.level = :fatal }
 
-  %w[svg emf eps ps].each do |format|
+  %w[svg].each do |format|
     it "renders actual #{format.upcase} input through the packaged native renderer" do
       Dir.mktmpdir do |directory|
         input = File.join(directory, "source.#{format}")
