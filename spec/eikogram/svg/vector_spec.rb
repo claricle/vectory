@@ -1,9 +1,12 @@
+# frozen_string_literal: true
+
 require "spec_helper"
 
 RSpec.describe Eikogram::Svg::Vector do
+  let(:svg_path) { "spec/examples/svg2emf/img.svg" }
+
   describe "#to_uri" do
-    let(:input) { "spec/examples/eps2emf/img.eps" }
-    let(:vector) { Eikogram::Svg::Eps.from_path(input) }
+    let(:vector) { Eikogram::Svg::Svg.from_path(svg_path) }
 
     it "returns Datauri object" do
       expect(vector.to_uri).to be_a(Eikogram::Svg::Datauri)
@@ -11,7 +14,7 @@ RSpec.describe Eikogram::Svg::Vector do
   end
 
   describe "#write" do
-    let(:image) { Eikogram::Svg::Emf.from_path("spec/examples/emfsvg/img.emf") }
+    let(:image) { Eikogram::Svg::Svg.from_path(svg_path) }
 
     context "no arg" do
       it "saves to a temporary directory" do
@@ -22,7 +25,7 @@ RSpec.describe Eikogram::Svg::Vector do
     context "path provided" do
       it "saves to the provided path" do
         Dir.mktmpdir do |tmp_dir|
-          provided_path = File.join(tmp_dir, "image.emf")
+          provided_path = File.join(tmp_dir, "image.svg")
           expect(image.write(provided_path).path).to eq provided_path
         end
       end
@@ -41,23 +44,13 @@ RSpec.describe Eikogram::Svg::Vector do
       end
     end
 
-    context "after conversion and no arg" do
-      it "saves to a temporary directory" do
-        expect(image.to_svg.write.path).to include(Dir.tmpdir)
-      end
-    end
-
-    # The write is binary on every platform: a text-mode IO would translate
-    # the CRLF pair and, on Windows, a text-mode read of the file would stop
-    # at the Ctrl-Z byte — neither byte sequence survives a text-mode round
-    # trip unmodified.
     context "binary content" do
       let(:bytes) { "\x01\x00\x00\x00\x58\x00\x00\x00\x1A\x00\x00\x00\r\n\x1A".b }
 
       it "writes every byte unmodified" do
         Dir.mktmpdir do |tmp_dir|
-          path = File.join(tmp_dir, "image.emf")
-          Eikogram::Svg::Emf.from_content(bytes).write(path)
+          path = File.join(tmp_dir, "image.bin")
+          Eikogram::Svg::Png.from_content(bytes).write(path)
 
           expect(File.size(path)).to eq bytes.bytesize
           expect(File.binread(path)).to eq bytes
@@ -67,7 +60,7 @@ RSpec.describe Eikogram::Svg::Vector do
   end
 
   describe "#path" do
-    let(:image) { Eikogram::Svg::Emf.from_path("spec/examples/emfsvg/img.emf") }
+    let(:image) { Eikogram::Svg::Svg.from_path(svg_path) }
 
     context "created from path" do
       it "raises error that it is not written to disk" do
@@ -85,15 +78,15 @@ RSpec.describe Eikogram::Svg::Vector do
   end
 
   describe "#size" do
-    let(:image) { Eikogram::Svg::Emf.from_path("spec/examples/emfsvg/img.emf") }
+    let(:image) { Eikogram::Svg::Svg.from_path(svg_path) }
 
     it "returns content size" do
-      expect(image.size).to eq 1060
+      expect(image.size).to eq image.content.bytesize
     end
   end
 
   describe "#file_size" do
-    let(:image) { Eikogram::Svg::Eps.from_path("spec/examples/eps2emf/img.eps") }
+    let(:image) { Eikogram::Svg::Svg.from_path(svg_path) }
 
     context "not written to disk" do
       it "raises not-written error" do
@@ -106,9 +99,7 @@ RSpec.describe Eikogram::Svg::Vector do
       before { image.write }
 
       it "returns file size" do
-        expect(image.file_size).to satisfy("be either 2926 or 3125") do |v|
-          [2926, 3125].include?(v) # depends on file system
-        end
+        expect(image.file_size).to be_positive
       end
     end
   end

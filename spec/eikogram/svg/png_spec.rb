@@ -31,7 +31,7 @@ RSpec.describe Eikogram::Svg::Png do
     expect(rendered.content).to eq(png.content)
   end
 
-  [described_class, Eikogram::Svg::Emf].each do |type|
+  [described_class, Eikogram::Svg::Pdf].each do |type|
     context "with #{type} shared lifecycle" do
       it "tracks the source separately from the first temporary write and reuses output" do
         Dir.mktmpdir do |directory|

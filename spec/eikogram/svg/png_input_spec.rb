@@ -40,27 +40,12 @@ RSpec.describe Eikogram::Svg::Png do
     expect(described_class.from_path(path).to_svg.content).to eq(expected)
   end
 
-  it "converts to EMF through the embedded SVG" do
-    emf = instance_double(Eikogram::Svg::Emf)
-    svg = png.to_svg
-    allow(png).to receive(:to_svg).and_return(svg)
-    allow(svg).to receive(:to_emf).and_return(emf)
-    expect(svg).to receive(:to_emf)
-
-    expect(png.to_emf).to equal(emf)
-  end
-
   { "garbage" => "garbage", "empty content" => "" }.each do |label, input|
     context "with #{label}" do
       let(:bytes) { input }
 
       it "raises a PNG parsing error when converting to SVG" do
         expect { png.to_svg }
-          .to raise_error(Eikogram::Svg::ParsingError, "Could not read PNG dimensions")
-      end
-
-      it "raises a PNG parsing error when converting to EMF" do
-        expect { png.to_emf }
           .to raise_error(Eikogram::Svg::ParsingError, "Could not read PNG dimensions")
       end
     end

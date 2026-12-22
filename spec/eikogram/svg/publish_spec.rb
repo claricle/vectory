@@ -22,16 +22,16 @@ RSpec.describe Eikogram::Svg::Publish do
     File.join(out_dir, "receipt.json")
   end
 
-  %i[svg emf eps ps].each do |format|
+  %i[svg].each do |format|
     it "publishes text-free #{format} by content with the default targets and fonts" do
-      source = format == :svg ? svg : svg.public_send("to_#{format}")
+      source = svg
       source.write(input)
       receipt = described_class.call(input, out_dir: out_dir)
 
       expect(JSON.parse(File.read(receipt_path))).to eq(receipt)
       expect(receipt["input"]).to eq(input)
       outputs = receipt.fetch("outputs")
-      expect(outputs.map { |file| file["format"] }).to eq(%w[svg eps png])
+      expect(outputs.map { |file| file["format"] }).to eq(%w[svg png])
       outputs.each do |file|
         path = File.join(out_dir, "figure.#{file.fetch('format')}")
         expect(file["path"]).to eq(path)
@@ -43,20 +43,6 @@ RSpec.describe Eikogram::Svg::Publish do
         "status" => "pass", "findings_count" => 0
       )
     end
-  end
-
-  it "keeps EPS bytes and explicitly records why they are unchecked" do
-    svg.to_eps.write(input)
-    allow(Kernel).to receive(:require).and_call_original
-    allow(Kernel).to receive(:require).with("svg_conform").and_raise(LoadError)
-    described_class.call(input, targets: [:print], out_dir: out_dir)
-    eps, png = JSON.parse(File.read(receipt_path)).fetch("outputs")
-    expect(png["format"]).to eq("png")
-    expect(File.binread(eps["path"])).to eq(File.binread(input))
-    expect(eps["conformance"]).to eq(
-      "status" => "unchecked", "reason" => "no EPS/PS conformance basis exists (claricle D22)",
-    )
-    expect(Dir.children(out_dir)).to contain_exactly("figure.eps", "figure.png", "receipt.json")
   end
 
   it "reports a corrupt PNG from the written file" do

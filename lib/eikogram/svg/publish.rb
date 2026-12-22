@@ -11,8 +11,8 @@ module Eikogram
     class Publish
       SVG_PROFILE = :base
       PNG_PROFILE = "strict"
-      TARGETS = { html: %i[svg], print: %i[eps png] }.freeze
-      INPUTS = { emf: Emf, ps: Ps, eps: Eps, svg: Svg }.freeze
+      TARGETS = { html: %i[svg], print: %i[png] }.freeze
+      INPUTS = { svg: Svg }.freeze
 
       def self.call(input_path, out_dir:, targets: %i[html print], fonts: {}, fallback_fonts: [])
         new(input_path, out_dir, fonts, fallback_fonts).call(targets)
@@ -80,7 +80,6 @@ module Eikogram
       def convert(format)
         case format
         when :svg then svg
-        when :eps then @image.is_a?(Eps) ? @image : svg.to_eps
         when :png then svg.to_png(**@png_options)
         end
       end
@@ -102,8 +101,6 @@ module Eikogram
         when :png
           result = Eikopixel::Png::Services::ValidationOrchestrator.validate_file(path, profile: PNG_PROFILE)
           verdict(PNG_PROFILE, Eikopixel::Png::VERSION, result)
-        when :eps
-          { "status" => "unchecked", "reason" => "no EPS/PS conformance basis exists (claricle D22)" }
         end
       end
 
