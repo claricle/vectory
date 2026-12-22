@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use eikogram::{
+use crate::{
     Arrangement, BareRect, ClipShape, Color, Dash, DeviceBrush, DevicePaint, Draw, DrawBody,
     Drawing, FillStyle, Item, LineCap as ModelLineCap, LineJoin as ModelLineJoin, LossReport,
     Matrix, PathGeometry, PathPaint, Stroke, Width,
@@ -13,8 +13,8 @@ use tiny_skia::{
     StrokeDash, Transform,
 };
 
-use crate::geometry;
-use crate::RasterOptions;
+use super::geometry;
+use super::RasterOptions;
 
 /// A saved canvas state (transform and clip).
 struct SavedState {
@@ -313,8 +313,8 @@ impl Renderer {
             }
             DrawBody::Image(image) => {
                 let kind = match image.raster.format {
-                    eikogram::RasterFormat::Png => "PNG",
-                    eikogram::RasterFormat::Jpeg { .. } => "JPEG",
+                    crate::RasterFormat::Png => "PNG",
+                    crate::RasterFormat::Jpeg { .. } => "JPEG",
                 };
                 self.loss("image", format!("embedded {kind} image is not rasterized"));
                 return;

@@ -4,7 +4,7 @@
 //! without changing its space: the walker supplies the transform from record
 //! coordinates to output pixels.
 
-use eikogram::{
+use crate::{
     ArcForm, ArcKind, DeviceRect, PathDraw, PathGeometry, PathProgram, Segment, ShapeKind,
 };
 use tiny_skia::{Path, PathBuilder, Rect};

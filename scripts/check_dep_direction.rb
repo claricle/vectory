@@ -45,11 +45,6 @@ module DepDirection
       super_model: "eikogram",
       note: "the SVG format model: byte-faithful decode + serialize, the vector-manipulation engine, and the eikogram projection",
     },
-    "eikogram-raster" => {
-      role: "transformer",
-      allowed: %w[eikogram eikogram-svg],
-      note: "the rasterization lane: projects the eikogram Drawing into an eikopixel Surface (eikopixel is the registry raster super-model, not a workspace crate); eikogram-svg is a dev-dependency only, for the SVG-source acceptance tests",
-    },
     "claricle" => {
       role: "hub",
       note: "the hub: the single conversion entry point over the format models and super-models; claricle-emf is an external pinned git dependency, not a workspace crate",

@@ -1,13 +1,14 @@
 //! Model-level rasterization tests: fills, strokes, transforms, clips,
 //! scale, alpha/background, and the loss report.
+#![cfg(feature = "raster")]
 
+use eikogram::raster::{rasterize, RasterOptions};
 use eikogram::{
     ArcForm, ArcKind, BareRect, Canvas, ClipDef, ClipShape, Color, CoordJoin, DevicePoint,
     DeviceRect, Draw, DrawBody, Drawing, Fill, FillStyle, ImageArrangement, ImageDraw, Item,
     LineCap, LineJoin, Matrix, PathDraw, PathGeometry, PathPaint, PathProgram, Preamble, Raster,
     RasterFormat, Segment, ShapeDraw, ShapeKind, Stroke, Width,
 };
-use eikogram_raster::{rasterize, RasterOptions};
 use eikopixel::Surface;
 
 const RED: Color = Color::new(255, 0, 0);

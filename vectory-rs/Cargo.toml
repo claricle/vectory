@@ -14,8 +14,6 @@
 #   eikogram-svg    — the SVG format model: byte-faithful decode + serialize
 #                     and the vector-manipulation engine; owns its eikogram
 #                     projection (eikogram/eikogram-svg-ruby#97)
-#   eikogram-raster — the rasterization lane: projects the eikogram Drawing
-#                     into an eikopixel Surface (pixels)
 #   claricle        — the hub: the unified conversion entry point
 #                     (claricle::convert); composes the vector format
 #                     projections (SVG, EMF, CGM, PDF) through eikogram and
@@ -31,7 +29,6 @@ resolver = "2"
 members = [
     "crates/eikogram",
     "crates/eikogram-svg",
-    "crates/eikogram-raster",
     "crates/claricle",
     "crates/emf88-parity",
     "crates/emf90-parity",

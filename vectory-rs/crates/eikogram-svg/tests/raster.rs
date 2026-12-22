@@ -1,7 +1,8 @@
-//! End-to-end SVG test: SVG source -> eikogram::Drawing -> raster -> surface.
+//! End-to-end SVG rasterization test: SVG source -> eikogram::Drawing ->
+//! eikogram::raster::rasterize -> eikopixel::Surface.
 
+use eikogram::raster::{rasterize, RasterOptions};
 use eikogram::ToDrawing;
-use eikogram_raster::{rasterize, RasterOptions};
 use eikogram_svg::eikogram::SvgSource;
 use eikopixel::Surface;
 

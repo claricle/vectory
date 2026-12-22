@@ -208,7 +208,11 @@ dependencies = [
 
 [[package]]
 name = "eikogram"
-version = "0.1.0"
+version = "0.1.1"
+dependencies = [
+ "eikopixel",
+ "tiny-skia",
+]
 
 [[package]]
 name = "eikogram-cgm"
@@ -245,20 +249,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "eikogram-raster"
-version = "0.1.0"
-dependencies = [
- "eikogram",
- "eikogram-svg",
- "eikopixel",
- "tiny-skia",
-]
-
-[[package]]
 name = "eikogram-svg"
 version = "0.2.0"
 dependencies = [
  "eikogram",
+ "eikopixel",
  "quick-xml",
 ]
 

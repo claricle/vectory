@@ -50,6 +50,13 @@
 //! that arrangement as an enum value so a serializer needs no format
 //! knowledge to emit — see [`paint::Arrangement`].
 //!
+//! ## The rasterization lane
+//!
+//! The optional `raster` feature carries the eikogram -> eikopixel
+//! projection: [`raster::rasterize`] turns a [`Drawing`] into an
+//! `eikopixel::Surface`. The feature is off by default so model-only
+//! consumers keep the crate's zero-dependency footprint.
+//!
 //! ## Boundaries
 //!
 //! Pure data; deterministic construction; zero format concepts. EMF mapping
@@ -74,5 +81,7 @@ pub use paint::{
     LineCap, LineJoin, PathPaint, Stroke, Width,
 };
 pub use projection::{FromDrawing, LossEntry, LossReport, ToDrawing};
+#[cfg(feature = "raster")]
+pub use raster::{rasterize, RasterOptions};
 pub use raster::{Raster, RasterFormat};
 pub use text::{BaselineMode, TextAnchor, TextDraw, TextNative, TextRun};
