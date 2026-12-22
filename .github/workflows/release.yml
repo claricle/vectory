@@ -1,33 +1,66 @@
-# Trusted publishing (OIDC) release — matches lutaml-model/.github/workflows/release.yml.
-# metanorma/ci switches to OIDC when the rubygems-api-key secret is omitted;
-# each gem must be registered for trusted publishing on rubygems.org
-# (owner=eikogram, workflow=release.yml).
 name: release
 
+# Publishes the eikogram-svg gem to rubygems.org through Trusted Publishing (OIDC):
+# the rubygems/configure-rubygems-credentials step exchanges the Actions
+# id-token for a short-lived push credential. The gem's Trusted Publisher
+# entry on rubygems.org must allow owner=eikogram, repo=eikogram-svg-ruby,
+# workflow=release.yml.
+#
+# Self-contained (not a reusable-workflow caller): RubyGems matches the
+# job_workflow_ref claim, which for a reusable-workflow caller names the
+# called workflow's repository/file, not this one.
+#
+# Owner-gated via workflow_dispatch. Versions are bumped in
+# lib/eikogram/svg/version.rb before dispatching; an already-pushed gem/version is
+# treated as success so re-dispatching is idempotent.
 on:
   workflow_dispatch:
-    inputs:
-      next_version:
-        description: |
-          Next release version. Possible values: x.y.z, major, minor, patch or pre|rc|etc
-        required: true
-        default: 'skip'
-  repository_dispatch:
-    types: [ do-release ]
 
-# Least-privilege ceiling for the called rubygems-release.yml: its release job
-# needs contents:write (git tag push) and id-token:write (OIDC Trusted Publishing).
-permissions:
-  contents: write
-  id-token: write
-  pull-requests: write
-
+# ONE release at a time — duplicate dispatches queue behind an in-flight
+# publish instead of racing it into a half-published gem.
 concurrency:
   group: release
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   release:
-    uses: metanorma/ci/.github/workflows/rubygems-release.yml@main
-    with:
-      next_version: ${{ github.event.inputs.next_version }}
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Build the gem
+        run: gem build eikogram-svg.gemspec
+
+      - name: List the built gem
+        run: ls -la *.gem
+
+      - name: Configure RubyGems credentials for Trusted Publishing
+        uses: rubygems/configure-rubygems-credentials@v2.1.0
+
+      - name: Push the gem to rubygems.org
+        run: |
+          set -euo pipefail
+          gem_file=$(ls eikogram-svg-*.gem)
+          if push_out=$(gem push "$gem_file" 2>&1); then
+            echo "$push_out"
+          else
+            rc=$?
+            echo "$push_out"
+            if printf '%s' "$push_out" | grep -qiE 'already been pushed|Repushing of gem versions is not allowed'; then
+              echo "::notice title=Idempotent publish::$gem_file already on rubygems.org; treating as success."
+              exit 0
+            fi
+            exit "$rc"
+          fi
