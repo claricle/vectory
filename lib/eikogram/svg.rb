@@ -34,16 +34,15 @@ module Eikogram
     autoload :RuntimeSteps, "eikogram/svg/runtime_steps"
 
     # Format classes
+    autoload :Context, "eikogram/svg/context"
     autoload :Configuration, "eikogram/svg/configuration"
     autoload :Image, "eikogram/svg/image"
     autoload :ImageResize, "eikogram/svg/image_resize"
     autoload :Datauri, "eikogram/svg/datauri"
     autoload :Vector, "eikogram/svg/vector"
-    autoload :Eps, "eikogram/svg/eps"
-    autoload :Ps, "eikogram/svg/ps"
-    autoload :Emf, "eikogram/svg/emf"
     autoload :Png, "eikogram/svg/png"
     autoload :Pdf, "eikogram/svg/pdf"
+    autoload :FontManifest, "eikogram/svg/font_manifest"
     autoload :PngRenderer, "eikogram/svg/png_renderer"
     autoload :SvgInputPolicy, "eikogram/svg/svg_input_policy"
     autoload :Svg, "eikogram/svg/svg"
@@ -59,13 +58,16 @@ module Eikogram
     autoload :Publish, "eikogram/svg/publish"
 
     # Define additional module methods
+    # The context (configuration, UI logger) is per Ractor: Ractor-local
+    # storage (Ruby 3.4+; Thread.current[] is the pre-3.4 fallback). A
+    # class-level ivar raises Ractor::IsolationError in a worker Ractor.
+    def self.context
+      store = Ractor.current.respond_to?(:[]) ? Ractor.current : Thread.current
+      store[:eikogram_svg_context] ||= Context.new
+    end
+
     def self.ui
-      @ui ||= Logger.new($stdout).tap do |logger|
-        logger.level = ENV["EIKOGRAM_SVG_LOG"] || Logger::WARN
-        logger.formatter = proc { |_severity, _datetime, _progname, msg|
-          "#{msg}\n"
-        }
-      end
+      context.ui
     end
 
     def self.root_path

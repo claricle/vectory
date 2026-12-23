@@ -40,18 +40,14 @@ module Eikogram
       HELP_FLAGS = %w[-h --help].freeze
       HELP_ARGUMENTS = [*HELP_FLAGS, "help"].freeze
 
-      DESCRIPTION = "Perform pairwise vector image conversions for common " \
-                    "vector image formats (EPS, PS, EMF, SVG) and PNG/PDF output".freeze
+      DESCRIPTION = "Convert SVG images to PNG and PDF output".freeze
 
       module SupportedInputFormats
-        EPS = :eps
-        PS  = :ps
         SVG = :svg
-        EMF = :emf
 
         # Module#constants has no guaranteed order, and these values are printed
         # in error messages.
-        ORDER = [EPS, PS, EMF, SVG].freeze
+        ORDER = [SVG].freeze
 
         def self.all
           ORDER
@@ -59,14 +55,10 @@ module Eikogram
       end
 
       module SupportedOutputFormats
-        EPS = "eps".freeze
-        PS  = "ps".freeze
-        SVG = "svg".freeze
-        EMF = "emf".freeze
         PNG = "png".freeze
         PDF = "pdf".freeze
 
-        ORDER = [EPS, PS, EMF, SVG, PNG, PDF].freeze
+        ORDER = [PNG, PDF].freeze
 
         def self.all
           ORDER
@@ -78,10 +70,7 @@ module Eikogram
       # and the output format of a pair are always different. The specs check
       # this table against the conversion methods of the format classes.
       SUPPORTED_CONVERSIONS = {
-        SupportedInputFormats::EPS => %w[ps emf svg png pdf].freeze,
-        SupportedInputFormats::PS => %w[eps emf svg png pdf].freeze,
-        SupportedInputFormats::EMF => %w[eps ps svg png pdf].freeze,
-        SupportedInputFormats::SVG => %w[eps ps emf png pdf].freeze,
+        SupportedInputFormats::SVG => %w[png pdf].freeze,
       }.freeze
 
       def self.exit_on_failure?
@@ -197,6 +186,8 @@ module Eikogram
                     desc: "explicit PNG or PDF font face FAMILY=PATH (repeatable)"
       option :fallback_font, type: :string, repeatable: true,
                              desc: "ordered PNG fallback face FAMILY=PATH (repeatable)"
+      option :font_manifest, type: :string,
+                             desc: "PNG font manifest (YAML) instead of --font/--fallback-font"
       option :width, type: :string, desc: "PNG width in pixels"
       option :height, type: :string, desc: "PNG height in pixels"
       option :scale, type: :string, desc: "PNG scale factor"
@@ -215,7 +206,7 @@ module Eikogram
         # A file that cannot be read before the conversion; an output path that
         # cannot be written is reported where it is written.
         input_file_error(e, file)
-      rescue Eikogram::Svg::ParsingError, *engine_error_classes => e
+      rescue Eikogram::Svg::ParsingError => e
         # A file that a parser or a conversion engine cannot read is reported
         # with the file name, never as a stack trace.
         conversion_error(e, file, options[:format])
@@ -384,24 +375,6 @@ module Eikogram
 
       def sentence(message)
         message.end_with?(".") ? message : "#{message}."
-      end
-
-      # postsvg and emfsvg take seconds to load, so the engines are required
-      # here, on the failure path, instead of when the CLI starts. postsvg raises
-      # the Postscript errors it aliases; Eikogram::Postsvg::Error is that alias
-      # both in the transition eikogram-postsvg release (which still names the
-      # old postscript gem) and once it consumes eikogram-postscript, whose
-      # Eikogram::Postscript::Error is also matched when defined.
-      # emfsvg's parser raises the Emf gem's error classes, which are not
-      # Eikogram::Emfsvg::Error subclasses.
-      def engine_error_classes
-        require "eikogram-emf"
-        require "eikogram-emfsvg"
-        require "eikogram-postsvg"
-
-        errors = [Eikogram::Emf::Error, Eikogram::Emfsvg::Error, Eikogram::Postsvg::Error]
-        errors << Eikogram::Postscript::Error if defined?(Eikogram::Postscript::Error)
-        errors
       end
 
       def current_dir_path(input_path, output_format)

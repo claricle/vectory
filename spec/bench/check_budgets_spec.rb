@@ -100,7 +100,7 @@ RSpec.describe CheckBudgets do
 
   it "measures the pinned LF bytes after a CRLF checkout of text fixtures" do
     allow(File).to receive(:binread).and_call_original
-    %w[svg-parse transform/ps transform/eps].each do |id|
+    %w[svg-parse].each do |id|
       path = File.expand_path(TransformBench::CORPUS.fetch(id).fetch("path"))
       original = File.binread(path).gsub("\r\n", "\n")
       allow(File).to receive(:binread).with(path).and_return(original.gsub("\n", "\r\n"))

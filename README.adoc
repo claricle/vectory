@@ -38,12 +38,12 @@ ____
 
 === Prerequisites
 
-Eikogram::Svg is written in Ruby. Format support is provided by these gems
-(installed automatically):
+Eikogram::Svg is written in Ruby. It owns the SVG model and manipulation;
+PNG output is provided by:
 
-* https://github.com/eikogram/eikogram-emfsvg[emfsvg] (EMF <-> SVG)
-* https://github.com/eikogram/eikogram-postsvg[postsvg] (PS/EPS <-> SVG)
 * `svgpng ~> 0.1.0` (SVG -> PNG)
+
+Cross-format conversions (EMF/EPS/PS) live in the claricle hub gem.
 
 PNG rendering uses the prebuilt native artifact in the platform-specific
 `svgpng` package; it requires no separately installed renderer or compiler.

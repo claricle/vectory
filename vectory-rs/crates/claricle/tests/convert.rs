@@ -1,5 +1,5 @@
 //! The hub's conversion entry point: the vector matrix through the Eikogram
-//! Drawing Model (SVG, EMF, CGM, PDF), the PNG <-> DIB raster lane through
+//! Drawing Model (SVG, EMF, CGM, PDF, PS), the PNG <-> DIB raster lane through
 //! the `eikopixel` pixel surface, the QR lane through the `eikomatrix`
 //! matrix-symbol super-model, and the clear unsupported-pair errors.
 
@@ -46,6 +46,25 @@ circle (100,50) 10;
 endpic;
 endmf;
 "#;
+
+/// A faithful PostScript page: a red-filled rectangle on a 100 x 100 page.
+/// The page projection carries the fill paint and path without loss.
+const SIMPLE_PS: &str = concat!(
+    "%!PS-Adobe-3.0\n",
+    "%%BoundingBox: 0 0 100 100\n",
+    "0.8 0 0 setrgbcolor\n",
+    "newpath 10 20 moveto 40 20 lineto 40 50 lineto 10 50 lineto closepath fill\n",
+    "showpage\n",
+);
+
+/// A lossy PostScript page: `shfill` has no drawing-model form, so the
+/// projection answers a loud loss report (`operator-unsupported`).
+const LOSSY_PS: &str = concat!(
+    "%!PS-Adobe-3.0\n",
+    "%%BoundingBox: 0 0 100 100\n",
+    "0 0 100 100 shfill\n",
+    "showpage\n",
+);
 
 // ---------------------------------------------------------------------------
 // A byte-exact binary CGM fixture builder (ISO/IEC 8632-3 short-form
@@ -165,7 +184,7 @@ fn emf_to_svg_round_trips_through_the_hub() {
 }
 
 // ---------------------------------------------------------------------------
-// The vector matrix (SVG, EMF, CGM, PDF) through the Eikogram Drawing Model.
+// The vector matrix (SVG, EMF, CGM, PDF, PS) through the Eikogram Drawing Model.
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -213,11 +232,13 @@ fn every_ordered_vector_pair_is_faithful_or_loud() {
     let emf = convert_ok(&cgm, Format::Cgm, Format::Emf);
     let pdf = convert_ok(&cgm, Format::Cgm, Format::Pdf);
     let svg = convert_ok(&cgm, Format::Cgm, Format::Svg);
+    let ps = convert_ok(&cgm, Format::Cgm, Format::Ps);
     let samples = [
         (Format::Cgm, cgm),
         (Format::Emf, emf),
         (Format::Pdf, pdf),
         (Format::Svg, svg),
+        (Format::Ps, ps),
     ];
     let sample = |format: Format| -> &[u8] {
         &samples
@@ -232,27 +253,39 @@ fn every_ordered_vector_pair_is_faithful_or_loud() {
         (Format::Cgm, Format::Svg),
         (Format::Cgm, Format::Emf),
         (Format::Cgm, Format::Pdf),
+        (Format::Cgm, Format::Ps),
         (Format::Pdf, Format::Svg),
         (Format::Pdf, Format::Emf),
         (Format::Pdf, Format::Cgm),
+        (Format::Pdf, Format::Ps),
         (Format::Emf, Format::Svg),
         (Format::Emf, Format::Pdf),
         (Format::Svg, Format::Emf),
+        (Format::Ps, Format::Svg),
+        (Format::Ps, Format::Emf),
+        (Format::Ps, Format::Cgm),
+        (Format::Ps, Format::Pdf),
     ] {
         let output = convert_ok(sample(from), from, to);
         if to == Format::Cgm {
             assert!(eikogram_cgm::Document::parse(&output).is_ok());
+        }
+        if to == Format::Ps {
+            assert!(output.starts_with(b"%!PS-Adobe-3.0"));
         }
     }
 
     // Loud pairs: the published projection refuses what it cannot carry and
     // names the loss.
     for (from, to, code) in [
-        // The SVG ingest carries device-space fields CGM/PDF cannot express.
+        // The SVG ingest carries device-space fields CGM/PDF/PS cannot express.
         (Format::Svg, Format::Cgm, "cgm-lower-draw-field"),
         (Format::Svg, Format::Pdf, "run-device-paint"),
-        // The EMF projection always carries stroke line style; CGM cannot.
+        (Format::Svg, Format::Ps, "run-device-paint"),
+        // The EMF projection always carries stroke line style; CGM cannot,
+        // and PostScript splits a combined fill/stroke run.
         (Format::Emf, Format::Cgm, "cgm-lower-line-style"),
+        (Format::Emf, Format::Ps, "paint-split"),
     ] {
         let error = match convert(sample(from), from, to) {
             Ok((output, report)) => panic!(
@@ -263,6 +296,87 @@ fn every_ordered_vector_pair_is_faithful_or_loud() {
         };
         loud_loss(error, code);
     }
+}
+
+// ---------------------------------------------------------------------------
+// The PostScript lane (Format::Ps) through the eikogram drawing projection.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn postscript_fixture_converts_to_svg_and_rasterizes_to_png() {
+    let svg = String::from_utf8(convert_ok(SIMPLE_PS.as_bytes(), Format::Ps, Format::Svg))
+        .expect("SVG output is UTF-8");
+    assert!(svg.starts_with("<?xml"), "{svg}");
+    assert!(svg.contains("<svg"), "{svg}");
+
+    let (png, report) = convert(SIMPLE_PS.as_bytes(), Format::Ps, Format::Png)
+        .expect("PS -> PNG conversion succeeds");
+    assert!(report.is_faithful(), "PS -> PNG report: {report}");
+    assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+    let surface = surface_of_png(&png);
+    assert_eq!((surface.width, surface.height), (100, 100));
+    // The red fill covers x 10..40 and (PostScript y up) screen y 50..80.
+    assert_eq!(rgba_pixel(&surface, 20, 65), [204, 0, 0, 255]);
+    assert_eq!(rgba_pixel(&surface, 20, 30), [0, 0, 0, 0]);
+    assert_eq!(rgba_pixel(&surface, 50, 65), [0, 0, 0, 0]);
+
+    let dib = convert_ok(SIMPLE_PS.as_bytes(), Format::Ps, Format::Dib);
+    assert_eq!(&dib[..4], &[40, 0, 0, 0]);
+}
+
+#[test]
+fn a_clean_drawing_converts_to_postscript_through_drawing_to_postscript() {
+    let cgm = cgm_fill_fixture();
+    let (ps, report) =
+        convert(&cgm, Format::Cgm, Format::Ps).expect("CGM -> PS conversion succeeds");
+    assert!(report.is_faithful(), "CGM -> PS report: {report}");
+    let text = std::str::from_utf8(&ps).expect("PS output is UTF-8");
+    assert!(text.starts_with("%!PS-Adobe-3.0"), "{text}");
+    assert!(text.contains("%%BoundingBox: 0 0 200 100"), "{text}");
+    assert!(text.contains("fill"), "{text}");
+    assert!(text.trim_end().ends_with("showpage"), "{text}");
+
+    // The lowered page projects back into the same drawing.
+    let (svg, report) = convert(&ps, Format::Ps, Format::Svg).expect("PS -> SVG succeeds");
+    assert!(report.is_faithful(), "PS -> SVG report: {report}");
+    let svg = String::from_utf8(svg).expect("SVG output is UTF-8");
+    assert!(svg.contains("<svg"), "{svg}");
+}
+
+#[test]
+fn svg_to_postscript_is_loud_about_svg_device_paint() {
+    // The SVG ingest carries resolved device paint (and shape provenance)
+    // the PostScript lowerer refuses, so the hub answers the projection loss.
+    let error = convert(SIMPLE_SVG.as_bytes(), Format::Svg, Format::Ps)
+        .expect_err("SVG -> PS must be loud");
+    loud_loss(error, "run-device-paint");
+}
+
+#[test]
+fn lossy_postscript_input_is_loud_not_silent() {
+    for target in [Format::Svg, Format::Png] {
+        let error = convert(LOSSY_PS.as_bytes(), Format::Ps, target)
+            .expect_err("shfill cannot project faithfully");
+        loud_loss(error, "operator-unsupported");
+    }
+    // A lex error surfaces as a lossy projection, not silent success.
+    let error = convert(b")", Format::Ps, Format::Svg).expect_err("the source does not lex");
+    loud_loss(error, "parse");
+}
+
+#[test]
+fn qr_and_postscript_pairs_are_wired_through_the_drawing_model() {
+    let (_matrix, qr_bytes) = qr_fixture();
+    // QR -> PS lowers the symbols' rectangles as paths; the pair is wired
+    // and faithful-or-loud rather than unsupported.
+    let error = convert(&qr_bytes, Format::Qr, Format::Ps).expect_err("QR -> PS is loud");
+    loud_loss(error, "shape-approximated");
+
+    // PS -> QR reaches the matrix projection through the drawing model and
+    // refuses a non-symbol drawing loudly.
+    let ps = convert_ok(&cgm_fill_fixture(), Format::Cgm, Format::Ps);
+    let error = convert(&ps, Format::Ps, Format::Qr).expect_err("a plain PS is not a QR matrix");
+    loud_loss(error, "empty-matrix");
 }
 
 // ---------------------------------------------------------------------------
@@ -350,11 +464,13 @@ fn every_vector_source_rasterizes_to_png() {
     let emf = convert_ok(&cgm, Format::Cgm, Format::Emf);
     let pdf = convert_ok(&cgm, Format::Cgm, Format::Pdf);
     let svg = convert_ok(&cgm, Format::Cgm, Format::Svg);
+    let ps = convert_ok(&cgm, Format::Cgm, Format::Ps);
     for (from, bytes) in [
         (Format::Cgm, cgm),
         (Format::Emf, emf),
         (Format::Pdf, pdf),
         (Format::Svg, svg),
+        (Format::Ps, ps),
     ] {
         let (png, report) = convert(&bytes, from, Format::Png)
             .unwrap_or_else(|error| panic!("{from} -> PNG: {error}"));
@@ -409,19 +525,13 @@ fn raster_and_unimplemented_pairs_answer_a_clear_error() {
         (Format::Dib, Format::Emf),
         (Format::Png, Format::Cgm),
         (Format::Dib, Format::Pdf),
-        // PostScript has no published drawing projection yet.
-        (Format::Svg, Format::Ps),
-        (Format::Ps, Format::Svg),
-        (Format::Emf, Format::Ps),
-        (Format::Ps, Format::Cgm),
-        (Format::Ps, Format::Ps),
+        (Format::Png, Format::Ps),
+        (Format::Dib, Format::Ps),
         // Same-format pairs are not conversions.
         (Format::Svg, Format::Svg),
+        (Format::Ps, Format::Ps),
         (Format::Png, Format::Png),
         (Format::Qr, Format::Qr),
-        // PostScript has no projection; the QR matrix lane cannot reach it.
-        (Format::Qr, Format::Ps),
-        (Format::Ps, Format::Qr),
     ] {
         let error = convert(b"", from, to).expect_err("unsupported pair");
         assert_eq!(error, Error::Unsupported { from, to });
@@ -429,13 +539,6 @@ fn raster_and_unimplemented_pairs_answer_a_clear_error() {
         assert!(message.contains(from.name()), "{message}");
         assert!(message.contains(to.name()), "{message}");
     }
-    let ps_message = convert(b"", Format::Svg, Format::Ps)
-        .expect_err("PS is unsupported")
-        .to_string();
-    assert!(
-        ps_message.contains("eikogram-postscript"),
-        "the PS error names the missing projection: {ps_message}"
-    );
     let raster_message = convert(b"", Format::Png, Format::Svg)
         .expect_err("vector tracing is unsupported")
         .to_string();
@@ -463,7 +566,7 @@ fn format_names_are_stable() {
     assert!(!Format::Qr.is_vector());
     assert!(!Format::Qr.is_raster());
     assert!(Format::Cgm.has_drawing_projection());
-    assert!(!Format::Ps.has_drawing_projection());
+    assert!(Format::Ps.has_drawing_projection());
     assert!(Format::Png.has_surface_projection());
     assert!(Format::Qr.has_matrix_projection());
     assert!(!Format::Svg.has_matrix_projection());
@@ -500,6 +603,14 @@ fn invalid_source_bytes_answer_a_decode_error() {
         error,
         Error::Decode {
             format: Format::Pdf,
+            ..
+        }
+    ));
+    let error = convert(b"\xff\xfe", Format::Ps, Format::Svg).expect_err("not UTF-8 PS");
+    assert!(matches!(
+        error,
+        Error::Decode {
+            format: Format::Ps,
             ..
         }
     ));

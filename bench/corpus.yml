@@ -4,12 +4,3 @@ svg-parse:
 svg-serialize:
   path: spec/examples/svg/action_schemaexpg1.svg
   sha256: f9a7ab384e9e08de66c0cb5677fef49c88b9729f4ddd051cb5388499eb7c7ae6
-transform/emf:
-  path: spec/examples/emfsvg/img.emf
-  sha256: f4b70d03388ff8e923882816f7489bf2bb9eb90140502c18df5fb5522df0adb5
-transform/eps:
-  path: spec/examples/eps2svg/img.eps
-  sha256: 8ad8889ca341a1b745519273d8bc6aae78dd0b483099ec5c174bfe292f39fae1
-transform/ps:
-  path: spec/examples/ps2svg/img.ps
-  sha256: 21089bb9afef48fe0ea80415fefbf8e013e4f7baac5cf361e74140b70599784d

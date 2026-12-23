@@ -57,11 +57,7 @@ module Eikogram
       end
 
       def detect_image_class(image_type)
-        case image_type
-        when Eps.mimetype then return Eps
-        when *Emf.all_mimetypes then return Emf
-        when Svg.mimetype then return Svg
-        end
+        return Svg if image_type == Svg.mimetype
 
         raise ConversionError, "Could not detect image type '#{image_type}'."
       end

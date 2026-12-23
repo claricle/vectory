@@ -42,10 +42,6 @@ module Eikogram
         SVG
       end
 
-      def to_emf
-        to_svg.to_emf
-      end
-
       private
 
       def svg_dimensions
