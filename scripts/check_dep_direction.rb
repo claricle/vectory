@@ -64,6 +64,11 @@ module DepDirection
       note: "the one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> eikogram-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); eikogram-emf is an external crates.io dependency, not a workspace crate",
       allowed: %w[eikogram-svg],
     },
+    "eikogram-cli" => {
+      role: "binding",
+      note: "the eikogram command-line binary (eikogram/eikogram-svg-ruby#177): validates vector files by format through the format crates' lenses - eikogram-svg in-workspace, eikogram-pdf/eikogram-cgm/eikogram-emf/eikogram-postscript from crates.io; publishes nothing (publish = false)",
+      allowed: %w[eikogram-svg],
+    },
   }.freeze
 
   module_function

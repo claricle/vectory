@@ -1,11 +1,17 @@
 # frozen_string_literal: true
 
 require "bundler/gem_tasks"
-require "rspec/core/rake_task"
 
-RSpec::Core::RakeTask.new(:spec)
+begin
+  require "rspec/core/rake_task"
 
-task default: :spec
+  RSpec::Core::RakeTask.new(:spec)
+
+  task default: :spec
+rescue LoadError
+  # rspec is a development gem; the cross-gem build container runs rake
+  # without bundler and does not install dev gems.
+end
 
 desc "Benchmark SVG operations and check performance budgets"
 task :bench do

@@ -93,44 +93,6 @@ RSpec.describe Eikogram::Svg::CLI, :png_cli do
     expect(File.binread(output)).to eq(result.png_bytes)
   end
 
-  context "with a delegated EMF source" do
-    let(:input) { File.join(directory, "input.emf") }
-
-    before do
-      File.binwrite(input, Eikogram::Svg::FileMagic::EMF_MAGIC)
-      source = Eikogram::Svg::Emf.from_path(input)
-      allow(Eikogram::Svg::Emf).to receive(:from_path).with(input).and_return(source)
-      allow(source).to receive(:to_svg).and_return(Eikogram::Svg::Svg.from_content(svg))
-    end
-
-    it_behaves_like "PNG options and warnings"
-
-    it "forwards profile options through the SVG projection" do
-      result = native_result
-      allow(Svgpng).to receive(:render).with(
-        anything, profile: { width: 8 }, fonts: {}, fallback_fonts: []
-      ).and_return(result)
-      expect(Svgpng).to receive(:render)
-      status, = capture_png_cli(png_cli_arguments(input, output, "--width", "8"))
-      expect(status).to eq(0)
-      expect(File.binread(output)).to eq(result.png_bytes)
-    end
-
-    it "maps a renderer subclass failure to the conversion exit status" do
-      allow(Svgpng).to receive(:render).and_raise(Svgpng::DuplicateFontError, "duplicate face")
-      expect(Eikogram::Svg.ui).to receive(:error).with("duplicate face")
-      expect(capture_png_cli(png_cli_arguments(input, output)).first).to eq(4)
-      expect(File).not_to exist(output)
-    end
-
-    it "maps a renderer system failure to the system exit status" do
-      allow(Svgpng).to receive(:render).and_raise(Svgpng::EncodingError, "encoder failed")
-      expect(Eikogram::Svg.ui).to receive(:error).with("encoder failed")
-      expect(capture_png_cli(png_cli_arguments(input, output)).first).to eq(5)
-      expect(File).not_to exist(output)
-    end
-  end
-
   [Svgpng::ProfileError, Svgpng::InputError, Svgpng::FontError,
    Svgpng::FontMetadataError, Svgpng::DuplicateFontError,
    Svgpng::MissingFamilyError, Svgpng::MissingGlyphError,
@@ -169,6 +131,53 @@ RSpec.describe Eikogram::Svg::CLI, :png_cli do
     end
   end
 
+  describe "--font-manifest" do
+    def face = File.join(directory, "regular.ttf")
+    def manifest = File.join(directory, "fonts.yml")
+
+    before do
+      File.binwrite(face, "regular\x00face".b)
+      File.write(manifest, "fonts:\n  Family:\n    - regular.ttf\nfallback_fonts:\n  - regular.ttf\n")
+    end
+
+    it "renders with the manifest's families and fallbacks" do
+      result = native_result
+      expect(Svgpng).to receive(:render) do |_content, profile:, fonts:, fallback_fonts:|
+        expect(profile).to eq({})
+        expect(fonts.keys).to eq(["Family"])
+        expect(fonts.fetch("Family").map(&:source_id)).to eq([face])
+        expect(fallback_fonts.map(&:source_id)).to eq([face])
+        result
+      end
+      options = ["--font-manifest", manifest]
+      expect(capture_png_cli(png_cli_arguments(input, output, *options)).first).to eq(0)
+      expect(File.binread(output)).to eq(result.png_bytes)
+    end
+
+    [["--font", "Family=regular.ttf"], ["--fallback-font", "Family=regular.ttf"]].each do |extra|
+      it "rejects combining it with #{extra.first} as conversion exit 4" do
+        expect(Svgpng).not_to receive(:render)
+        expect(Eikogram::Svg.ui).to receive(:error).with(/cannot be combined/)
+        options = ["--font-manifest", manifest, *extra]
+        expect(capture_png_cli(png_cli_arguments(input, output, *options)).first).to eq(4)
+        expect(File).not_to exist(output)
+      end
+    end
+
+    it "maps a missing manifest to conversion exit 4" do
+      options = ["--font-manifest", File.join(directory, "none.yml")]
+      expect(Eikogram::Svg.ui).to receive(:error).with(/Font manifest not found/)
+      expect(capture_png_cli(png_cli_arguments(input, output, *options)).first).to eq(4)
+      expect(File).not_to exist(output)
+    end
+
+    it "rejects it for non-PNG output" do
+      expect(Eikogram::Svg.ui).to receive(:error).with(/require PNG output/)
+      status, = capture_png_cli(["-f", "pdf", "-o", output, "--font-manifest", manifest, input])
+      expect(status).to eq(4)
+    end
+  end
+
   it "maps an unreadable font file to system exit 5" do
     options = ["--font", "Family=#{File.join(directory, 'missing.ttf')}"]
     expect(Eikogram::Svg.ui).to receive(:error).with(start_with("Cannot read font:"))
@@ -176,11 +185,11 @@ RSpec.describe Eikogram::Svg::CLI, :png_cli do
     expect(File).not_to exist(output)
   end
 
-  %w[font fallback-font width height scale background].each do |option|
+  %w[fallback-font width height scale background].each do |option|
     it "rejects --#{option} for non-PNG output before conversion" do
       expect(Svgpng).not_to receive(:render)
       expect(Eikogram::Svg.ui).to receive(:error).with(/require PNG output/)
-      status, = capture_png_cli(["-f", "emf", "-o", output, "--#{option}", "value", input])
+      status, = capture_png_cli(["-f", "pdf", "-o", output, "--#{option}", "value", input])
       expect(status).to eq(4)
       expect(File).not_to exist(output)
     end

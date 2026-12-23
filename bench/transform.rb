@@ -19,9 +19,7 @@ module TransformBench
       document = Eikogram::Svg::SvgDocument.new(data)
       -> { document.content }
     else
-      klass = { "transform/emf" => :Emf, "transform/eps" => :Eps, "transform/ps" => :Ps }
-      source = Eikogram::Svg.const_get(klass.fetch(id))
-      -> { source.from_content(data).to_svg.content }
+      raise ArgumentError, "unknown benchmark case #{id.inspect}"
     end
   end
 
