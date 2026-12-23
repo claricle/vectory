@@ -8,13 +8,15 @@ Gem::Specification.new do |spec|
   spec.authors       = ["Ribose Inc."]
   spec.email         = ["open.source@ribose.com"]
 
-  spec.summary       = "Pairwise vector image conversions."
+  spec.summary       = "SVG model, manipulation and PNG/PDF conversion."
   spec.description   = <<~DESCRIPTION
-    Eikogram::Svg performs pairwise vector image conversions for common
-    vector image formats, such as SVG, EMF, EPS and PS, with PNG output via
-    svgpng prebuilt native packages on arm64-darwin, x86_64-darwin, x86_64-linux,
-    aarch64-linux, x86_64-linux-musl, aarch64-linux-musl and x64-mingw-ucrt. Its portable
-    shell package preserves installation elsewhere and reports unsupported PNG output.
+    Eikogram::Svg is the SVG model and manipulation library: parse, serialize
+    and transform SVG documents, and render them to PNG via svgpng prebuilt
+    native packages on arm64-darwin, x86_64-darwin, x86_64-linux,
+    aarch64-linux, x86_64-linux-musl, aarch64-linux-musl and x64-mingw-ucrt
+    (or to PDF via eikogram-pdf). Its portable shell package preserves
+    installation elsewhere and reports unsupported PNG output. Cross-format
+    conversions (EMF/EPS/PS) live in the claricle hub gem.
   DESCRIPTION
 
   spec.homepage = "https://github.com/eikogram/eikogram-svg-ruby"
@@ -50,12 +52,10 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "base64"
   spec.add_dependency "crass", "~> 1.0", ">= 1.0.7"
-  spec.add_dependency "emfsvg", "~> 0.1", ">= 0.1.2"
+  spec.add_dependency "eikogram-pdf", "~> 0.8", ">= 0.8.13"
   spec.add_dependency "image_size", ">= 3.2.0"
   spec.add_dependency "leptris", "~> 1.10.1"
   spec.add_dependency "marcel", "~> 2.1.0"
-  spec.add_dependency "pdfrb", "~> 0.8", ">= 0.8.13"
-  spec.add_dependency "postsvg", "~> 0.3"
   spec.add_dependency "svgpng", "~> 0.1.0"
   spec.add_dependency "thor", "~> 1.0"
   spec.add_dependency "yeptris", "~> 0.6.56"

@@ -55,7 +55,8 @@ RSpec::Matchers.define :be_equivalent_eps_to do |expected|
   def sub_time_and_version(str)
     str.sub(/%%CreationDate:(.+)$/, "%%CreationDate:")
       .sub(/%%Creator: cairo(.+)$/, "%%Creator: cairo")
-      .sub(/%%Creator: Postscript(.+)$/, "%%Creator: Postscript")
+      .sub(/%%Creator: (?:Eikogram::)?Postscript(.+)$/, "%%Creator: Postscript")
+      .sub(/%%Title: Translated by (?:Eikogram::)?Postsvg(.+)$/, "%%Title: Translated by Postsvg")
   end
 
   diffable

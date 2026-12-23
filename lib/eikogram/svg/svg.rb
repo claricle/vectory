@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "leptris"
-require "postsvg"
 
 module Eikogram
   module Svg
@@ -33,25 +32,16 @@ module Eikogram
         self.content = content
       end
 
-      def to_png(fonts:, fallback_fonts:, profile: {})
+      def to_png(fonts: nil, fallback_fonts: nil, font_manifest: nil, profile: {})
+        fonts, fallback_fonts = FontManifest.resolve(
+          fonts: fonts, fallback_fonts: fallback_fonts, font_manifest: font_manifest,
+        )
         PngRenderer.render(content, profile: profile, fonts: fonts,
                                     fallback_fonts: fallback_fonts)
       end
 
-      def to_emf
-        Emf.from_content(Emfsvg.from_svg(content))
-      end
-
       def to_pdf(fonts: {})
         Pdf::Renderer.render(content, fonts: fonts)
-      end
-
-      def to_eps
-        Eps.from_content(Postsvg.to_eps(content))
-      end
-
-      def to_ps
-        Ps.from_content(Postsvg.to_ps(content))
       end
 
       def height

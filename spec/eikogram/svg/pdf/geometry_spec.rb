@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "pdfrb"
+require "eikogram-pdf"
 require "eikogram/svg/pdf/renderer"
 
 RSpec.describe Eikogram::Svg::Pdf::Geometry do
   def raw_stream(body)
     pdf = Eikogram::Svg::Pdf::Renderer.render(%(<svg viewBox="0 0 200 100">#{body}</svg>))
-    Pdfrb.parse(pdf.content).pages[0].decoded_content
+    Eikogram::Pdf.parse(pdf.content).pages[0].decoded_content
   end
 
   # Compare numerical operators at six decimal places, independently of the
@@ -220,7 +220,7 @@ RSpec.describe Eikogram::Svg::Pdf::Geometry do
   it "applies a root element transform" do
     svg = '<svg viewBox="0 0 100 100" transform="translate(2 3)"><line x2="4" y2="5"/></svg>'
     pdf = Eikogram::Svg::Pdf::Renderer.render(svg)
-    expect(Pdfrb.parse(pdf.content).pages[0].decoded_content)
+    expect(Eikogram::Pdf.parse(pdf.content).pages[0].decoded_content)
       .to include("q\n1 0 0 1 2 3 cm\nq\n0 0 m\n4 5 l\n")
   end
 
@@ -253,7 +253,7 @@ RSpec.describe Eikogram::Svg::Pdf::Geometry do
 
   describe "viewport mapping" do
     def page(svg)
-      Pdfrb.parse(Eikogram::Svg::Pdf::Renderer.render(svg).content).pages[0]
+      Eikogram::Pdf.parse(Eikogram::Svg::Pdf::Renderer.render(svg).content).pages[0]
     end
 
     def mapped(svg)
@@ -314,7 +314,7 @@ RSpec.describe Eikogram::Svg::Pdf::Geometry do
 
     it "uses the CSS pixel viewport when there is no viewBox" do
       svg = '<svg width="200" height="100"><rect width="50%" height="100%"/></svg>'
-      expect(Pdfrb.parse(Eikogram::Svg::Pdf::Renderer.render(svg).content).pages[0].decoded_content)
+      expect(Eikogram::Pdf.parse(Eikogram::Svg::Pdf::Renderer.render(svg).content).pages[0].decoded_content)
         .to include("0 0 100 100 re\n")
     end
 

@@ -24,18 +24,21 @@ module Eikogram
       attr_accessor :timeout, :cache_ttl, :cache_enabled, :temp_dir,
                     :verbose_logging
 
-      # Get the singleton instance
+      # Get the current context's configuration.
+      #
+      # The context is per Ractor (Eikogram::Svg.context); a class-level
+      # @instance raises Ractor::IsolationError in a worker Ractor.
       #
       # @return [Eikogram::Svg::Configuration] the configuration instance
       def self.instance
-        @instance ||= new
+        Eikogram::Svg.context.configuration
       end
 
-      # Reset the configuration to defaults
+      # Reset the current context's configuration to defaults
       #
       # @api private
       def self.reset!
-        @instance = new
+        Eikogram::Svg.context.configuration = new
       end
 
       # Initialize configuration with default values

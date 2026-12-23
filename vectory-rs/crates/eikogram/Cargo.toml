@@ -1,9 +1,18 @@
 [package]
 name = "eikogram"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "BSD-2-Clause"
 repository = "https://github.com/eikogram/eikogram-svg-ruby"
 description = "The Eikogram Drawing Model: the format-neutral vector drawing super-model"
 
+[features]
+# The rasterization lane: the eikogram -> eikopixel projection (the Drawing
+# rasterizer in `eikogram::raster`). Off by default so model-only consumers
+# keep the crate's zero-dependency footprint.
+default = []
+raster = ["dep:eikopixel", "dep:tiny-skia"]
+
 [dependencies]
+eikopixel = { version = "0.1.0", optional = true }
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"], optional = true }

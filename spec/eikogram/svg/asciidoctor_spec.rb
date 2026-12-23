@@ -26,9 +26,9 @@ RSpec.describe Eikogram::Svg::Asciidoctor do
     JSON.parse(File.read(block.attr("eikogram-svg-receipt")))
   end
 
-  it "converts the EMF fixture to HTML referencing a checked SVG and a receipt" do
+  it "converts the SVG fixture to HTML referencing a checked SVG and a receipt" do
     FileUtils.cp(fixture, File.join(directory, "figure.adoc"))
-    svg.to_emf.write(File.join(directory, "figure.emf"))
+    svg.write(File.join(directory, "figure.svg"))
 
     logger = Asciidoctor::MemoryLogger.new
     document = Asciidoctor.convert_file(File.join(directory, "figure.adoc"), safe: :unsafe, logger: logger)
@@ -61,11 +61,10 @@ RSpec.describe Eikogram::Svg::Asciidoctor do
     expect(receipt(block).dig("outputs", 0, "conformance", "status")).to eq("pass")
   end
 
-  %w[emf ps eps svg].each do |format|
+  %w[svg].each do |format|
     it "publishes a #{format.upcase} target relative to imagesdir" do
       FileUtils.mkdir_p(File.join(directory, "images"))
-      image = format == "svg" ? svg : svg.public_send("to_#{format}")
-      image.write(File.join(directory, "images", "figure.#{format.upcase}"))
+      svg.write(File.join(directory, "images", "figure.#{format.upcase}"))
       document = load_document("image::figure.#{format.upcase}[]", logger: Asciidoctor::MemoryLogger.new,
                                                                    attributes: { "imagesdir" => "images" })
       block = document.find_by(context: :image).first
@@ -88,8 +87,8 @@ RSpec.describe Eikogram::Svg::Asciidoctor do
       block = document.find_by(context: :image).first
 
       expect(block.attr("target")).to end_with(".png")
-      expect(receipt(block).fetch("outputs").map { |output| output.fetch("format") }).to eq(%w[eps png])
-      expect(receipt(block).dig("outputs", 1, "conformance", "status")).to eq("pass")
+      expect(receipt(block).fetch("outputs").map { |output| output.fetch("format") }).to eq(%w[png])
+      expect(receipt(block).dig("outputs", 0, "conformance", "status")).to eq("pass")
     end
   end
 

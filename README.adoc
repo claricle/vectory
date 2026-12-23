@@ -38,12 +38,12 @@ ____
 
 === Prerequisites
 
-Eikogram::Svg is written in Ruby. Format support is provided by these gems
-(installed automatically):
+Eikogram::Svg is written in Ruby. It owns the SVG model and manipulation;
+PNG output is provided by:
 
-* https://github.com/eikogram/eikogram-emfsvg[emfsvg] (EMF <-> SVG)
-* https://github.com/eikogram/eikogram-postsvg[postsvg] (PS/EPS <-> SVG)
 * `svgpng ~> 0.1.0` (SVG -> PNG)
+
+Cross-format conversions (EMF/EPS/PS) live in the claricle hub gem.
 
 PNG rendering uses the prebuilt native artifact in the platform-specific
 `svgpng` package; it requires no separately installed renderer or compiler.
@@ -293,7 +293,7 @@ The validators are not dependencies of `eikogram-svg`. Add them to your own Gemf
 [source,ruby]
 ----
 gem "svg_conform"  # needed for the html target (SVG)
-gem "png_conform"  # needed for the print target (PNG)
+gem "eikopixel-png"  # needed for the print target (PNG)
 ----
 
 Only the requested targets load their validators. A missing validator raises
@@ -447,30 +447,30 @@ identity, or general support for every SVG construct. Native details belong to
 https://github.com/claricle/svgpng/blob/main/docs/decisions/svg-to-png.md[svgpng's support, provenance, encoder, and release contract]
 and https://github.com/claricle/svgpng/blob/main/docs/goldens.md[golden compatibility documentation].
 
-The test-only `png_conform` dependency is version 0.1.4 at Git commit
-`653abae0d16d9533a37a5d5eca40896d3b307993`. After `bundle install`, validate the
-written file directly (the validator is not a Eikogram::Svg runtime dependency):
+The test-only `eikopixel-png` dependency is version 0.2.0. After `bundle install`,
+validate the written file directly (the validator is not a Eikogram::Svg runtime
+dependency):
 
 [source,ruby]
 ----
-require "png_conform"
-require "png_conform/services/validation_orchestrator"
+require "eikopixel-png"
+require "eikopixel/png/services/validation_orchestrator"
 
 path = png.write("diagram.png").path
-analysis = PngConform::Services::ValidationOrchestrator.validate_file(path)
+analysis = Eikopixel::Png::Services::ValidationOrchestrator.validate_file(path)
 raise analysis.to_json unless analysis.valid?
 ----
 
 [source,sh]
 ----
-bundle exec rspec spec/integration/png_conform_spec.rb
-bundle exec png_conform check --format json diagram.png
+bundle exec rspec spec/integration/eikopixel_png_spec.rb
+bundle exec eikopixel-png check --format json diagram.png
 ----
 
 The integration spec validates a real render with explicit font collections and
 a corrupted-file negative control with nonempty diagnostic errors. It tests the
 existing file boundary without an adapter. `Gemfile.lock` remains ignored and
-untracked; the tracked Gemfile's Git ref supplies the validator pin.
+untracked; the tracked Gemfile pins the validator version.
 
 The transform pipeline may produce the final SVG bytes; PNG rendering consumes
 those bytes and does not depend on transform pipeline internals.

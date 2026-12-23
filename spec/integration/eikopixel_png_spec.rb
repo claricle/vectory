@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "png_conform"
-require "png_conform/services/validation_orchestrator"
+require "eikopixel-png"
+require "eikopixel/png/services/validation_orchestrator"
 
 # This integration boundary lives beside the validator rather than the PNG unit specs.
 RSpec.describe Eikogram::Svg::Png do # rubocop:disable RSpec/SpecFilePathFormat
-  include PngConformHelpers
+  include EikopixelPngHelpers
 
   let(:svg) do
     Eikogram::Svg::Svg.new(<<~SVG)
@@ -29,9 +29,9 @@ RSpec.describe Eikogram::Svg::Png do # rubocop:disable RSpec/SpecFilePathFormat
     path = File.join(directory, "rendered.png")
     png.write(path)
 
-    analysis = PngConform::Services::ValidationOrchestrator.validate_file(path)
+    analysis = Eikopixel::Png::Services::ValidationOrchestrator.validate_file(path)
 
-    expect(analysis).to be_valid, png_conform_diagnostics(analysis)
+    expect(analysis).to be_valid, eikopixel_png_diagnostics(analysis)
     expect([png.width, png.height]).to eq([96, 64])
     expect(File.binread(path)).to eq(png.content)
   end
@@ -44,9 +44,9 @@ RSpec.describe Eikogram::Svg::Png do # rubocop:disable RSpec/SpecFilePathFormat
     corrupt_path = File.join(directory, "corrupted.png")
     File.binwrite(corrupt_path, corrupted)
 
-    analysis = PngConform::Services::ValidationOrchestrator.validate_file(corrupt_path)
+    analysis = Eikopixel::Png::Services::ValidationOrchestrator.validate_file(corrupt_path)
 
-    expect(analysis).not_to be_valid, png_conform_diagnostics(analysis)
+    expect(analysis).not_to be_valid, eikopixel_png_diagnostics(analysis)
     expect(analysis.errors).not_to be_empty
     expect(File.binread(path)).to eq(png.content)
   end

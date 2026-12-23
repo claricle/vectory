@@ -11,8 +11,8 @@ module Eikogram
     class Publish
       SVG_PROFILE = :base
       PNG_PROFILE = "strict"
-      TARGETS = { html: %i[svg], print: %i[eps png] }.freeze
-      INPUTS = { emf: Emf, ps: Ps, eps: Eps, svg: Svg }.freeze
+      TARGETS = { html: %i[svg], print: %i[png] }.freeze
+      INPUTS = { svg: Svg }.freeze
 
       def self.call(input_path, out_dir:, targets: %i[html print], fonts: {}, fallback_fonts: [])
         new(input_path, out_dir, fonts, fallback_fonts).call(targets)
@@ -63,12 +63,12 @@ module Eikogram
 
       def load_validators(formats)
         load_validator("svg_conform") if formats.include?(:svg)
-        load_validator("png_conform") if formats.include?(:png)
+        load_validator("eikopixel-png") if formats.include?(:png)
       end
 
       def load_validator(name)
         Kernel.require name
-        Kernel.require "png_conform/services/validation_orchestrator" if name == "png_conform"
+        Kernel.require "eikopixel/png/services/validation_orchestrator" if name == "eikopixel-png"
       rescue LoadError => e
         raise ConformanceUnavailable, "Cannot load #{name} for publishing: #{e.message}"
       end
@@ -80,7 +80,6 @@ module Eikogram
       def convert(format)
         case format
         when :svg then svg
-        when :eps then @image.is_a?(Eps) ? @image : svg.to_eps
         when :png then svg.to_png(**@png_options)
         end
       end
@@ -100,10 +99,8 @@ module Eikogram
           result = SvgConform.validate_file(path, profile: SVG_PROFILE)
           verdict(SVG_PROFILE, SvgConform::VERSION, result)
         when :png
-          result = PngConform::Services::ValidationOrchestrator.validate_file(path, profile: PNG_PROFILE)
-          verdict(PNG_PROFILE, PngConform::VERSION, result)
-        when :eps
-          { "status" => "unchecked", "reason" => "no EPS/PS conformance basis exists (claricle D22)" }
+          result = Eikopixel::Png::Services::ValidationOrchestrator.validate_file(path, profile: PNG_PROFILE)
+          verdict(PNG_PROFILE, Eikopixel::Png::VERSION, result)
         end
       end
 

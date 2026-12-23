@@ -6,7 +6,7 @@
 #
 # Publishable now: eikogram (the Eikogram Drawing Model) and eikogram-svg
 # (the SVG format model). The claricle hub is held from publication until
-# claricle-emf publishes: it composes the EMF projection through claricle-emf,
+# eikogram-emf publishes: it composes the EMF projection through eikogram-emf,
 # pinned by git rev (publish = false); claricle-ffi ships through the
 # rubygems platform gems, and the parity harnesses are acceptance-only.
 #
@@ -17,7 +17,7 @@
 # release-plz.yml, no environment). There is no CARGO_REGISTRY_TOKEN secret.
 #
 # Secret required (repository settings):
-#   CLARICLE_CI_PAT_TOKEN  — PAT with repo scope; PRs created with GITHUB_TOKEN
+#   EIKOGRAM_CI_PAT_TOKEN  — PAT with repo scope; PRs created with GITHUB_TOKEN
 #                            do not trigger CI on themselves
 
 name: Release-plz
@@ -64,7 +64,7 @@ jobs:
       - name: Run release-plz
         uses: MarcoIeni/release-plz-action@v0.5
         env:
-          GITHUB_TOKEN: ${{ secrets.CLARICLE_CI_PAT_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.EIKOGRAM_CI_PAT_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         with:
           manifest_path: vectory-rs/Cargo.toml

@@ -64,7 +64,7 @@ module Eikogram
           end
         end
 
-        # Pdfrb::Content::Canvas#polyline, for the stand-in canvases that
+        # Eikogram::Pdf::Content::Canvas#polyline, for the stand-in canvases that
         # Geometry#draw writes <polyline> and <polygon> through.
         module Polyline
           def polyline(points, close: false)
@@ -84,11 +84,11 @@ module Eikogram
 
           def initialize(canvas)
             @canvas = canvas
-            @matrix = Pdfrb::Content::TransformationMatrix.new
+            @matrix = Eikogram::Pdf::Content::TransformationMatrix.new
           end
 
           def concat(*values)
-            @matrix = @matrix.multiply(Pdfrb::Content::TransformationMatrix.new(*values))
+            @matrix = @matrix.multiply(Eikogram::Pdf::Content::TransformationMatrix.new(*values))
           end
 
           def move_to(pos_x, pos_y)
@@ -365,7 +365,7 @@ module Eikogram
           stream = canvas.document.add(
             { Type: :XObject, Subtype: :Form, FormType: 1, BBox: bounds,
               Resources: {}, Group: { S: :Transparency, CS: :DeviceRGB, I: true, K: false } },
-            type: Pdfrb::Model::Cos::Stream,
+            type: Eikogram::Pdf::Model::Cos::Stream,
           )
           Renderer::Canvas.new(stream, document: canvas.document,
                                        page_bounds: canvas.page_bounds, matrix: canvas.matrix)

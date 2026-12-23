@@ -2,7 +2,7 @@
 
 require "digest"
 require "leptris"
-require "pdfrb"
+require "eikogram-pdf"
 require "stringio"
 require_relative "loss_report"
 require_relative "geometry"
@@ -28,7 +28,7 @@ module Eikogram
         # PDF real numbers have no exponent form (ISO 32000-2, 7.3.3), but
         # Float#to_s writes 1.0e-05 and 1.0e+20. Write every real as a plain
         # decimal with the same shortest round-trip digits.
-        class DecimalSerializer < Pdfrb::Serializer
+        class DecimalSerializer < Eikogram::Pdf::Serializer
           # Largest real a conforming reader must accept (ISO 32000-1, C.2).
           MAXIMUM = 3.403e38
 
@@ -56,22 +56,22 @@ module Eikogram
         # A document writer whose object dictionaries (ExtGState alphas, form
         # BBoxes) use DecimalSerializer, like the content streams do.
         # Can be removed together with DecimalSerializer once pdfrb writes decimals.
-        class Writer < Pdfrb::Writer
+        class Writer < Eikogram::Pdf::Writer
           def initialize(document, io)
             super
             @serializer = DecimalSerializer.new(
               compress_streams: document.config["writer.compress_streams"],
               compress_min_size: document.config["writer.compress_min_size"],
-              **Pdfrb::Writer.serializer_encrypter_opts_for(document),
+              **Eikogram::Pdf::Writer.serializer_encrypter_opts_for(document),
             )
           end
         end
 
         # A page canvas whose operands use DecimalSerializer.
-        class Canvas < Pdfrb::Content::Canvas
+        class Canvas < Eikogram::Pdf::Content::Canvas
           attr_reader :page_bounds, :matrix
 
-          def initialize(stream, document:, page_bounds:, matrix: Pdfrb::Content::TransformationMatrix.new)
+          def initialize(stream, document:, page_bounds:, matrix: Eikogram::Pdf::Content::TransformationMatrix.new)
             super(stream, document: document)
             @serializer = DecimalSerializer.new
             @page_bounds = page_bounds
@@ -79,7 +79,7 @@ module Eikogram
           end
 
           def concat(*values)
-            @matrix = @matrix.multiply(Pdfrb::Content::TransformationMatrix.new(*values))
+            @matrix = @matrix.multiply(Eikogram::Pdf::Content::TransformationMatrix.new(*values))
             super
           end
 
@@ -91,7 +91,7 @@ module Eikogram
           end
 
           def compositing_state(**fields)
-            emit_op(Pdfrb::Content::Operator::ApplyExtGState, create_ext_g_state(**fields))
+            emit_op(Eikogram::Pdf::Content::Operator::ApplyExtGState, create_ext_g_state(**fields))
           end
 
           # A form must cover the visible page in its own user coordinates,
@@ -183,7 +183,7 @@ module Eikogram
 
         def render
           width, height = page_size
-          document = Pdfrb::Document.new
+          document = Eikogram::Pdf::Document.new
           canvas = page_canvas(document, width, height)
           canvas.concat(1, 0, 0, -1, 0, height)
           draw_svg(canvas, width, height) if svg_namespace?(svg_root)

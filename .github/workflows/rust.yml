@@ -33,8 +33,14 @@ jobs:
       - name: Check lints
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+      - name: Check lints (eikogram raster feature)
+        run: cargo clippy -p eikogram --features raster --all-targets --locked -- -D warnings
+
       - name: Run tests
         run: cargo test --workspace --locked
+
+      - name: Run tests (eikogram raster feature)
+        run: cargo test -p eikogram --features raster --locked
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

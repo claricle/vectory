@@ -1,12 +1,28 @@
 [package]
 name = "claricle"
-version = "0.1.0"
+version = "0.4.0"
 edition = "2021"
 license = "BSD-2-Clause"
 repository = "https://github.com/eikogram/eikogram-svg-ruby"
 description = "The claricle hub: one conversion entry point over the format models and the eikogram super-model"
+readme = "README.md"
 
 [dependencies]
-eikogram = { path = "../eikogram", version = "0.1.0" }
+eikogram = { path = "../eikogram", version = "0.1.1", features = ["raster"] }
 eikogram-svg = { path = "../eikogram-svg", version = "0.2.0" }
-claricle-emf = "0.1.0"
+# Vector format models with an eikogram drawing projection (crates.io).
+eikogram-emf = "0.1.0"
+eikogram-cgm = "0.1.0"
+eikogram-pdf = "0.1.0"
+eikogram-postscript = "0.1.1"
+# Raster lane: the eikopixel pixel-surface super-model and the published PNG
+# and DIB format models that implement its ToSurface / FromSurface traits.
+eikopixel = "0.1.0"
+eikopixel-png = "0.2.0"
+eikopixel-dib = "0.1.0"
+# The QR lane: the eikomatrix matrix-symbol super-model and the QR format
+# model that implements its ToMatrix / FromMatrix traits and the eikogram
+# (ToDrawing / FromDrawing) and eikopixel (ToSurface / FromSurface)
+# projections.
+eikomatrix = "0.1.0"
+eikomatrix-qr = "0.1.1"

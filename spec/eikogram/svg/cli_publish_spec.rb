@@ -34,8 +34,8 @@ RSpec.describe Eikogram::Svg::CLI do
 
     expect(status).to eq(0)
     expect(output).to eq("#{JSON.pretty_generate(receipt)}\n")
-    expect(receipt.fetch("outputs").map { |file| file.fetch("format") }).to eq(%w[svg eps png])
-    expect(receipt.dig("outputs", 1, "conformance", "status")).to eq("unchecked")
+    expect(receipt.fetch("outputs").map { |file| file.fetch("format") }).to eq(%w[svg png])
+    expect(receipt.dig("outputs", 1, "conformance", "status")).to eq("pass")
     receipt.fetch("outputs").each { |file| expect(File).to exist(file.fetch("path")) }
   end
 
@@ -53,7 +53,6 @@ RSpec.describe Eikogram::Svg::CLI do
   %w[svg png].each do |format|
     it "returns non-zero and retains the receipt when #{format} fails among other outputs" do
       receipt = { "outputs" => [
-        { "format" => "eps", "conformance" => { "status" => "unchecked" } },
         { "format" => format, "conformance" => { "status" => "fail" } },
         { "format" => "svg", "conformance" => { "status" => "pass" } },
       ] }

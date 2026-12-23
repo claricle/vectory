@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "pdfrb"
+require "eikogram-pdf"
 require "svgpng"
 
 require "eikogram/svg/pdf/renderer"
@@ -15,7 +15,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
   let(:body) { '<text x="5" y="20">Café?</text>' }
   let(:svg) { Eikogram::Svg::Svg.from_content(%(<svg viewBox="0 0 200 100" font-family="Code">#{body}</svg>)) }
   let(:bytes) { svg.to_pdf(fonts: fonts).content }
-  let(:document) { Pdfrb.parse(bytes) }
+  let(:document) { Eikogram::Pdf.parse(bytes) }
 
   def fonts
     { "Code" => [face] }
@@ -56,7 +56,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
   end
 
   it "round trips the text through pdfrb" do
-    expect(Pdfrb::Task::ExtractText.call(document)).to eq(["Café?"])
+    expect(Eikogram::Pdf::Task::ExtractText.call(document)).to eq(["Café?"])
   end
 
   context "with indirect format 4 glyph mappings as in Arial and Georgia" do
@@ -65,7 +65,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
       # Expose only Source Code Pro's first Unicode subtable (format 4).
       # Its format 12 subtable otherwise takes precedence in pdfrb.
       data = File.binread(path)
-      table = Pdfrb::Font::TrueType::File.new(data).cmap_table
+      table = Eikogram::Pdf::Font::TrueType::File.new(data).cmap_table
       data[data.index(table) + 2, 2] = [1].pack("n")
       Svgpng::FontFace.new(bytes: data, source_id: "format-four")
     end
@@ -75,7 +75,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
       descriptor = document.resolve(font.value[:FontDescriptor])
       program = document.resolve(descriptor.value[:FontFile2]).decoded_stream
 
-      expect(Pdfrb::Task::ExtractText.call(document)).to eq(["Café ©"])
+      expect(Eikogram::Pdf::Task::ExtractText.call(document)).to eq(["Café ©"])
       expect(program.bytesize).to be_between(1, face.bytes.bytesize - 1)
     end
 
@@ -83,7 +83,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
       let(:body) { "<text>€–a\u00A0bü</text>" }
 
       it "preserves the original Unicode characters" do
-        expect(Pdfrb::Task::ExtractText.call(document)).to eq(["€–a\u00A0bü"])
+        expect(Eikogram::Pdf::Task::ExtractText.call(document)).to eq(["€–a\u00A0bü"])
       end
     end
   end
@@ -119,7 +119,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
 
     it "starts the chunk at the first coordinates and preserves the figure" do
       expect(content).to include("0 0 5 5 re", "1 0 0 -1 10 50 cm")
-      expect(Pdfrb::Task::ExtractText.call(document)).to eq(["abc"])
+      expect(Eikogram::Pdf::Task::ExtractText.call(document)).to eq(["abc"])
     end
   end
 
@@ -188,7 +188,7 @@ RSpec.describe Eikogram::Svg::Pdf::Text do
     it "centres the entire chunk and restores the parent style after the span" do
       expect(content).to include("1 0 0 rg\n1 0 0 -1 85 20 cm", "0 0 1 rg\n1 0 0 -1 97 20 cm",
                                  "1 0 0 rg\n1 0 0 -1 109 20 cm", "/F1 20 Tf", "/F1 10 Tf")
-      expect(Pdfrb::Task::ExtractText.call(document)).to eq(["ABCD"])
+      expect(Eikogram::Pdf::Task::ExtractText.call(document)).to eq(["ABCD"])
     end
   end
 

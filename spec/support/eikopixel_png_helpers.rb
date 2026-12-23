@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-module PngConformHelpers
+module EikopixelPngHelpers
   # Diagnostics quote raw chunk bytes, which are not valid UTF-8, so the
   # report is scrubbed before the failure message renders it.
-  def png_conform_diagnostics(analysis)
+  def eikopixel_png_diagnostics(analysis)
     scrub = lambda do |value|
       case value
       when String then value.scrub("?")

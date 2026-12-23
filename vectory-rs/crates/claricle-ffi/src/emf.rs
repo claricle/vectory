@@ -7,7 +7,7 @@
 //! re-implements it):
 //!
 //! ```text
-//! EMF bytes -> claricle-emf (the EMF model) -> its eikogram projection (the
+//! EMF bytes -> eikogram-emf (the EMF model) -> its eikogram projection (the
 //!           VIM) -> eikogram-svg (its eikogram module, EmfsvgSvgBuilder
 //!           profile) -> SVG bytes
 //! ```
@@ -36,7 +36,7 @@
 //! |--------|------------|-----------------------------------------------|
 //! | 0      | success    | —                                             |
 //! | 1      | bad call   | `ArgumentError`                               |
-//! | 2      | parse      | `ParseError` (the claricle-emf parse failure)  |
+//! | 2      | parse      | `ParseError` (the eikogram-emf parse failure)  |
 //! | 3      | render     | `RenderError`, `ResourceLimitError`           |
 //! | 4      | serialize  | `RenderError` (the SVG model's error)         |
 //!
@@ -58,7 +58,7 @@
 use std::ffi::c_char;
 use std::slice;
 
-use claricle_emf::eikogram::{render, RenderFailure, RenderOptions};
+use eikogram_emf::eikogram::{render, RenderFailure, RenderOptions};
 use eikogram_svg::eikogram::drawing_to_svg_string;
 
 /// Statuses the ABI answers with. Distinct from the JSON error body so the
@@ -88,13 +88,13 @@ impl EikogramBuf {
 
 /// A conversion failure from anywhere in the pipeline.
 enum ConversionFailure {
-    Parsing(claricle_emf::ParseFailure),
+    Parsing(eikogram_emf::ParseFailure),
     Rendering(RenderFailure),
     Serializing(eikogram_svg::Error),
 }
 
-impl From<claricle_emf::ParseFailure> for ConversionFailure {
-    fn from(failure: claricle_emf::ParseFailure) -> Self {
+impl From<eikogram_emf::ParseFailure> for ConversionFailure {
+    fn from(failure: eikogram_emf::ParseFailure) -> Self {
         ConversionFailure::Parsing(failure)
     }
 }
@@ -114,7 +114,7 @@ impl From<eikogram_svg::Error> for ConversionFailure {
 /// The conversion, model-driven end to end: parse, lift, transform,
 /// serialize. The only sequence point of the whole crate.
 fn render_emf_to_svg(emf: &[u8]) -> Result<String, ConversionFailure> {
-    let document = claricle_emf::parse(emf, &claricle_emf::ParseLimits::default())?;
+    let document = eikogram_emf::parse(emf, &eikogram_emf::ParseLimits::default())?;
     let drawing = render(&document, &RenderOptions::default())?;
     Ok(drawing_to_svg_string(&drawing)?)
 }

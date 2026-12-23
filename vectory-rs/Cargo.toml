@@ -15,14 +15,19 @@
 #                     and the vector-manipulation engine; owns its eikogram
 #                     projection (eikogram/eikogram-svg-ruby#97)
 #   claricle        — the hub: the unified conversion entry point
-#                     (claricle::convert); composes the EMF projection from
-#                     claricle-emf
+#                     (claricle::convert); composes the vector format
+#                     projections (SVG, EMF, CGM, PDF) through eikogram and
+#                     the raster lane (PNG, DIB) through eikopixel
 #   emf88-parity    — the byte-parity acceptance harness (the emf#88 gate)
 #   emf90-parity    — the round-trip acceptance harness (the emf#90 gate)
 #   claricle-ffi    — the one C ABI over the claricle hub models: the
 #                     eikogram-svg SVG model (vectory_v1_* symbols) and the
 #                     EMF -> EKM -> eikogram-svg conversion (eikogram_v1_*
 #                     symbols) (eikogram/eikogram-svg-ruby#143)
+#   eikogram-cli    — the eikogram command: validates vector files by
+#                     format through the family crates' Rust lenses
+#                     (eikogram/eikogram-svg-ruby#177); binary `eikogram`,
+#                     not published (publish = false)
 [workspace]
 resolver = "2"
 members = [
@@ -32,9 +37,10 @@ members = [
     "crates/emf88-parity",
     "crates/emf90-parity",
     "crates/claricle-ffi",
+    "crates/eikogram-cli",
 ]
 
-# claricle-emf (crates.io) depends on the eikogram super-model from the
+# eikogram-emf (crates.io) depends on the eikogram super-model from the
 # registry; patch that dependency onto the workspace's path crate so one
 # eikogram::Drawing type flows through both format models instead of two
 # distinct packages with the same name.
