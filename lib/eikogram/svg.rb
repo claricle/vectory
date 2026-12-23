@@ -57,8 +57,12 @@ module Eikogram
     autoload :Publish, "eikogram/svg/publish"
 
     # Define additional module methods
+    # The logger lives in Ractor-local storage (Ractor.current[], Ruby 3.4+;
+    # Thread.current[] is the pre-3.4 fallback): a class-level @ui raises
+    # Ractor::IsolationError in a worker Ractor.
     def self.ui
-      @ui ||= Logger.new($stdout).tap do |logger|
+      store = Ractor.current.respond_to?(:[]) ? Ractor.current : Thread.current
+      store[:eikogram_svg_ui] ||= Logger.new($stdout).tap do |logger|
         logger.level = ENV["EIKOGRAM_SVG_LOG"] || Logger::WARN
         logger.formatter = proc { |_severity, _datetime, _progname, msg|
           "#{msg}\n"

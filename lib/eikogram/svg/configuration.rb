@@ -24,19 +24,28 @@ module Eikogram
       attr_accessor :timeout, :cache_ttl, :cache_enabled, :temp_dir,
                     :verbose_logging
 
-      # Get the singleton instance
+      # Get the current Ractor's configuration instance.
+      #
+      # The instance lives in Ractor-local storage (Ractor.current[], Ruby
+      # 3.4+): a class-level @instance raises Ractor::IsolationError in a
+      # worker Ractor. Thread.current[] is the pre-3.4 fallback.
       #
       # @return [Eikogram::Svg::Configuration] the configuration instance
       def self.instance
-        @instance ||= new
+        store[:eikogram_svg_configuration] ||= new
       end
 
       # Reset the configuration to defaults
       #
       # @api private
       def self.reset!
-        @instance = new
+        store[:eikogram_svg_configuration] = new
       end
+
+      def self.store
+        Ractor.current.respond_to?(:[]) ? Ractor.current : Thread.current
+      end
+      private_class_method :store
 
       # Initialize configuration with default values
       def initialize
