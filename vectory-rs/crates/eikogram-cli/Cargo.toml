@@ -1,0 +1,20 @@
+[package]
+name = "eikogram-cli"
+version = "0.1.0"
+edition = "2021"
+license = "BSD-2-Clause"
+repository = "https://github.com/eikogram/eikogram-svg-ruby"
+description = "The eikogram command: validate vector graphics files (SVG, PDF, CGM, EMF, PostScript/EPS)"
+publish = false
+
+[[bin]]
+name = "eikogram"
+path = "src/main.rs"
+
+[dependencies]
+eikogram-svg = { path = "../eikogram-svg", version = "0.2.0" }
+eikogram-pdf = "0.1.0"
+eikogram-cgm = "0.1.0"
+eikogram-emf = "0.1.0"
+eikogram-postscript = "0.1.1"
+serde_json = "1"
