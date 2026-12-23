@@ -131,6 +131,53 @@ RSpec.describe Eikogram::Svg::CLI, :png_cli do
     end
   end
 
+  describe "--font-manifest" do
+    def face = File.join(directory, "regular.ttf")
+    def manifest = File.join(directory, "fonts.yml")
+
+    before do
+      File.binwrite(face, "regular\x00face".b)
+      File.write(manifest, "fonts:\n  Family:\n    - regular.ttf\nfallback_fonts:\n  - regular.ttf\n")
+    end
+
+    it "renders with the manifest's families and fallbacks" do
+      result = native_result
+      expect(Svgpng).to receive(:render) do |_content, profile:, fonts:, fallback_fonts:|
+        expect(profile).to eq({})
+        expect(fonts.keys).to eq(["Family"])
+        expect(fonts.fetch("Family").map(&:source_id)).to eq([face])
+        expect(fallback_fonts.map(&:source_id)).to eq([face])
+        result
+      end
+      options = ["--font-manifest", manifest]
+      expect(capture_png_cli(png_cli_arguments(input, output, *options)).first).to eq(0)
+      expect(File.binread(output)).to eq(result.png_bytes)
+    end
+
+    [["--font", "Family=regular.ttf"], ["--fallback-font", "Family=regular.ttf"]].each do |extra|
+      it "rejects combining it with #{extra.first} as conversion exit 4" do
+        expect(Svgpng).not_to receive(:render)
+        expect(Eikogram::Svg.ui).to receive(:error).with(/cannot be combined/)
+        options = ["--font-manifest", manifest, *extra]
+        expect(capture_png_cli(png_cli_arguments(input, output, *options)).first).to eq(4)
+        expect(File).not_to exist(output)
+      end
+    end
+
+    it "maps a missing manifest to conversion exit 4" do
+      options = ["--font-manifest", File.join(directory, "none.yml")]
+      expect(Eikogram::Svg.ui).to receive(:error).with(/Font manifest not found/)
+      expect(capture_png_cli(png_cli_arguments(input, output, *options)).first).to eq(4)
+      expect(File).not_to exist(output)
+    end
+
+    it "rejects it for non-PNG output" do
+      expect(Eikogram::Svg.ui).to receive(:error).with(/require PNG output/)
+      status, = capture_png_cli(["-f", "pdf", "-o", output, "--font-manifest", manifest, input])
+      expect(status).to eq(4)
+    end
+  end
+
   it "maps an unreadable font file to system exit 5" do
     options = ["--font", "Family=#{File.join(directory, 'missing.ttf')}"]
     expect(Eikogram::Svg.ui).to receive(:error).with(start_with("Cannot read font:"))

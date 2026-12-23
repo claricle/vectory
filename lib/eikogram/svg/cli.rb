@@ -186,6 +186,8 @@ module Eikogram
                     desc: "explicit PNG or PDF font face FAMILY=PATH (repeatable)"
       option :fallback_font, type: :string, repeatable: true,
                              desc: "ordered PNG fallback face FAMILY=PATH (repeatable)"
+      option :font_manifest, type: :string,
+                             desc: "PNG font manifest (YAML) instead of --font/--fallback-font"
       option :width, type: :string, desc: "PNG width in pixels"
       option :height, type: :string, desc: "PNG height in pixels"
       option :scale, type: :string, desc: "PNG scale factor"
