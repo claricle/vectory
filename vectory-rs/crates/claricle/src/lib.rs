@@ -9,6 +9,7 @@
 //! eikogram-emf -> eikogram -> eikogram-svg     (EMF -> SVG)
 //! eikogram-cgm -> eikogram                     (CGM projection)
 //! eikogram-pdf -> eikogram                     (PDF projection)
+//! eikogram-postscript -> eikogram              (PostScript projection)
 //! eikogram -> eikogram::raster -> eikopixel    (vector -> PNG/DIB rasterization)
 //! eikopixel-png <-> eikopixel <-> eikopixel-dib (PNG <-> DIB raster lane)
 //! eikomatrix-qr -> eikomatrix -> eikogram / eikopixel (QR lane)
@@ -29,20 +30,22 @@
 //!
 //! | from \ to | `svg` | `emf` | `cgm` | `pdf` | `ps` | `png` | `dib` | `qr` |
 //! |-----------|-------|-------|-------|-------|------|-------|-------|------|
-//! | `svg`     | —     | YES   | YES   | YES   | —    | YES   | YES   | YES  |
-//! | `emf`     | YES   | —     | YES   | YES   | —    | YES   | YES   | YES  |
-//! | `cgm`     | YES   | YES   | —     | YES   | —    | YES   | YES   | YES  |
-//! | `pdf`     | YES   | YES   | YES   | —     | —    | YES   | YES   | YES  |
-//! | `ps`      | —     | —     | —     | —     | —    | —     | —     | —    |
+//! | `svg`     | —     | YES   | YES   | YES   | YES  | YES   | YES   | YES  |
+//! | `emf`     | YES   | —     | YES   | YES   | YES  | YES   | YES   | YES  |
+//! | `cgm`     | YES   | YES   | —     | YES   | YES  | YES   | YES   | YES  |
+//! | `pdf`     | YES   | YES   | YES   | —     | YES  | YES   | YES   | YES  |
+//! | `ps`      | YES   | YES   | YES   | YES   | —    | YES   | YES   | YES  |
 //! | `png`     | —     | —     | —     | —     | —    | —     | YES   | YES  |
 //! | `dib`     | —     | —     | —     | —     | —    | YES   | —     | YES  |
-//! | `qr`      | YES   | YES   | YES   | YES   | —    | YES   | YES   | —    |
+//! | `qr`      | YES   | YES   | YES   | YES   | YES  | YES   | YES   | —    |
 //!
-//! * **Vector (`Svg`, `Emf`, `Cgm`, `Pdf`)** — every ordered pair composes
-//!   `source -> Drawing -> target`: SVG through the `eikogram-svg`
+//! * **Vector (`Svg`, `Emf`, `Cgm`, `Pdf`, `Ps`)** — every ordered pair
+//!   composes `source -> Drawing -> target`: SVG through the `eikogram-svg`
 //!   projection, EMF through `eikogram-emf` 0.1.0, CGM through
-//!   `eikogram-cgm` 0.1.0, and PDF through `eikogram-pdf` 0.1.0 (first
-//!   page). CGM input accepts both the binary and the clear-text encodings.
+//!   `eikogram-cgm` 0.1.0, PDF through `eikogram-pdf` 0.1.0 (first page),
+//!   and PostScript (PS and EPS source) through `eikogram-postscript` 0.1.1
+//!   (first page). CGM input accepts both the binary and the clear-text
+//!   encodings.
 //! * **Raster (`Png`, `Dib`)** — `Png <-> Dib` composes through the
 //!   `eikopixel` [`Surface`](eikopixel::Surface) with the projections of the
 //!   published `eikopixel-png` 0.2.0 and `eikopixel-dib` 0.1.0 crates.
@@ -74,10 +77,6 @@
 //!   standalone SVG text of `eikomatrix_qr::to_svg` is an output rendering
 //!   only and is not a hub input; `qr -> svg` emits the hub's standard SVG
 //!   through the drawing model.
-//! * **PostScript (`Ps`)** — the published `eikogram-postscript` 0.1.0 crate
-//!   ships the lexer, token stream, DSC parser, and serializer, but no
-//!   `eikogram` drawing projection; every `Ps` pair answers
-//!   [`Error::Unsupported`] until that projection lands.
 //!
 //! All implemented pairs are faithful-or-loud: a projection that cannot run
 //! without loss answers [`Error::Projection`] carrying the [`LossReport`],
@@ -98,7 +97,15 @@
 //!   (`shape-approximated`);
 //! * `emf -> qr` — the EMF projection lowers the drawing to path bodies the
 //!   matrix projection does not recover as module shapes (`empty-matrix`);
-//!   every other `qr` pair is faithful for a matrix-symbol source;
+//!   `qr -> ps` lowers the symbol's rectangles as paths
+//!   (`shape-approximated`); every other `qr` pair is faithful for a
+//!   matrix-symbol source;
+//! * `svg -> ps` — the SVG ingest carries device-space paint and shape
+//!   provenance the PostScript lowering refuses (`run-device-paint`,
+//!   `shape-approximated`, `empty-paint`); `emf -> ps` splits a combined
+//!   fill/stroke run (`paint-split`); every `ps` source pair answers the
+//!   projection loss for content it does not model (`operator-unsupported`,
+//!   `color-space-cmyk`, `fill-rule`, `page-multiple`);
 //! * every vector -> raster pair — content the rasterizer does not model
 //!   (text runs, embedded images, pattern and hatch fills, `clip-from-path`)
 //!   answers the rasterizer's loss code (`text`, `image`, `pattern-fill`,
@@ -172,7 +179,10 @@ impl Format {
     /// Whether the hub wires an eikogram drawing projection for this format.
     #[must_use]
     pub fn has_drawing_projection(self) -> bool {
-        matches!(self, Format::Svg | Format::Emf | Format::Cgm | Format::Pdf)
+        matches!(
+            self,
+            Format::Svg | Format::Emf | Format::Cgm | Format::Pdf | Format::Ps
+        )
     }
 
     /// Whether the hub wires an `eikopixel` pixel-surface projection for this
@@ -215,9 +225,6 @@ impl fmt::Display for Error {
             Error::Unsupported { from, to } => {
                 let reason = if from == to {
                     "source and target are the same format"
-                } else if matches!(from, Format::Ps) || matches!(to, Format::Ps) {
-                    "the published eikogram-postscript 0.1.0 crate has no eikogram \
-                     drawing projection yet"
                 } else if from.has_surface_projection() && to.has_drawing_projection() {
                     "raster -> vector tracing has no projection yet (the raster lane \
                      covers vector -> png/dib through the eikogram rasterizer and \
@@ -340,7 +347,22 @@ fn drawing_from(bytes: &[u8], format: Format) -> Result<Drawing, Error> {
                 .to_drawing()
                 .map_err(|loss| Error::Projection { loss })
         }
-        Format::Ps | Format::Png | Format::Dib | Format::Qr => Err(Error::Unsupported {
+        Format::Ps => {
+            let source = std::str::from_utf8(bytes).map_err(|error| Error::Decode {
+                format,
+                detail: format!("input is not UTF-8: {error}"),
+            })?;
+            let projected = eikogram_postscript::postscript_to_drawing(source)
+                .map_err(|loss| Error::Projection { loss })?;
+            if projected.loss.is_faithful() {
+                Ok(projected.drawing)
+            } else {
+                Err(Error::Projection {
+                    loss: projected.loss,
+                })
+            }
+        }
+        Format::Png | Format::Dib | Format::Qr => Err(Error::Unsupported {
             from: format,
             to: format,
         }),
@@ -397,7 +419,12 @@ fn drawing_to(drawing: &Drawing, format: Format) -> Result<(Vec<u8>, LossReport)
                 .map_err(|loss| Error::Projection { loss })?;
             Ok((eikogram_pdf::to_bytes(&document), LossReport::faithful()))
         }
-        Format::Ps | Format::Png | Format::Dib | Format::Qr => Err(Error::Unsupported {
+        Format::Ps => {
+            let bytes = eikogram_postscript::drawing_to_postscript(drawing)
+                .map_err(|loss| Error::Projection { loss })?;
+            Ok((bytes, LossReport::faithful()))
+        }
+        Format::Png | Format::Dib | Format::Qr => Err(Error::Unsupported {
             from: format,
             to: format,
         }),
@@ -522,7 +549,7 @@ fn matrix_from(bytes: &[u8], format: Format) -> Result<QrMatrix, Error> {
                 loss: lift_matrix_loss(loss),
             })
         }
-        Format::Svg | Format::Emf | Format::Cgm | Format::Pdf => {
+        Format::Svg | Format::Emf | Format::Cgm | Format::Pdf | Format::Ps => {
             let drawing = drawing_from(bytes, format)?;
             QrMatrix::from_drawing(&drawing).map_err(|loss| Error::Projection { loss })
         }
@@ -532,10 +559,6 @@ fn matrix_from(bytes: &[u8], format: Format) -> Result<QrMatrix, Error> {
                 loss: lift_matrix_loss(loss),
             })
         }
-        Format::Ps => Err(Error::Unsupported {
-            from: format,
-            to: format,
-        }),
     }
 }
 
@@ -545,7 +568,7 @@ fn matrix_from(bytes: &[u8], format: Format) -> Result<QrMatrix, Error> {
 fn matrix_to(matrix: &QrMatrix, to: Format) -> Result<(Vec<u8>, LossReport), Error> {
     match to {
         Format::Qr => Ok((qr_bytes(matrix), LossReport::faithful())),
-        Format::Svg | Format::Emf | Format::Cgm | Format::Pdf => {
+        Format::Svg | Format::Emf | Format::Cgm | Format::Pdf | Format::Ps => {
             let drawing = matrix
                 .to_drawing()
                 .map_err(|loss| Error::Projection { loss })?;
@@ -557,10 +580,6 @@ fn matrix_to(matrix: &QrMatrix, to: Format) -> Result<(Vec<u8>, LossReport), Err
             })?;
             surface_to(&surface, to)
         }
-        Format::Ps => Err(Error::Unsupported {
-            from: Format::Qr,
-            to,
-        }),
     }
 }
 
