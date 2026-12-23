@@ -215,6 +215,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "eikogram-cli"
+version = "0.1.0"
+dependencies = [
+ "eikogram-cgm",
+ "eikogram-emf",
+ "eikogram-pdf",
+ "eikogram-postscript",
+ "eikogram-svg",
+ "serde_json",
+]
+
+[[package]]
 name = "eikogram-emf"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
