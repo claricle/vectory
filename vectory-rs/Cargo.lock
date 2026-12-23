@@ -133,12 +133,13 @@ dependencies = [
 
 [[package]]
 name = "claricle"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "eikogram",
  "eikogram-cgm",
  "eikogram-emf",
  "eikogram-pdf",
+ "eikogram-postscript",
  "eikogram-svg",
  "eikomatrix",
  "eikomatrix-qr",
@@ -236,6 +237,26 @@ dependencies = [
  "getrandom",
  "md-5",
  "sha2",
+]
+
+[[package]]
+name = "eikogram-postscript"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6910138a5f3bcc2370b72db41281486b4d134e2b07bb4e5d0b6e1b753a2a5238"
+dependencies = [
+ "eikogram",
+ "eikogram-postscript-core",
+ "thiserror",
+]
+
+[[package]]
+name = "eikogram-postscript-core"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a43f995e98c08468bea68553e734d6eb40d43b29a5e42d016d476ae31f3b8219"
+dependencies = [
+ "thiserror",
 ]
 
 [[package]]
@@ -647,6 +668,26 @@ name = "synstructure"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "thiserror"
+version = "2.0.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+dependencies = [
+ "thiserror-impl",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "2.0.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
 dependencies = [
  "proc-macro2",
  "quote",

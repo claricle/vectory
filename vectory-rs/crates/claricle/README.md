@@ -17,19 +17,19 @@ loud).
 
 | from \ to | `svg` | `emf` | `cgm` | `pdf` | `ps` | `png` | `dib` | `qr` |
 |-----------|-------|-------|-------|-------|------|-------|-------|------|
-| `svg`     | —     | YES   | YES   | YES   | —    | YES   | YES   | YES  |
-| `emf`     | YES   | —     | YES   | YES   | —    | YES   | YES   | YES  |
-| `cgm`     | YES   | YES   | —     | YES   | —    | YES   | YES   | YES  |
-| `pdf`     | YES   | YES   | YES   | —     | —    | YES   | YES   | YES  |
-| `ps`      | —     | —     | —     | —     | —    | —     | —     | —    |
+| `svg`     | —     | YES   | YES   | YES   | YES  | YES   | YES   | YES  |
+| `emf`     | YES   | —     | YES   | YES   | YES  | YES   | YES   | YES  |
+| `cgm`     | YES   | YES   | —     | YES   | YES  | YES   | YES   | YES  |
+| `pdf`     | YES   | YES   | YES   | —     | YES  | YES   | YES   | YES  |
+| `ps`      | YES   | YES   | YES   | YES   | —    | YES   | YES   | YES  |
 | `png`     | —     | —     | —     | —     | —    | —     | YES   | YES  |
 | `dib`     | —     | —     | —     | —     | —    | YES   | —     | YES  |
-| `qr`      | YES   | YES   | YES   | YES   | —    | YES   | YES   | —    |
+| `qr`      | YES   | YES   | YES   | YES   | YES  | YES   | YES   | —    |
 
 `YES` marks a pair wired in the hub; every wired pair is faithful-or-loud at
 run time (see below). `—` answers `Error::Unsupported`.
 
-### Vector lane (`svg`, `emf`, `cgm`, `pdf`)
+### Vector lane (`svg`, `emf`, `cgm`, `pdf`, `ps`)
 
 Every ordered vector pair composes `source -> Drawing -> target` through the
 `ToDrawing` / `FromDrawing` projections:
@@ -40,6 +40,7 @@ Every ordered vector pair composes `source -> Drawing -> target` through the
 | `emf`  | `eikogram-emf` 0.1.0 | `eikogram-emf` 0.1.0 (`drawing_to_emf`) |
 | `cgm`  | `eikogram-cgm` 0.1.0 (binary and clear-text encodings) | `eikogram-cgm` 0.1.0 |
 | `pdf`  | `eikogram-pdf` 0.1.0 (first page) | `eikogram-pdf` 0.1.0 (`drawing_to_document`, `to_bytes`) |
+| `ps`   | `eikogram-postscript` 0.1.1 (PS/EPS source, first page) | `eikogram-postscript` 0.1.1 (`drawing_to_postscript`) |
 
 ### Raster lane (`png`, `dib`)
 
@@ -47,13 +48,14 @@ Every ordered vector pair composes `source -> Drawing -> target` through the
 published `eikopixel-png` 0.2.0 and `eikopixel-dib` 0.1.0 format models
 (`ToSurface` / `FromSurface`).
 
-Every vector source (`svg`, `emf`, `cgm`, `pdf`) -> `png` / `dib` composes
+Every vector source (`svg`, `emf`, `cgm`, `pdf`, `ps`) -> `png` / `dib` composes
 `source -> Drawing -> Surface -> target` through the `eikogram` 0.1.1
 rasterization lane (`eikogram::raster::rasterize`, the `raster` feature) at
 scale 1.0 with a transparent background: the `eikogram-svg`/`eikogram-emf`/
-`eikogram-cgm`/`eikogram-pdf` drawing projection, then the rasterizer, then
-the `eikopixel-png` / `eikopixel-dib` surface projection. Raster -> vector
-(tracing) has no projection yet and answers `Error::Unsupported`.
+`eikogram-cgm`/`eikogram-pdf`/`eikogram-postscript` drawing projection, then the
+rasterizer, then the `eikopixel-png` / `eikopixel-dib` surface projection.
+Raster -> vector (tracing) has no projection yet and answers
+`Error::Unsupported`.
 
 ### Matrix lane (`qr`)
 
@@ -79,10 +81,6 @@ input; `qr -> svg` emits the hub's standard SVG through the drawing model
 
 ### Not yet wired
 
-* **PostScript (`ps`)** — the published `eikogram-postscript` 0.1.0 crate
-  ships the lexer, token stream, DSC parser, and serializer, but no
-  `eikogram` drawing projection; every `ps` pair answers `Error::Unsupported`
-  until that projection lands.
 * Same-format pairs are not conversions and answer `Error::Unsupported`.
 
 ## Loss semantics
@@ -100,8 +98,15 @@ projections some wired pairs are loud for ordinary content:
 * `cgm -> pdf` — circles and ellipses lower as cubic Béziers
   (`shape-approximated`);
 * `emf -> qr` — the EMF projection lowers the drawing to path bodies the
-  matrix projection does not recover as module shapes (`empty-matrix`); every
-  other `qr` pair is faithful for a matrix-symbol source;
+  matrix projection does not recover as module shapes (`empty-matrix`);
+  `qr -> ps` lowers the symbol's rectangles as paths (`shape-approximated`);
+  every other `qr` pair is faithful for a matrix-symbol source;
+* `svg -> ps` — the SVG ingest carries device-space paint and shape
+  provenance the PostScript lowering refuses (`run-device-paint`,
+  `shape-approximated`, `empty-paint`); `emf -> ps` splits a combined
+  fill/stroke run (`paint-split`); every `ps` source pair answers the
+  projection loss for content it does not model (`operator-unsupported`,
+  `color-space-cmyk`, `fill-rule`, `page-multiple`);
 * every vector -> raster pair — content the rasterizer does not model (text
   runs, embedded images, pattern and hatch fills, `clip-from-path`) answers
   the rasterizer's loss code (`text`, `image`, `pattern-fill`, `hatch-fill`,
