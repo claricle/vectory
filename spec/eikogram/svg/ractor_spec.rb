@@ -3,21 +3,28 @@
 require "spec_helper"
 
 # rubocop:disable-next RSpec/DescribeClass
-RSpec.describe "Eikogram::Svg Ractor safety" do
-  it "reads the configuration and the UI logger in a non-main Ractor" do
-    timeout = Ractor.new { Eikogram::Svg::Configuration.instance.timeout }.value
+RSpec.describe "Eikogram::Svg context Ractor safety" do
+  it "gives each Ractor its own context (configuration + UI logger)" do
+    timeout = Ractor.new { Eikogram::Svg.context.configuration.timeout }.value
     logger_class = Ractor.new { Eikogram::Svg.ui.class.name }.value
+    main_id = Eikogram::Svg.context.object_id
+    ractor_id = Ractor.new { Eikogram::Svg.context.object_id }.value
 
     expect(timeout).to eq(Eikogram::Svg::Configuration::DEFAULT_TIMEOUT)
     expect(logger_class).to eq("Logger")
+    expect(ractor_id).not_to eq(main_id)
   end
 
-  it "keeps the configuration singleton per Ractor" do
-    configuration = Eikogram::Svg::Configuration
-    configuration.reset!
-    main_id = configuration.instance.object_id
-    ractor_id = Ractor.new { Eikogram::Svg::Configuration.instance.object_id }.value
+  it "keeps Configuration.instance on the current context" do
+    Eikogram::Svg::Configuration.reset!
 
-    expect(ractor_id).not_to eq(main_id)
+    expect(Eikogram::Svg::Configuration.instance).to be(Eikogram::Svg.context.configuration)
+  end
+
+  it "builds an explicit context with defaults" do
+    context = Eikogram::Svg::Context.new
+
+    expect(context.configuration.timeout).to eq(Eikogram::Svg::Configuration::DEFAULT_TIMEOUT)
+    expect(context.ui).to be_a(Logger)
   end
 end
