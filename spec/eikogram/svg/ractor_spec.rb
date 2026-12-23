@@ -5,10 +5,10 @@ require "spec_helper"
 # rubocop:disable-next RSpec/DescribeClass
 RSpec.describe "Eikogram::Svg context Ractor safety" do
   it "gives each Ractor its own context (configuration + UI logger)" do
-    timeout = Ractor.new { Eikogram::Svg.context.configuration.timeout }.value
-    logger_class = Ractor.new { Eikogram::Svg.ui.class.name }.value
+    timeout = ractor_result(Ractor.new { Eikogram::Svg.context.configuration.timeout })
+    logger_class = ractor_result(Ractor.new { Eikogram::Svg.ui.class.name })
     main_id = Eikogram::Svg.context.object_id
-    ractor_id = Ractor.new { Eikogram::Svg.context.object_id }.value
+    ractor_id = ractor_result(Ractor.new { Eikogram::Svg.context.object_id })
 
     expect(timeout).to eq(Eikogram::Svg::Configuration::DEFAULT_TIMEOUT)
     expect(logger_class).to eq("Logger")
