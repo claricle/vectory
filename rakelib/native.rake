@@ -13,8 +13,8 @@ require "rubygems/package"
 # gemspec rejects them unless EIKOGRAM_SVG_VENDOR_CDYLIB=1, which only these
 # tasks set the vendored file under.
 PLATFORM_GEMS = %w[
-  x86_64-linux
-  aarch64-linux
+  x86_64-linux-gnu
+  aarch64-linux-gnu
   x86_64-darwin
   arm64-darwin
   x64-mingw-ucrt
@@ -25,7 +25,11 @@ RUST_ROOT = File.join(REPO_ROOT, "vectory-rs") # the in-repo Rust workspace
 FFI_BASENAME = "claricle_ffi"
 
 def vendor_cdylib(plat)
-  triple = RbSys::ToolchainInfo::DATA.fetch(plat).fetch("rust-target")
+  alias_data = RbSys::ToolchainInfo::DATA.values.find { |d| Array(d["aliases"]).include?(plat) }
+  data = RbSys::ToolchainInfo::DATA[plat] || alias_data
+  raise "no rb_sys toolchain data for #{plat}" unless data
+
+  triple = data.fetch("rust-target")
   target_dir = ENV["CARGO_TARGET_DIR"] || File.join(RUST_ROOT, "target")
 
   sh "cargo", "build", "--release", "-p", "claricle-ffi", "--target", triple, chdir: RUST_ROOT
