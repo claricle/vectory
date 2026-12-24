@@ -226,7 +226,8 @@ module Eikogram
         # filesystem or Fiddle — see the module's Ractor contract.
         def library
           Eikogram::Svg.context.memoize(:native_library) do
-            next nil unless Ractor.main?
+            # `Ractor.main?` is Ruby 3.4+; compare with Ractor.main for 3.2/3.3.
+            next nil unless Ractor.current == Ractor.main
 
             path = library_path
             path.nil? ? nil : Library.new(path)

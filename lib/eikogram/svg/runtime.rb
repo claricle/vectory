@@ -132,7 +132,7 @@ module Eikogram
         # Why the engine is unavailable HERE: no library file was found in
         # the main Ractor, or this is a worker Ractor, which cannot open one.
         def unavailable_reason
-          if Ractor.main?
+          if Ractor.current == Ractor.main # `Ractor.main?` is Ruby 3.4+
             "(#{Native::LIBRARY_ENV} not set and no #{native_name} in " \
               "lib/eikogram/svg/native/ or under vectory-rs/target/)"
           else
