@@ -4,6 +4,29 @@ All notable changes to `eikogram-svg` will be documented in this file.
 
 == [Unreleased]
 
+=== Fixed
+
+* Ractor safety, the deep audit after the Context migration (#198):
+  `Eikogram::Svg::Native.library` no longer memoizes the Fiddle library in
+  a class ivar (a worker Ractor raised `Ractor::IsolationError` there). The
+  probe is CONTEXT, memoized per Ractor in `Eikogram::Svg.context`
+  (`Context#memoize` / `#forget_memo`), and runs in the main Ractor only —
+  Fiddle is Ractor-unsafe — so a worker Ractor has no native library:
+  `auto` dispatches it to the Ruby lane, and `native` or a native-only
+  profile raises `Runtime::EngineUnavailableError` naming the Ractor as
+  the reason.
+* The tables the public API reads are GLOBAL READ-ONLY
+  (`Ractor.make_shareable`): `RuntimeSteps::STEPS` (the step builders),
+  `Native::REPO_ROOT` / `SEARCH_DIRS`, the `FileMagic` magic bytes,
+  `Pdf::Geometry` (`AXES`, `EllipseCurve::QUARTERS`,
+  `Transform::ARITIES`), `Publish::TARGETS`,
+  `SvgIdDisambiguator::IRI_TAG_PROPERTIES_MAP`, the `CLI` tables and
+  `Bench::DEFAULT_CONVERTER`.
+* Known third-party boundary: `suffix_classes` parses CSS with crass,
+  whose `Crass::Parser::BLOCK_END_TOKENS` is an unfrozen Hash, so that one
+  step stays main-Ractor-only until the crass table is shareable; every
+  other step, and the `graft` profile, run in a worker Ractor.
+
 == [0.14.0] — 2026-12-22
 
 === Changed

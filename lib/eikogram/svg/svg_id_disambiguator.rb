@@ -24,17 +24,19 @@ module Eikogram
       # SVG elements whose ids are referenced through presentation attributes
       # and CSS rather than href: the tag maps to the attributes that carry
       # the reference (nil = the tag name itself is the CSS property).
-      IRI_TAG_PROPERTIES_MAP = {
-        "clipPath" => ["clip-path"],
-        "color-profile" => nil,
-        "cursor" => nil,
-        "filter" => nil,
-        "linearGradient" => ["fill", "stroke"],
-        "marker" => ["marker", "marker-end", "marker-mid", "marker-start"],
-        "mask" => nil,
-        "pattern" => ["fill", "stroke"],
-        "radialGradient" => ["fill", "stroke"],
-      }.freeze
+      IRI_TAG_PROPERTIES_MAP = Ractor.make_shareable(
+        {
+          "clipPath" => ["clip-path"],
+          "color-profile" => nil,
+          "cursor" => nil,
+          "filter" => nil,
+          "linearGradient" => ["fill", "stroke"],
+          "marker" => ["marker", "marker-end", "marker-mid", "marker-start"],
+          "mask" => nil,
+          "pattern" => ["fill", "stroke"],
+          "radialGradient" => ["fill", "stroke"],
+        },
+      )
 
       URL_RE = %r{url\("?#([a-zA-Z][\w:.-]*)"?\)}.freeze
       private_constant :URL_RE

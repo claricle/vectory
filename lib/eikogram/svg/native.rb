@@ -26,15 +26,28 @@ module Eikogram
     # Binding decision (vectory-rs/crates/claricle-ffi/README.md): Fiddle +
     # cdylib with caller-allocated output buffers — zero runtime gem
     # dependencies, the svgpng-precedent convention.
+    #
+    # Ractor contract: the native engine opens in the MAIN Ractor only.
+    # Fiddle is Ractor-unsafe (`Fiddle::Handle.new` raises Ractor::UnsafeError
+    # outside the main Ractor) and a Fiddle handle is a process resource that
+    # cannot be made shareable, so a worker Ractor never probes: {library}
+    # answers nil there, {Eikogram::Svg::Runtime} dispatches a worker to the
+    # Ruby lane in `auto` mode, and a worker demanding `native` raises
+    # {Runtime::EngineUnavailableError} naming the reason. The probe itself is
+    # CONTEXT (memoized per Ractor in {Eikogram::Svg.context}), never a class
+    # ivar: writing one from a worker Ractor raises Ractor::IsolationError.
     module Native
       LIBRARY_ENV = "EIKOGRAM_SVG_NATIVE_LIB"
-      REPO_ROOT = File.expand_path("../../..", __dir__)
+      REPO_ROOT = File.expand_path("../../..", __dir__).freeze
       PACKAGED_DIR = File.join(__dir__, "native").freeze
-      SEARCH_DIRS = [
-        PACKAGED_DIR,
-        File.join(REPO_ROOT, "vectory-rs", "target", "release"),
-        File.join(REPO_ROOT, "vectory-rs", "target", "debug"),
-      ].freeze
+      # GLOBAL READ-ONLY: the probe order, shared with every Ractor.
+      SEARCH_DIRS = Ractor.make_shareable(
+        [
+          PACKAGED_DIR,
+          File.join(REPO_ROOT, "vectory-rs", "target", "release"),
+          File.join(REPO_ROOT, "vectory-rs", "target", "debug"),
+        ],
+      )
 
       # Profile wire codes (claricle-ffi): the serializer profiles.
       PROFILE_RUBY_XML = 0
@@ -198,30 +211,34 @@ module Eikogram
           SEARCH_DIRS.map { |dir| File.join(dir, library_filename) }.find { |path| File.file?(path) }
         end
 
-        # Whether a loadable library exists in this process. A file that fails
-        # to load raises; only a genuinely missing library answers false.
+        # Whether the native engine is loadable in this Ractor. A file that
+        # fails to load raises; only a genuinely missing library — or a
+        # worker Ractor, which cannot open one — answers false.
         def available?
-          return false if library_path.nil?
-
           !library.nil?
         end
 
-        # The memoized Library, or nil when no library file exists. Probed
-        # once; the answer is process-lifetime (specs use reset!).
+        # The Library this Ractor opened, or nil. Probed once per Ractor
+        # (CONTEXT, memoized in Eikogram::Svg.context; specs use reset!).
+        #
+        # The probe runs in the main Ractor only: Fiddle::Handle.new is
+        # Ractor-unsafe, so a worker Ractor answers nil without touching the
+        # filesystem or Fiddle — see the module's Ractor contract.
         def library
-          return @library if instance_variable_defined?(:@library)
+          Eikogram::Svg.context.memoize(:native_library) do
+            # `Ractor.main?` is Ruby 3.4+; compare with Ractor.main for 3.2/3.3.
+            next nil unless Ractor.current == Ractor.main
 
-          path = library_path
-          @library = path.nil? ? nil : Library.new(path)
+            path = library_path
+            path.nil? ? nil : Library.new(path)
+          end
         rescue Fiddle::DLError => e
           raise NativeError, "eikogram-svg native engine failed to load: #{e.message}"
         end
 
-        # Forget the memoized probe (specs only).
+        # Forget the memoized probe of this Ractor (specs only).
         def reset!
-          return unless instance_variable_defined?(:@library)
-
-          remove_instance_variable(:@library)
+          Eikogram::Svg.context.forget_memo(:native_library)
         end
 
         private

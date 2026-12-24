@@ -23,6 +23,12 @@ module Eikogram
     # The class-level API (`SvgTransform`, `SvgTransformPipeline`, the SVG
     # writer) remains the Ruby lane untouched; {Runtime} is the dispatch the
     # ledger and dual-engine callers drive.
+    #
+    # Ractors: the switch is decided per Ractor. The native engine opens in
+    # the main Ractor only (Fiddle is Ractor-unsafe), so a worker Ractor has
+    # no native library: `auto` dispatches it to the Ruby lane, and a worker
+    # demanding `native` — or a native-only profile — raises
+    # {EngineUnavailableError} naming the reason. Never a silent switch.
     module Runtime
       ENV_KEY = "EIKOGRAM_SVG_RUNTIME"
       MODES = %w[auto ruby native].freeze
@@ -100,13 +106,14 @@ module Eikogram
           end
         end
 
-        # The Native library, or nil. Probed once: an absent library means
-        # "use Ruby" in `auto` mode.
+        # The Native library, or nil. Probed once per Ractor (CONTEXT): an
+        # absent library means "use Ruby" in `auto` mode, and a worker Ractor
+        # never has one — Fiddle is Ractor-unsafe (see {Native}).
         def library
           Native.library
         end
 
-        # Forget the memoized probes (specs only).
+        # Forget the memoized probes of this Ractor (specs only).
         def reset!
           Native.reset!
         end
@@ -119,8 +126,20 @@ module Eikogram
 
           raise EngineUnavailableError,
                 "#{ENV_KEY} demands the native engine and it is not loadable " \
-                "(#{Native::LIBRARY_ENV} not set and no #{native_name} in " \
-                "lib/eikogram/svg/native/ or under vectory-rs/target/)"
+                "#{unavailable_reason}"
+        end
+
+        # Why the engine is unavailable HERE: no library file was found in
+        # the main Ractor, or this is a worker Ractor, which cannot open one.
+        def unavailable_reason
+          if Ractor.current == Ractor.main # `Ractor.main?` is Ruby 3.4+
+            "(#{Native::LIBRARY_ENV} not set and no #{native_name} in " \
+              "lib/eikogram/svg/native/ or under vectory-rs/target/)"
+          else
+            "in a worker Ractor: Fiddle::Handle is Ractor-unsafe, so the " \
+              "native engine opens in the main Ractor only (run the native " \
+              "lane in the main Ractor, or set #{ENV_KEY}=ruby)"
+          end
         end
 
         def native_name

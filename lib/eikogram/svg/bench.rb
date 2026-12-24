@@ -32,9 +32,9 @@ module Eikogram
       TEXT_EXTENSIONS = %w[.svg .ps .eps].freeze
 
       # The normal conversion API, once per file: returns the output content.
-      DEFAULT_CONVERTER = lambda do |path, input_format, target|
+      DEFAULT_CONVERTER = Ractor.make_shareable(lambda do |path, input_format, target|
         Eikogram::Svg.const_get(input_format.to_s.capitalize).from_path(path).public_send("to_#{target}").content
-      end
+      end)
 
       class ManifestMismatch < Eikogram::Svg::Error; end
 

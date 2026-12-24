@@ -11,7 +11,7 @@ module Eikogram
     class Publish
       SVG_PROFILE = :base
       PNG_PROFILE = "strict"
-      TARGETS = { html: %i[svg], print: %i[png] }.freeze
+      TARGETS = Ractor.make_shareable({ html: %i[svg], print: %i[png] })
       INPUTS = { svg: Svg }.freeze
 
       def self.call(input_path, out_dir:, targets: %i[html print], fonts: {}, fallback_fonts: [])
