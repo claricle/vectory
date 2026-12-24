@@ -61,8 +61,8 @@ module DepDirection
     },
     "claricle-ffi" => {
       role: "binding",
-      note: "the one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols) and the EMF -> EKM -> eikogram-svg conversion (eikogram_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); eikogram-emf is an external crates.io dependency, not a workspace crate",
-      allowed: %w[eikogram-svg],
+      note: "the one C ABI over the claricle hub: the eikogram-svg SVG model (vectory_v1_* symbols), the EMF -> EKM -> eikogram-svg conversion (eikogram_v1_* symbols) and the hub convert (claricle_v1_* symbols) for the Ruby gems' native engines (lane 3, claricle/emf#91); eikogram-emf is an external crates.io dependency, not a workspace crate",
+      allowed: %w[eikogram-svg claricle],
     },
     "eikogram-cli" => {
       role: "binding",

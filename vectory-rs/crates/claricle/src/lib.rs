@@ -285,6 +285,34 @@ pub fn convert(bytes: &[u8], from: Format, to: Format) -> Result<(Vec<u8>, LossR
     Err(Error::Unsupported { from, to })
 }
 
+/// Whether [`convert`] implements the `from -> to` pair.
+///
+/// Mirrors [`convert`]'s own dispatch: the same-format pair is never a
+/// conversion, every drawing -> drawing, surface -> surface and
+/// drawing -> surface pair composes, and every pair with one matrix side
+/// goes through the matrix lane when both sides have a projection. The
+/// capability query lets a caller (the FFI's matrix listing) advertise
+/// exactly the pairs `convert` will run.
+#[must_use]
+pub fn supports(from: Format, to: Format) -> bool {
+    if from == to {
+        return false;
+    }
+    if from.has_drawing_projection() && to.has_drawing_projection() {
+        return true;
+    }
+    if from.has_surface_projection() && to.has_surface_projection() {
+        return true;
+    }
+    if from.has_drawing_projection() && to.has_surface_projection() {
+        return true;
+    }
+    if from.has_matrix_projection() || to.has_matrix_projection() {
+        return has_any_projection(from) && has_any_projection(to);
+    }
+    false
+}
+
 // ---------------------------------------------------------------------------
 // The rasterization lane: bytes -> Drawing -> Surface -> bytes.
 // ---------------------------------------------------------------------------
@@ -601,4 +629,110 @@ fn lift_surface_loss(loss: eikopixel::LossReport) -> LossReport {
         report.push("surface-projection", message);
     }
     report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FORMATS: [Format; 8] = [
+        Format::Svg,
+        Format::Emf,
+        Format::Cgm,
+        Format::Pdf,
+        Format::Ps,
+        Format::Png,
+        Format::Dib,
+        Format::Qr,
+    ];
+
+    #[test]
+    fn same_format_is_never_supported() {
+        for format in FORMATS {
+            assert!(!supports(format, format), "{format} -> {format}");
+        }
+    }
+
+    #[test]
+    fn raster_to_vector_tracing_is_unsupported() {
+        for from in [Format::Png, Format::Dib] {
+            for to in [
+                Format::Svg,
+                Format::Emf,
+                Format::Cgm,
+                Format::Pdf,
+                Format::Ps,
+            ] {
+                assert!(!supports(from, to), "{from} -> {to}");
+            }
+        }
+    }
+
+    #[test]
+    fn vector_matrix_is_supported() {
+        for from in [
+            Format::Svg,
+            Format::Emf,
+            Format::Cgm,
+            Format::Pdf,
+            Format::Ps,
+        ] {
+            for to in [
+                Format::Svg,
+                Format::Emf,
+                Format::Cgm,
+                Format::Pdf,
+                Format::Ps,
+                Format::Png,
+                Format::Dib,
+                Format::Qr,
+            ] {
+                if from == to {
+                    continue;
+                }
+                assert!(supports(from, to), "{from} -> {to}");
+            }
+        }
+    }
+
+    #[test]
+    fn raster_lane_covers_png_dib_and_qr() {
+        assert!(supports(Format::Png, Format::Dib));
+        assert!(supports(Format::Dib, Format::Png));
+        for from in [Format::Png, Format::Dib] {
+            assert!(supports(from, Format::Qr));
+            assert!(supports(Format::Qr, from));
+        }
+    }
+
+    #[test]
+    fn qr_reaches_every_other_format() {
+        for to in [
+            Format::Svg,
+            Format::Emf,
+            Format::Cgm,
+            Format::Pdf,
+            Format::Ps,
+            Format::Png,
+            Format::Dib,
+        ] {
+            assert!(supports(Format::Qr, to), "qr -> {to}");
+            assert!(supports(to, Format::Qr), "{to} -> qr");
+        }
+    }
+
+    #[test]
+    fn unsupported_pair_agrees_with_convert() {
+        for from in FORMATS {
+            for to in FORMATS {
+                if supports(from, to) {
+                    continue;
+                }
+                assert!(matches!(
+                    convert(&[], from, to),
+                    Err(Error::Unsupported { .. })
+                ));
+            }
+        }
+    }
 }

@@ -3,9 +3,9 @@
 //! The single Fiddle-loadable cdylib behind the Ruby gems' native engines
 //! (eikogram/eikogram-svg-ruby#143): the two former FFI crates, `vectory-ffi` and
 //! `eikogram-ffi`, collapsed into one crate with both C ABI symbol families
-//! intact.
+//! intact, plus the claricle hub's convert family.
 //!
-//! ## Two symbol families, one library
+//! ## Three symbol families, one library
 //!
 //! * The SVG model family (module `svg`, the `vectory_v1_*` symbols) — the
 //!   native engine behind the Ruby gem's runtime switch (`Eikogram::Svg::Runtime`,
@@ -15,8 +15,12 @@
 //!   the native render engine behind the Ruby gem's runtime switch
 //!   (`Emfsvg::Runtime`, claricle/emf#91): EMF metafile bytes in, the emfsvg
 //!   renderer's SVG bytes out.
+//! * The hub family (module `hub`, the `claricle_v1_*` symbols) — the native
+//!   conversion lane behind the claricle gem (claricle/claricle#146):
+//!   `claricle::convert` over the hub's 8x8 format matrix, carrying the
+//!   loss report across the boundary.
 //!
-//! Both families keep their exact symbol names, signatures, and behaviour;
+//! Every family keeps its exact symbol names, signatures, and behaviour;
 //! the C ABI remains the one documented per module.
 //!
 //! ## Binding decision
@@ -39,7 +43,12 @@
 //! keep their bytes), never an in-place change.
 
 mod emf;
+mod hub;
 mod svg;
 
 pub use emf::{eikogram_v1_abi_version, eikogram_v1_free, eikogram_v1_render_emf, EikogramBuf};
+pub use hub::{
+    claricle_v1_abi_version, claricle_v1_convert, claricle_v1_formats, claricle_v1_free,
+    claricle_v1_matrix, ClaricleBuf,
+};
 pub use svg::{vectory_v1_free, vectory_v1_pipeline, vectory_v1_roundtrip, VectoryBuf};
