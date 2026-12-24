@@ -39,17 +39,21 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do # rubocop:disable RSpec/SpecFileP
     expect(Eikogram::Svg::FileMagic.detect("spec/examples/eps_but_svg_extension.svg")).to eq(:eps)
   end
 
-  # These inputs fail before the renderer can return a loss report.
-  it "rejects the unsupported page width in bsi-1.svg" do
-    expect { convert("spec/examples/bsi-1.svg") }
-      .to raise_error(Eikogram::Svg::ParsingError, /Unsupported SVG length: "full-page-width"/)
+  rejected = {
+    "bsi-1.svg" => 'Unsupported SVG length: "full-page-width"',
+    "odf.svg" => %q(Could not parse '<svg xmlns="http://www.w3.org/'),
+  }
+
+  describe "rejected input" do
+    rejected.each do |name, message|
+      it "raises Eikogram::Svg::ParsingError for #{name} with #{message}" do
+        expect { convert(File.join("spec/examples", name)) }
+          .to raise_error(Eikogram::Svg::ParsingError, message)
+      end
+    end
   end
 
-  it "rejects odf.svg with unquoted width and height" do
-    expect { convert("spec/examples/odf.svg") }.to raise_error(Eikogram::Svg::ParsingError, /Could not parse/)
-  end
-
-  (Dir.glob("**/*.svg", base: "spec/examples") - %w[bsi-1.svg odf.svg eps_but_svg_extension.svg]).each do |name|
+  (Dir.glob("**/*.svg", base: "spec/examples") - rejected.keys - ["eps_but_svg_extension.svg"]).each do |name|
     it "renders a deterministic, valid PDF with declared losses for #{name}" do
       path = File.join("spec/examples", name)
       pdf = convert(path)
