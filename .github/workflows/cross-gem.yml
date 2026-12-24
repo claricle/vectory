@@ -153,16 +153,20 @@ jobs:
             spec/fixtures/svg_transform/pipeline_inputs/selected.svg \
             spec/fixtures/svg_transform/pipeline_inputs/selected.svg
 
-  # Push the platform gems to rubygems.org (RUBYGEMS_API_KEY secret, the
-  # owner key for the eikogram-svg record): run when the workflow is dispatched
-  # on a v-tag (or triggered by a tag push). The source (ruby) gem stays
-  # the release.yml trusted-publishing path.
+  # Push the platform gems to rubygems.org through Trusted Publishing (OIDC),
+  # the same credentials path as the source gem in release.yml: run when the
+  # workflow is dispatched on a v-tag (or triggered by a tag push). The gem's
+  # Trusted Publisher entry on rubygems.org must allow owner=eikogram,
+  # repo=eikogram-svg-ruby, workflow=cross-gem.yml.
   publish:
     name: Push platform gems to rubygems.org
     needs: [ build, smoke ]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -174,10 +178,11 @@ jobs:
         with:
           ruby-version: "3.4"
 
+      - name: Configure RubyGems credentials for Trusted Publishing
+        uses: rubygems/configure-rubygems-credentials@v2.1.0
+
       - name: Push the platform gems
         working-directory: pkg
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
         run: |
           set -euo pipefail
           final_rc=0
