@@ -52,7 +52,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "base64"
   spec.add_dependency "crass", "~> 1.0", ">= 1.0.7"
-  spec.add_dependency "eikogram-pdf", "~> 0.8", ">= 0.8.13"
+  spec.add_dependency "eikogram-pdf", ">= 0.8.14"
   spec.add_dependency "image_size", ">= 3.2.0"
   spec.add_dependency "leptris", "~> 1.10.1"
   spec.add_dependency "marcel", "~> 2.1.0"

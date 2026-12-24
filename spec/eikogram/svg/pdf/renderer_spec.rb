@@ -21,16 +21,20 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do
     expect(font.value[:BaseFont].to_s).to match(/\A[A-Z]{6}\+/)
   end
 
-  describe "writer maintenance comments" do
-    let(:source) do
-      File.read(File.expand_path("../../../../lib/eikogram/svg/pdf/renderer.rb", __dir__))
+  describe "PDF real range" do
+    it "rejects a coordinate beyond the largest PDF real" do
+      input = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1e39" height="1"/></svg>'
+
+      expect { described_class.render(input) }.to raise_error(Eikogram::Svg::ParsingError, /outside the PDF range/)
     end
 
-    it "documents when Writer and DecimalSerializer can be removed together" do
-      comment = source[/((?:^[ \t]*#.*\n)+)[ \t]*class Writer < Eikogram::Pdf::Writer/, 1].to_s
+    it "writes small reals as plain decimals" do
+      input = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' \
+              '<rect width="0.00001" height="1"/></svg>'
+      content = Eikogram::Pdf.parse(described_class.render(input).content).pages[0].decoded_content
 
-      expect(comment).to include("removed together with DecimalSerializer")
-      expect(comment).to match(/once pdfrb.*writes decimals/m)
+      expect(content).not_to match(/\de[+-]?\d/i)
+      expect(content).to include("0.00001")
     end
   end
 

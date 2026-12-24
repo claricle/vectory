@@ -22,57 +22,23 @@ module Eikogram
         NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
         LENGTH = /\A(#{NUMBER})([a-z]*)\z/i
 
-        # PDF real numbers have no exponent form (ISO 32000-2, 7.3.3), but
-        # Float#to_s writes 1.0e-05 and 1.0e+20. Write every real as a plain
-        # decimal with the same shortest round-trip digits.
-        class DecimalSerializer < Eikogram::Pdf::Serializer
-          # Largest real a conforming reader must accept (ISO 32000-1, C.2).
-          MAXIMUM = 3.403e38
+        # Largest real a conforming reader must accept (ISO 32000-1, C.2).
+        # eikogram-pdf writes plain decimals but does not reject larger reals.
+        MAXIMUM_REAL = 3.403e38
 
-          private
-
-          def serialize_real(value)
-            unless value.abs <= MAXIMUM
-              raise ParsingError, "SVG geometry produced a number outside the PDF range"
-            end
-            return value.to_i.to_s if value == value.truncate
-
-            text = value.to_s
-            text.include?("e") ? expand(*text.split("e")) : text
-          end
-
-          # Non-integral floats only use exponents below 1e-4, so the decimal
-          # point always lands before the mantissa digits.
-          def expand(mantissa, exponent)
-            sign = mantissa.start_with?("-") ? "-" : ""
-            zeros = "0" * -(exponent.to_i + 1)
-            "#{sign}0.#{zeros}#{mantissa.delete('-.')}".sub(/0+\z/, "")
-          end
-        end
-
-        # A document writer whose object dictionaries (ExtGState alphas, form
-        # BBoxes) use DecimalSerializer, like the content streams do.
-        # Can be removed together with DecimalSerializer once pdfrb writes decimals.
-        class Writer < Eikogram::Pdf::Writer
-          def initialize(document, io)
-            super
-            @serializer = DecimalSerializer.new(
-              compress_streams: document.config["writer.compress_streams"],
-              compress_min_size: document.config["writer.compress_min_size"],
-              **Eikogram::Pdf::Writer.serializer_encrypter_opts_for(document),
-            )
-          end
-        end
-
-        # A page canvas whose operands use DecimalSerializer.
+        # A page canvas that rejects operands outside the PDF real range.
         class Canvas < Eikogram::Pdf::Content::Canvas
           attr_reader :page_bounds, :matrix
 
           def initialize(stream, document:, page_bounds:, matrix: Eikogram::Pdf::Content::TransformationMatrix.new)
             super(stream, document: document)
-            @serializer = DecimalSerializer.new
             @page_bounds = page_bounds
             @matrix = matrix
+          end
+
+          def emit_op(op_class, *operands)
+            check_range(operands)
+            super
           end
 
           def concat(*values)
@@ -111,6 +77,18 @@ module Eikogram
           end
 
           private
+
+          def check_range(values)
+            values.each do |value|
+              case value
+              when Float
+                next if value.abs <= MAXIMUM_REAL
+
+                raise ParsingError, "SVG geometry produced a number outside the PDF range"
+              when Array then check_range(value)
+              end
+            end
+          end
 
           def matrix_determinant
             (@matrix.a * @matrix.d) - (@matrix.b * @matrix.c)
@@ -281,7 +259,7 @@ module Eikogram
           output = StringIO.new("".b)
           document.fonts.subset_fonts!
           update_truetype_lengths(document)
-          Writer.write(document, output)
+          Eikogram::Pdf::Writer.write(document, output)
           output.string
         end
 
