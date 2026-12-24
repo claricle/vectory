@@ -135,7 +135,7 @@ dependencies = [
 name = "claricle"
 version = "0.4.1"
 dependencies = [
- "eikogram",
+ "eikogram 0.2.0",
  "eikogram-cgm",
  "eikogram-emf",
  "eikogram-pdf",
@@ -201,6 +201,12 @@ dependencies = [
 [[package]]
 name = "eikogram"
 version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4dbbbfe3e305b8ad7723575b08a09571534003103e378cdd0f9af9ec4f2b5ca6"
+
+[[package]]
+name = "eikogram"
+version = "0.2.0"
 dependencies = [
  "eikopixel",
  "tiny-skia",
@@ -212,7 +218,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e54f5c5ad25399a8a83dafe12492040b6b0b1a00c3742486331ae6cfae3ee94"
 dependencies = [
- "eikogram",
+ "eikogram 0.1.1",
 ]
 
 [[package]]
@@ -233,7 +239,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c214e7bab263a26a83978788773c71e47245df40d786d872e1f0e01a175edab4"
 dependencies = [
- "eikogram",
+ "eikogram 0.1.1",
  "libz-sys",
 ]
 
@@ -244,7 +250,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b80d5f4cb87f282cdb368f7026c4562a614f2a61a81c86d7cb670dc966c8eb8e"
 dependencies = [
  "aes",
- "eikogram",
+ "eikogram 0.1.1",
  "flate2",
  "fontisan",
  "getrandom",
@@ -258,7 +264,7 @@ version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6910138a5f3bcc2370b72db41281486b4d134e2b07bb4e5d0b6e1b753a2a5238"
 dependencies = [
- "eikogram",
+ "eikogram 0.1.1",
  "eikogram-postscript-core",
  "thiserror",
 ]
@@ -274,9 +280,9 @@ dependencies = [
 
 [[package]]
 name = "eikogram-svg"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
- "eikogram",
+ "eikogram 0.2.0",
  "eikopixel",
  "quick-xml",
 ]
@@ -293,7 +299,7 @@ version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b724053ba1c3e19ff2a24b07e5618e3219db1f59852a29c79c23549fc181f170"
 dependencies = [
- "eikogram",
+ "eikogram 0.1.1",
  "eikomatrix",
  "eikopixel",
  "flate2",

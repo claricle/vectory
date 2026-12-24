@@ -12,10 +12,11 @@ use crate::eikogram::elements::{Kind, LineKind, PathKind, Style, Tree};
 use crate::eikogram::flattener::{self, SubPath};
 use crate::eikogram::paint::Paint;
 use eikogram::{
-    ArcForm, ArcKind, Arrangement, Canvas, Color, CoordJoin, DeviceBrush, DevicePaint, DevicePen,
-    DevicePoint, DeviceRect, Draw, DrawBody, Drawing, FigurePaint, ImageArrangement, ImageDraw,
-    Item, Matrix, PathDraw, PathGeometry, PathProgram, Preamble, Provenance, Raster, RasterFormat,
-    RasterPatternDef, Segment, ShapeDraw, ShapeKind, TextAnchor, TextDraw, TextNative, TextRun,
+    ArcForm, ArcKind, Arrangement, Canvas, Color, CoordJoin, Dash, DeviceBrush, DevicePaint,
+    DevicePen, DevicePoint, DeviceRect, Draw, DrawBody, Drawing, FigurePaint, Fill,
+    ImageArrangement, ImageDraw, Item, LineCap, LineJoin, Matrix, PathDraw, PathGeometry,
+    PathPaint, PathProgram, Preamble, Provenance, Raster, RasterFormat, RasterPatternDef, Segment,
+    ShapeDraw, ShapeKind, Stroke, TextAnchor, TextDraw, TextNative, TextRun, Width,
 };
 
 /// An ingest failure: the reference translation's raised conditions.
@@ -507,6 +508,11 @@ impl<'a> Ingest<'a> {
         let paint = self.run_paint(id, style.as_ref())?;
         let mut draw = self.run_body(id, &paint)?;
         draw.device_paint = Some(paint);
+        if let Some(style) = &style {
+            if let Some(model_paint) = self.model_paint(style) {
+                draw.paint = model_paint;
+            }
+        }
         if let (Some(bounds), false) = (clip_bounds, join) {
             draw.clip_bracket = Some(bounds);
         } else if join {
@@ -533,6 +539,86 @@ impl<'a> Ingest<'a> {
             self.unused_clip_safe = true;
         }
         Ok(())
+    }
+
+    /// The normalized model paint for a style whose paint the device paint
+    /// cannot carry: a gradient fill, or any `fill-opacity` / `stroke-opacity`
+    /// / `opacity` below `1.0`. Ordinary opaque solid styles return `None`
+    /// and keep the ingest's device-paint-only shape.
+    fn model_paint(&self, style: &Style) -> Option<PathPaint> {
+        let gradient = matches!(style.fill, Paint::Gradient(_));
+        let has_opacity =
+            style.fill_opacity != 1.0 || style.stroke_opacity != 1.0 || style.opacity != 1.0;
+        if !gradient && !has_opacity {
+            return None;
+        }
+        let fill =
+            match &style.fill {
+                Paint::Gradient(id) => self.tree.gradients.get(id).map(|gradient| {
+                    Fill::gradient(gradient.clone()).with_opacity(style.fill_opacity)
+                }),
+                Paint::Solid(color) => {
+                    let (red, green, blue) = color.channels();
+                    Some(Fill::solid(Color::new(red, green, blue)).with_opacity(style.fill_opacity))
+                }
+                Paint::Null | Paint::Pattern(_) => None,
+            };
+        let stroke = style
+            .stroke
+            .as_ref()
+            .and_then(|stroke| self.model_stroke(stroke, style.stroke_opacity));
+        Some(PathPaint {
+            fill,
+            stroke,
+            clip: None,
+            stroke_from_fill: false,
+            opacity: style.opacity,
+        })
+    }
+
+    /// The normalized stroke for a resolved SVG stroke: a solid paint maps
+    /// to the model's solid stroke (the explicit line-style extras carried
+    /// only when the authoring carried them).
+    fn model_stroke(
+        &self,
+        stroke: &crate::eikogram::paint::Stroke,
+        opacity: f32,
+    ) -> Option<Stroke> {
+        let Paint::Solid(color) = &stroke.paint else {
+            return None;
+        };
+        let (red, green, blue) = color.channels();
+        let cap = if stroke.line_cap_explicit {
+            match stroke.line_cap.as_str() {
+                "round" => Some(LineCap::Round),
+                "square" => Some(LineCap::Square),
+                "butt" => Some(LineCap::Butt),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let join = if stroke.line_join_explicit {
+            match stroke.line_join.as_str() {
+                "round" => Some(LineJoin::Round),
+                "bevel" => Some(LineJoin::Bevel),
+                "miter" => Some(LineJoin::Miter {
+                    limit: stroke.miter_limit,
+                }),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let dash = stroke.dash_array.clone().map(Dash);
+        Some(Stroke::Solid {
+            color: Color::new(red, green, blue),
+            width: Width::Scaled(stroke.width),
+            dash,
+            cap,
+            join,
+            opacity,
+        })
     }
 
     fn complete_draw(&self, id: usize) -> bool {
@@ -640,6 +726,7 @@ impl<'a> Ingest<'a> {
                 let _ = reference;
                 None
             }
+            Paint::Gradient(_) => None,
             Paint::Null => Some(DeviceBrush::Solid {
                 style: 1,
                 color: Color::new(0, 0, 0),

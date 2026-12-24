@@ -21,8 +21,10 @@
 //!   content, and transform groups opened/closed around content;
 //! * **geometry** — paths (move/line/cubic arc segments over f64 points,
 //!   y-down document pixels), rects, rounded rects, ellipses;
-//! * **painting** — fills (solid/none/pattern/hatch references), strokes
-//!   (resolved width, dash, caps, joins, miter limit), clip references;
+//! * **painting** — fills (solid/none/pattern/hatch references, and linear
+//!   and radial gradient fills with colour+alpha stops), strokes (resolved
+//!   width, dash, caps, joins, miter limit), paint and run opacity, clip
+//!   references;
 //! * **text runs** — resolved placement, font identity, anchors, content;
 //! * **raster references** — embedded images as opaque payload handles (the
 //!   pixel data itself belongs to the raster side, claricle/emf#89).
@@ -77,8 +79,9 @@ pub use drawing::{
 };
 pub use geometry::{CoordJoin, Matrix, PathGeometry, Segment};
 pub use paint::{
-    Arrangement, Color, Dash, DeviceBrush, DevicePaint, DevicePen, Fill, FillStyle, HatchStyle,
-    LineCap, LineJoin, PathPaint, Stroke, Width,
+    Arrangement, Color, Dash, DeviceBrush, DevicePaint, DevicePen, Fill, FillStyle, Gradient,
+    GradientKind, GradientPoint, GradientSpread, GradientStop, GradientUnits, HatchStyle, LineCap,
+    LineJoin, PathPaint, Stroke, Width,
 };
 pub use projection::{FromDrawing, LossEntry, LossReport, ToDrawing};
 #[cfg(feature = "raster")]

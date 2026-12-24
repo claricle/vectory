@@ -32,6 +32,7 @@ fn paint(fill: Option<Fill>, stroke: Option<Stroke>) -> PathPaint {
         stroke,
         clip: None,
         stroke_from_fill: false,
+        opacity: 1.0,
     }
 }
 
@@ -136,6 +137,7 @@ fn stroke_width_cap_and_join_render() {
         dash: None,
         cap: Some(cap),
         join: Some(LineJoin::Miter { limit: 4.0 }),
+        opacity: 1.0,
     };
 
     let mut butt = Drawing::new(canvas(10.0, 10.0));
@@ -367,6 +369,7 @@ fn defined_clip_reference_clips_the_paint() {
             stroke: None,
             clip: Some(7),
             stroke_from_fill: false,
+            opacity: 1.0,
         },
         ..rect_draw(0.0, 0.0, 10.0, 10.0, PathPaint::default())
     }));
@@ -519,6 +522,7 @@ fn losses_are_recorded_not_silently_dropped() {
                 style: FillStyle::PatternRef {
                     id: "img-1-ref".to_string(),
                 },
+                opacity: 1.0,
             }),
             None,
         ),
@@ -545,6 +549,7 @@ fn losses_are_recorded_not_silently_dropped() {
                 style: FillStyle::HatchRef {
                     id: "hatch-1".to_string(),
                 },
+                opacity: 1.0,
             }),
             Some(Stroke::NoneWithZeroWidth),
         ),
@@ -570,4 +575,50 @@ fn invalid_inputs_are_reported() {
     let empty = Drawing::new(canvas(0.0, 0.0));
     let report = rasterize(&empty, &RasterOptions::new(1.0)).expect_err("empty canvas");
     assert_eq!(report.entries()[0].code, "invalid-canvas");
+}
+
+#[test]
+fn fill_opacity_and_run_opacity_are_applied() {
+    let mut drawing = Drawing::new(canvas(10.0, 10.0));
+    drawing.items.push(Item::Draw(Draw {
+        paint: paint(Some(Fill::solid(RED).with_opacity(0.5)), None),
+        ..rect_draw(0.0, 0.0, 10.0, 10.0, PathPaint::default())
+    }));
+    let surface = rasterize(&drawing, &RasterOptions::new(1.0)).expect("faithful raster");
+    let [r, g, b, a] = pixel(&surface, 5, 5);
+    assert_eq!((r, g, b), (255, 0, 0));
+    assert!((a as i32 - 128).abs() <= 2, "half-opaque fill: {a}");
+
+    // The run opacity multiplies the fill opacity.
+    let mut drawing = Drawing::new(canvas(10.0, 10.0));
+    drawing.items.push(Item::Draw(Draw {
+        paint: PathPaint {
+            fill: Some(Fill::solid(RED)),
+            opacity: 0.5,
+            ..PathPaint::default()
+        },
+        ..rect_draw(0.0, 0.0, 10.0, 10.0, PathPaint::default())
+    }));
+    let surface = rasterize(&drawing, &RasterOptions::new(1.0)).expect("faithful raster");
+    let a = pixel(&surface, 5, 5)[3];
+    assert!((a as i32 - 128).abs() <= 2, "half-opaque run: {a}");
+}
+
+#[test]
+fn gradient_fill_is_a_loud_loss() {
+    let gradient = eikogram::Gradient::linear(
+        eikogram::GradientPoint::new(0.0, 0.0),
+        eikogram::GradientPoint::new(1.0, 0.0),
+        vec![
+            eikogram::GradientStop::opaque(0.0, RED),
+            eikogram::GradientStop::opaque(1.0, BLUE),
+        ],
+    );
+    let mut drawing = Drawing::new(canvas(10.0, 10.0));
+    drawing.items.push(Item::Draw(Draw {
+        paint: paint(Some(Fill::gradient(gradient)), None),
+        ..rect_draw(0.0, 0.0, 10.0, 10.0, PathPaint::default())
+    }));
+    let report = rasterize(&drawing, &RasterOptions::new(1.0)).expect_err("gradients are loud");
+    assert_eq!(report.entries()[0].code, "gradient-fill");
 }

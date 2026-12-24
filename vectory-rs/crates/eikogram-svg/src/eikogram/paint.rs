@@ -5,13 +5,16 @@
 
 use crate::eikogram::color::SvgColor;
 
-/// A parsed paint: a colour (possibly null) or a pattern reference.
+/// A parsed paint: a colour (possibly null), a pattern reference, or a
+/// gradient reference.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Paint {
     Null,
     Solid(SvgColor),
     /// The `url(#img-N-ref)` pattern reference (the `#img-N-ref` id).
     Pattern(String),
+    /// A `url(#id)` gradient reference (the gradient definition's id).
+    Gradient(String),
 }
 
 impl Paint {
@@ -24,6 +27,9 @@ impl Paint {
         if let Some(value) = value {
             if let Some(id) = pattern_reference(value) {
                 return Ok(Paint::Pattern(id));
+            }
+            if let Some(id) = gradient_reference(value) {
+                return Ok(Paint::Gradient(id));
             }
         }
         let color = SvgColor::parse(value)?;
@@ -53,19 +59,30 @@ impl Paint {
         matches!(self, Paint::Null)
     }
 
-    /// The paint colour (null reads the null colour).
+    /// The paint colour (null reads the null colour; pattern and gradient
+    /// references read black).
     #[must_use]
     pub fn color(&self) -> SvgColor {
         match self {
             Paint::Null => SvgColor::Null,
             Paint::Solid(color) => *color,
-            Paint::Pattern(_) => SvgColor::Rgb {
+            Paint::Pattern(_) | Paint::Gradient(_) => SvgColor::Rgb {
                 red: 0,
                 green: 0,
                 blue: 0,
             },
         }
     }
+}
+
+/// A `url(#id)` paint reference → the referenced id.
+fn gradient_reference(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    let inner = trimmed.strip_prefix("url(")?.strip_suffix(')')?;
+    let inner = inner.trim();
+    let id = inner.strip_prefix('#')?;
+    let id = id.trim();
+    (!id.is_empty() && !id.contains(['(', ')', ' ', '\t', '\n', '\r'])).then(|| id.to_string())
 }
 
 /// `#img-N-ref` (bare or `url(#…)` wrapped) → the reference id.

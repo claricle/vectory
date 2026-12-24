@@ -25,11 +25,20 @@ struct SavedState {
 /// A fully resolved stroke in the draw's path-coordinate units.
 struct StrokeSpec {
     color: Color,
+    /// The stroke's alpha in `0..=1` (the stroke opacity multiplied with the
+    /// run opacity).
+    alpha: f32,
     width: f64,
     dash: Option<Vec<f64>>,
     cap: LineCap,
     join: LineJoin,
     miter_limit: f32,
+}
+
+/// A resolved fill: colour and alpha in `0..=1`.
+struct FillSpec {
+    color: Color,
+    alpha: f32,
 }
 
 struct Renderer {
@@ -372,7 +381,7 @@ impl Renderer {
         let fill_enabled = !matches!(draw.arrangement, Arrangement::ContourOpen { .. });
         let model_paint =
             draw.paint.fill.is_some() || draw.paint.stroke.is_some() || draw.paint.stroke_from_fill;
-        let (mut fill_color, mut stroke_spec) = if model_paint {
+        let (mut fill_spec, mut stroke_spec) = if model_paint {
             resolve_model_paint(&draw.paint, fill_enabled, run_scale, &mut self.losses)
         } else if let Some(device_paint) = &draw.device_paint {
             resolve_device_paint(
@@ -385,8 +394,29 @@ impl Renderer {
         } else {
             (None, None)
         };
+        // The run's overall opacity multiplies both paints. When both are
+        // painted, the element-level compositing differs from applying the
+        // alpha to each paint separately (the overlap region composits
+        // twice); that discrepancy is recorded rather than silently
+        // approximated.
+        let run_opacity = clamp_alpha(draw.paint.opacity);
+        if run_opacity < 1.0 {
+            if fill_spec.is_some() && stroke_spec.is_some() {
+                self.loss(
+                    "paint-opacity",
+                    "run opacity with both fill and stroke is applied per paint, \
+                     not as a composited layer",
+                );
+            }
+            if let Some(fill) = &mut fill_spec {
+                fill.alpha = clamp_alpha(fill.alpha * run_opacity);
+            }
+            if let Some(stroke) = &mut stroke_spec {
+                stroke.alpha = clamp_alpha(stroke.alpha * run_opacity);
+            }
+        }
         if let Some(color) = bare_fill {
-            fill_color = Some(color);
+            fill_spec = Some(FillSpec { color, alpha: 1.0 });
             stroke_spec = None;
         }
 
@@ -410,9 +440,14 @@ impl Renderer {
             }
         }
 
-        if let Some(color) = fill_color {
+        if let Some(fill) = fill_spec {
             let mut paint = Paint::default();
-            paint.set_color(SkColor::from_rgba8(color.red, color.green, color.blue, 255));
+            paint.set_color(SkColor::from_rgba8(
+                fill.color.red,
+                fill.color.green,
+                fill.color.blue,
+                alpha_byte(fill.alpha),
+            ));
             paint.anti_alias = true;
             self.pixmap
                 .fill_path(&path, &paint, FillRule::Winding, transform, mask.as_ref());
@@ -425,7 +460,7 @@ impl Renderer {
                     spec.color.red,
                     spec.color.green,
                     spec.color.blue,
-                    255,
+                    alpha_byte(spec.alpha),
                 ));
                 paint.anti_alias = true;
                 self.pixmap
@@ -455,13 +490,21 @@ fn resolve_model_paint(
     fill_enabled: bool,
     run_scale: f64,
     losses: &mut LossReport,
-) -> (Option<Color>, Option<StrokeSpec>) {
+) -> (Option<FillSpec>, Option<StrokeSpec>) {
     let mut fill_color = None;
     if fill_enabled {
         if let Some(fill) = &paint.fill {
             match &fill.style {
                 FillStyle::None => {}
-                FillStyle::Solid { color } => fill_color = Some(*color),
+                FillStyle::Solid { color } => {
+                    fill_color = Some(FillSpec {
+                        color: *color,
+                        alpha: clamp_alpha(fill.opacity),
+                    });
+                }
+                FillStyle::Gradient(_) => {
+                    losses.push("gradient-fill", "gradient fill is not rasterized");
+                }
                 FillStyle::PatternRef { id } => {
                     losses.push(
                         "pattern-fill",
@@ -479,10 +522,11 @@ fn resolve_model_paint(
     match &paint.stroke {
         None => {
             if paint.stroke_from_fill {
-                match fill_color {
-                    Some(color) => {
+                match &fill_color {
+                    Some(fill) => {
                         stroke = Some(StrokeSpec {
-                            color,
+                            color: fill.color,
+                            alpha: fill.alpha,
                             width: run_scale,
                             dash: None,
                             cap: LineCap::Butt,
@@ -501,6 +545,7 @@ fn resolve_model_paint(
         Some(Stroke::FromFill { color }) => {
             stroke = Some(StrokeSpec {
                 color: *color,
+                alpha: 1.0,
                 width: run_scale,
                 dash: None,
                 cap: LineCap::Butt,
@@ -514,6 +559,7 @@ fn resolve_model_paint(
             dash,
             cap,
             join,
+            opacity,
         }) => {
             let width_user = match width {
                 Width::OnePixel | Width::OneLegacy => Some(1.0),
@@ -549,6 +595,7 @@ fn resolve_model_paint(
                     };
                     stroke = Some(StrokeSpec {
                         color: *color,
+                        alpha: clamp_alpha(*opacity),
                         width: width_user * run_scale,
                         dash,
                         cap: line_cap,
@@ -581,13 +628,18 @@ fn resolve_device_paint(
     run_scale: f64,
     canvas_scale: f64,
     losses: &mut LossReport,
-) -> (Option<Color>, Option<StrokeSpec>) {
+) -> (Option<FillSpec>, Option<StrokeSpec>) {
     let mut fill_color = None;
     if fill_enabled {
         match &paint.brush {
             None => {}
             Some(DeviceBrush::Solid { style, color }) => match *style {
-                0 => fill_color = Some(*color),
+                0 => {
+                    fill_color = Some(FillSpec {
+                        color: *color,
+                        alpha: 1.0,
+                    });
+                }
                 1 => {}
                 other => losses.push(
                     "brush-style",
@@ -660,6 +712,7 @@ fn resolve_device_paint(
         fill_color,
         Some(StrokeSpec {
             color: pen.color,
+            alpha: 1.0,
             width: width_user * run_scale,
             dash,
             cap,
@@ -667,6 +720,20 @@ fn resolve_device_paint(
             miter_limit,
         }),
     )
+}
+
+/// Clamps an alpha/opacity value into `0..=1`.
+fn clamp_alpha(value: f32) -> f32 {
+    if value.is_finite() {
+        value.clamp(0.0, 1.0)
+    } else {
+        1.0
+    }
+}
+
+/// Quantizes an alpha in `0..=1` to the 8-bit channel.
+fn alpha_byte(alpha: f32) -> u8 {
+    (clamp_alpha(alpha) * 255.0).round() as u8
 }
 
 /// Builds the tiny-skia stroke from a resolved stroke spec.
