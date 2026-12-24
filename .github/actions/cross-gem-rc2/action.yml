@@ -119,11 +119,19 @@ runs:
         installed_version="$(ruby -e 'require "rb_sys/version"; print RbSys::VERSION')"
         echo "installed_rb_sys_version=$installed_version" >> "$GITHUB_OUTPUT"
 
+
+    - name: Map the gem platform to its rb-sys dock image platform
+      id: dock
+      shell: bash
+      env:
+        INPUT_PLATFORM: ${{ inputs.platform }}
+      run: echo "platform=${INPUT_PLATFORM%-gnu}" >> "$GITHUB_OUTPUT"
+
     - name: Stage the rb-sys Docker context
       id: context
       shell: bash
       env:
-        PLATFORM: ${{ inputs.platform }}
+        PLATFORM: ${{ steps.dock.outputs.platform }}
         RCD_VERSION: "1.13.0.rc2"
       run: |
         set -euo pipefail
@@ -173,7 +181,7 @@ runs:
       uses: docker/build-push-action@v7
       with:
         context: ${{ steps.context.outputs.context }}/docker
-        file: ${{ steps.context.outputs.context }}/docker/Dockerfile.${{ inputs.platform }}
+        file: ${{ steps.context.outputs.context }}/docker/Dockerfile.${{ steps.dock.outputs.platform }}
         load: true
         push: false
         tags: rbsys-rc2/${{ inputs.platform }}:1.13.0.rc2

@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ x86_64-linux, aarch64-linux, x86_64-darwin, arm64-darwin, x64-mingw-ucrt ]
+        platform: [ x86_64-linux-gnu, aarch64-linux-gnu, x86_64-darwin, arm64-darwin, x64-mingw-ucrt ]
     steps:
       - uses: actions/checkout@v4
 
@@ -93,8 +93,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { platform: x86_64-linux, os: ubuntu-22.04 }
-          - { platform: aarch64-linux, os: ubuntu-22.04-arm }
+          - { platform: x86_64-linux-gnu, os: ubuntu-22.04 }
+          - { platform: aarch64-linux-gnu, os: ubuntu-22.04-arm }
           - { platform: x86_64-darwin, os: macos-15-intel }
           - { platform: arm64-darwin, os: macos-15 }
           - { platform: x64-mingw-ucrt, os: windows-2022 }
