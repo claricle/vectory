@@ -32,6 +32,7 @@ fn paint(fill: Option<Fill>, stroke: Option<Stroke>) -> PathPaint {
         stroke,
         clip: None,
         stroke_from_fill: false,
+        #[cfg(feature = "gradients")]
         opacity: 1.0,
     }
 }
@@ -137,6 +138,7 @@ fn stroke_width_cap_and_join_render() {
         dash: None,
         cap: Some(cap),
         join: Some(LineJoin::Miter { limit: 4.0 }),
+        #[cfg(feature = "gradients")]
         opacity: 1.0,
     };
 
@@ -369,6 +371,7 @@ fn defined_clip_reference_clips_the_paint() {
             stroke: None,
             clip: Some(7),
             stroke_from_fill: false,
+            #[cfg(feature = "gradients")]
             opacity: 1.0,
         },
         ..rect_draw(0.0, 0.0, 10.0, 10.0, PathPaint::default())
@@ -522,6 +525,7 @@ fn losses_are_recorded_not_silently_dropped() {
                 style: FillStyle::PatternRef {
                     id: "img-1-ref".to_string(),
                 },
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             }),
             None,
@@ -549,6 +553,7 @@ fn losses_are_recorded_not_silently_dropped() {
                 style: FillStyle::HatchRef {
                     id: "hatch-1".to_string(),
                 },
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             }),
             Some(Stroke::NoneWithZeroWidth),
@@ -577,6 +582,7 @@ fn invalid_inputs_are_reported() {
     assert_eq!(report.entries()[0].code, "invalid-canvas");
 }
 
+#[cfg(feature = "gradients")]
 #[test]
 fn fill_opacity_and_run_opacity_are_applied() {
     let mut drawing = Drawing::new(canvas(10.0, 10.0));
@@ -604,6 +610,7 @@ fn fill_opacity_and_run_opacity_are_applied() {
     assert!((a as i32 - 128).abs() <= 2, "half-opaque run: {a}");
 }
 
+#[cfg(feature = "gradients")]
 #[test]
 fn gradient_fill_is_a_loud_loss() {
     let gradient = eikogram::Gradient::linear(

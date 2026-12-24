@@ -1,9 +1,15 @@
-//! Painting vocabulary: fills, strokes, gradient fills, hatch fills, resolved
-//! device paint, and the arrangement a drawn shape's paint attaches to its
-//! geometry with.
+//! Painting vocabulary: fills, strokes, hatch fills, resolved device paint,
+//! and the arrangement a drawn shape's paint attaches to its geometry with.
+//!
+//! The gradient/alpha additions — the `Gradient` family,
+//! `FillStyle::Gradient`, and the opacity fields on [`Fill`], [`Stroke`],
+//! and [`PathPaint`] — live behind the `gradients` feature
+//! (eikogram/eikogram-svg-ruby#178). With the feature off the vocabulary is
+//! exactly the 0.1.x one the published format crates match exhaustively.
 #![allow(dead_code)]
 
 use crate::drawing::DevicePoint;
+#[cfg(feature = "gradients")]
 use crate::geometry::Matrix;
 
 /// An opaque sRGB colour carried channel-wise. Alpha is carried by the paint
@@ -43,6 +49,7 @@ pub enum HatchStyle {
     DiagonalCross,
 }
 
+#[cfg(feature = "gradients")]
 /// A 2D point in a gradient's coordinate space (units carried by the
 /// gradient, see [`GradientUnits`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,6 +58,7 @@ pub struct GradientPoint {
     pub y: f64,
 }
 
+#[cfg(feature = "gradients")]
 impl GradientPoint {
     #[must_use]
     pub const fn new(x: f64, y: f64) -> Self {
@@ -58,6 +66,7 @@ impl GradientPoint {
     }
 }
 
+#[cfg(feature = "gradients")]
 /// One gradient colour stop: a position along the gradient (`0.0..=1.0`) and
 /// the stop's colour with its alpha (`0.0..=1.0`, `1.0` fully opaque).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -67,6 +76,7 @@ pub struct GradientStop {
     pub alpha: f32,
 }
 
+#[cfg(feature = "gradients")]
 impl GradientStop {
     /// An opaque stop at the given offset.
     #[must_use]
@@ -89,6 +99,7 @@ impl GradientStop {
     }
 }
 
+#[cfg(feature = "gradients")]
 /// The coordinate space a gradient's geometry is expressed in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GradientUnits {
@@ -99,6 +110,7 @@ pub enum GradientUnits {
     UserSpaceOnUse,
 }
 
+#[cfg(feature = "gradients")]
 /// How a gradient behaves outside the span of its geometry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GradientSpread {
@@ -110,6 +122,7 @@ pub enum GradientSpread {
     Repeat,
 }
 
+#[cfg(feature = "gradients")]
 /// A gradient's geometry: a linear axis or a radial circle (with an optional
 /// focal circle, giving a two-circle radial gradient).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -130,6 +143,7 @@ pub enum GradientKind {
     },
 }
 
+#[cfg(feature = "gradients")]
 /// A gradient fill: the geometry, the coordinate units, the spread rule, an
 /// optional coordinate transform, and the ordered colour stops.
 #[derive(Clone, Debug, PartialEq)]
@@ -144,6 +158,7 @@ pub struct Gradient {
     pub stops: Vec<GradientStop>,
 }
 
+#[cfg(feature = "gradients")]
 impl Gradient {
     /// A linear gradient in the default units (`ObjectBoundingBox`) with the
     /// given axis and stops.
@@ -196,27 +211,33 @@ pub enum FillStyle {
         id: String,
     },
     /// Fill with a linear or radial gradient.
+    #[cfg(feature = "gradients")]
     Gradient(Gradient),
 }
 
-/// A fill: the paint style and its opacity. The opacity multiplies the
+/// A fill: the paint style plus its opacity. The opacity multiplies the
 /// style's own alpha (a gradient's stop alpha, or a solid colour's implicit
-/// opaque alpha); `1.0` is fully opaque, the default.
+/// opaque alpha); `1.0` is fully opaque, the default. It exists only with the
+/// `gradients` feature.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fill {
     pub style: FillStyle,
+    /// The fill's opacity in `0.0..=1.0` (`gradients` feature).
+    #[cfg(feature = "gradients")]
     pub opacity: f32,
 }
 
 impl Fill {
     /// The default opacity for a fully opaque fill.
+    #[cfg(feature = "gradients")]
     pub const OPAQUE: f32 = 1.0;
 
     #[must_use]
     pub fn none() -> Self {
         Fill {
             style: FillStyle::None,
-            opacity: Self::OPAQUE,
+            #[cfg(feature = "gradients")]
+            opacity: 1.0,
         }
     }
 
@@ -224,19 +245,23 @@ impl Fill {
     pub fn solid(color: Color) -> Self {
         Fill {
             style: FillStyle::Solid { color },
-            opacity: Self::OPAQUE,
+            #[cfg(feature = "gradients")]
+            opacity: 1.0,
         }
     }
 
+    /// A fill through a linear or radial gradient (`gradients` feature).
+    #[cfg(feature = "gradients")]
     #[must_use]
     pub fn gradient(gradient: Gradient) -> Self {
         Fill {
             style: FillStyle::Gradient(gradient),
-            opacity: Self::OPAQUE,
+            opacity: 1.0,
         }
     }
 
     /// Returns the fill with the given opacity (`0.0..=1.0`).
+    #[cfg(feature = "gradients")]
     #[must_use]
     pub fn with_opacity(mut self, opacity: f32) -> Self {
         self.opacity = opacity;
@@ -284,15 +309,18 @@ pub struct Dash(pub Vec<f64>);
 /// fallback forms are carried as resolved variants.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stroke {
-    /// A painted stroke: colour, resolved width, the line-style extras in
-    /// their attachment order (dash, cap, join), and the stroke's opacity
-    /// (`0.0..=1.0`, `1.0` fully opaque).
+    /// A painted stroke: colour, resolved width, and the line-style extras
+    /// in their attachment order (dash, cap, join). With the `gradients`
+    /// feature it also carries the stroke's opacity (`0.0..=1.0`, `1.0`
+    /// fully opaque).
     Solid {
         color: Color,
         width: Width,
         dash: Option<Dash>,
         cap: Option<LineCap>,
         join: Option<LineJoin>,
+        /// The stroke's opacity in `0.0..=1.0` (`gradients` feature).
+        #[cfg(feature = "gradients")]
         opacity: f32,
     },
     /// The doubly-unpainted quirk: stroke suppressed with a zero width.
@@ -302,10 +330,11 @@ pub enum Stroke {
     FromFill { color: Color },
 }
 
-/// The paint attached to a drawn shape: fill, stroke, an optional clip
-/// reference (a [`crate::Item::DefineClip`] id), and the run's overall
-/// opacity.
+/// The paint attached to a drawn shape: fill, stroke, and an optional clip
+/// reference (a [`crate::Item::DefineClip`] id). With the `gradients`
+/// feature it also carries the run's overall opacity.
 #[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(not(feature = "gradients"), derive(Default))]
 pub struct PathPaint {
     pub fill: Option<Fill>,
     pub stroke: Option<Stroke>,
@@ -317,10 +346,14 @@ pub struct PathPaint {
     pub stroke_from_fill: bool,
     /// The run's overall opacity (`0.0..=1.0`, `1.0` fully opaque, the
     /// default), applied to the painted fill and stroke as one layer
-    /// (multiplied with the paint's own opacity).
+    /// (multiplied with the paint's own opacity). Exists only with the
+    /// `gradients` feature.
+    #[cfg(feature = "gradients")]
     pub opacity: f32,
 }
 
+/// The manual default: the opacity-carrying shape defaults to fully opaque.
+#[cfg(feature = "gradients")]
 impl Default for PathPaint {
     fn default() -> Self {
         PathPaint {
@@ -333,6 +366,7 @@ impl Default for PathPaint {
     }
 }
 
+#[cfg(feature = "gradients")]
 impl PathPaint {
     /// The default opacity for a fully opaque run.
     pub const OPAQUE: f32 = 1.0;
@@ -397,8 +431,32 @@ pub enum Arrangement {
     BareShape,
 }
 
+/// The feature-independent vocabulary: the default paint and the
+/// constructors shared with the 0.1.x API.
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn path_paint_default_is_empty() {
+        let paint = PathPaint::default();
+        assert!(paint.fill.is_none());
+        assert!(paint.stroke.is_none());
+        assert!(paint.clip.is_none());
+        assert!(!paint.stroke_from_fill);
+        assert_eq!(Fill::none().style, FillStyle::None);
+        assert_eq!(
+            Fill::solid(Color::new(1, 2, 3)).style,
+            FillStyle::Solid {
+                color: Color::new(1, 2, 3)
+            }
+        );
+    }
+}
+
+/// The gradient/alpha vocabulary (`gradients` feature).
+#[cfg(all(test, feature = "gradients"))]
+mod gradient_tests {
     use super::*;
 
     const RED: Color = Color::new(255, 0, 0);

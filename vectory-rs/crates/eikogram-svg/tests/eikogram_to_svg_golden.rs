@@ -29,6 +29,7 @@ fn solid_paint(fill: Option<Fill>, stroke: Option<Stroke>) -> PathPaint {
         stroke,
         clip: None,
         stroke_from_fill: false,
+        #[cfg(feature = "gradients")]
         opacity: 1.0,
     }
 }
@@ -86,10 +87,12 @@ fn deferred_path_close_fill_stroke_fallbacks() {
                 dash: None,
                 cap: Some(LineCap::Round),
                 join: Some(LineJoin::Miter { limit: 10.0 }),
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             }),
             clip: None,
             stroke_from_fill: false,
+            #[cfg(feature = "gradients")]
             opacity: 1.0,
         },
         arrangement: Arrangement::DeferredPath,
@@ -129,6 +132,7 @@ fn contour_open_falls_back_to_unfilled() {
                 dash: Some(Dash(vec![5.0, 5.0])),
                 cap: None,
                 join: None,
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             }),
         ),
@@ -171,6 +175,7 @@ fn attr_map_path_carries_geometry_last_without_newline() {
                 dash: None,
                 cap: Some(LineCap::Butt),
                 join: None,
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             }),
         ),
@@ -234,6 +239,7 @@ fn clip_def_and_reference() {
             stroke: None,
             clip: Some(16807),
             stroke_from_fill: false,
+            #[cfg(feature = "gradients")]
             opacity: 1.0,
         },
         arrangement: Arrangement::RegionFillFirst,
@@ -380,6 +386,7 @@ fn hatch_pattern_and_group_transforms() {
                 dash: None,
                 cap: None,
                 join: Some(LineJoin::Bevel),
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             }),
         ),

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use crate::{
     Arrangement, BareRect, ClipShape, Color, Dash, DeviceBrush, DevicePaint, Draw, DrawBody,
-    Drawing, FillStyle, Item, LineCap as ModelLineCap, LineJoin as ModelLineJoin, LossReport,
+    Drawing, Fill, FillStyle, Item, LineCap as ModelLineCap, LineJoin as ModelLineJoin, LossReport,
     Matrix, PathGeometry, PathPaint, Stroke, Width,
 };
 use eikopixel::Surface;
@@ -399,7 +399,9 @@ impl Renderer {
         // alpha to each paint separately (the overlap region composits
         // twice); that discrepancy is recorded rather than silently
         // approximated.
+        #[cfg(feature = "gradients")]
         let run_opacity = clamp_alpha(draw.paint.opacity);
+        #[cfg(feature = "gradients")]
         if run_opacity < 1.0 {
             if fill_spec.is_some() && stroke_spec.is_some() {
                 self.loss(
@@ -499,9 +501,10 @@ fn resolve_model_paint(
                 FillStyle::Solid { color } => {
                     fill_color = Some(FillSpec {
                         color: *color,
-                        alpha: clamp_alpha(fill.opacity),
+                        alpha: clamp_alpha(fill_opacity(fill)),
                     });
                 }
+                #[cfg(feature = "gradients")]
                 FillStyle::Gradient(_) => {
                     losses.push("gradient-fill", "gradient fill is not rasterized");
                 }
@@ -553,14 +556,16 @@ fn resolve_model_paint(
                 miter_limit: 4.0,
             });
         }
-        Some(Stroke::Solid {
-            color,
-            width,
-            dash,
-            cap,
-            join,
-            opacity,
-        }) => {
+        Some(
+            solid @ Stroke::Solid {
+                color,
+                width,
+                dash,
+                cap,
+                join,
+                ..
+            },
+        ) => {
             let width_user = match width {
                 Width::OnePixel | Width::OneLegacy => Some(1.0),
                 Width::Scaled(value) => Some(*value),
@@ -595,7 +600,7 @@ fn resolve_model_paint(
                     };
                     stroke = Some(StrokeSpec {
                         color: *color,
-                        alpha: clamp_alpha(*opacity),
+                        alpha: clamp_alpha(stroke_opacity(solid)),
                         width: width_user * run_scale,
                         dash,
                         cap: line_cap,
@@ -720,6 +725,33 @@ fn resolve_device_paint(
             miter_limit,
         }),
     )
+}
+
+/// The fill's opacity: the `Fill::opacity` field with the `gradients`
+/// feature, fully opaque without it.
+#[cfg(feature = "gradients")]
+fn fill_opacity(fill: &Fill) -> f32 {
+    fill.opacity
+}
+
+#[cfg(not(feature = "gradients"))]
+fn fill_opacity(_fill: &Fill) -> f32 {
+    1.0
+}
+
+/// The stroke's opacity: `Stroke::Solid::opacity` with the `gradients`
+/// feature, fully opaque without it.
+#[cfg(feature = "gradients")]
+fn stroke_opacity(stroke: &Stroke) -> f32 {
+    match stroke {
+        Stroke::Solid { opacity, .. } => *opacity,
+        _ => 1.0,
+    }
+}
+
+#[cfg(not(feature = "gradients"))]
+fn stroke_opacity(_stroke: &Stroke) -> f32 {
+    1.0
 }
 
 /// Clamps an alpha/opacity value into `0..=1`.

@@ -1,17 +1,25 @@
 [package]
 name = "eikogram"
-version = "0.2.0"
+version = "0.1.2"
 edition = "2021"
 license = "BSD-2-Clause"
 repository = "https://github.com/eikogram/eikogram-svg-ruby"
 description = "The Eikogram Drawing Model: the format-neutral vector drawing super-model"
 
 [features]
-# The rasterization lane: the eikogram -> eikopixel projection (the Drawing
-# rasterizer in `eikogram::raster`). Off by default so model-only consumers
-# keep the crate's zero-dependency footprint.
+# No feature is enabled by default: model-only consumers keep the crate's
+# zero-dependency footprint and the 0.1.x paint vocabulary.
 default = []
+# The rasterization lane: the eikogram -> eikopixel projection (the Drawing
+# rasterizer in `eikogram::raster`).
 raster = ["dep:eikopixel", "dep:tiny-skia"]
+# The gradient/alpha paint vocabulary (eikogram/eikogram-svg-ruby#178): the
+# `Gradient*` types, `FillStyle::Gradient`, and the opacity fields on
+# `Fill`, `Stroke::Solid`, and `PathPaint`. Off by default because the
+# published format crates match the 0.1.x vocabulary exhaustively; flipping
+# the default needs the coordinated format-crate wave and an owner version
+# decision.
+gradients = []
 
 [dependencies]
 eikopixel = { version = "0.1.0", optional = true }

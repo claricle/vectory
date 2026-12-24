@@ -12,12 +12,13 @@ use crate::eikogram::elements::{Kind, LineKind, PathKind, Style, Tree};
 use crate::eikogram::flattener::{self, SubPath};
 use crate::eikogram::paint::Paint;
 use eikogram::{
-    ArcForm, ArcKind, Arrangement, Canvas, Color, CoordJoin, Dash, DeviceBrush, DevicePaint,
-    DevicePen, DevicePoint, DeviceRect, Draw, DrawBody, Drawing, FigurePaint, Fill,
-    ImageArrangement, ImageDraw, Item, LineCap, LineJoin, Matrix, PathDraw, PathGeometry,
-    PathPaint, PathProgram, Preamble, Provenance, Raster, RasterFormat, RasterPatternDef, Segment,
-    ShapeDraw, ShapeKind, Stroke, TextAnchor, TextDraw, TextNative, TextRun, Width,
+    ArcForm, ArcKind, Arrangement, Canvas, Color, CoordJoin, DeviceBrush, DevicePaint, DevicePen,
+    DevicePoint, DeviceRect, Draw, DrawBody, Drawing, FigurePaint, ImageArrangement, ImageDraw,
+    Item, Matrix, PathDraw, PathGeometry, PathProgram, Preamble, Provenance, Raster, RasterFormat,
+    RasterPatternDef, Segment, ShapeDraw, ShapeKind, TextAnchor, TextDraw, TextNative, TextRun,
 };
+#[cfg(feature = "gradients")]
+use eikogram::{Dash, Fill, LineCap, LineJoin, PathPaint, Stroke, Width};
 
 /// An ingest failure: the reference translation's raised conditions.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -508,6 +509,7 @@ impl<'a> Ingest<'a> {
         let paint = self.run_paint(id, style.as_ref())?;
         let mut draw = self.run_body(id, &paint)?;
         draw.device_paint = Some(paint);
+        #[cfg(feature = "gradients")]
         if let Some(style) = &style {
             if let Some(model_paint) = self.model_paint(style) {
                 draw.paint = model_paint;
@@ -545,6 +547,7 @@ impl<'a> Ingest<'a> {
     /// cannot carry: a gradient fill, or any `fill-opacity` / `stroke-opacity`
     /// / `opacity` below `1.0`. Ordinary opaque solid styles return `None`
     /// and keep the ingest's device-paint-only shape.
+    #[cfg(feature = "gradients")]
     fn model_paint(&self, style: &Style) -> Option<PathPaint> {
         let gradient = matches!(style.fill, Paint::Gradient(_));
         let has_opacity =
@@ -579,6 +582,7 @@ impl<'a> Ingest<'a> {
     /// The normalized stroke for a resolved SVG stroke: a solid paint maps
     /// to the model's solid stroke (the explicit line-style extras carried
     /// only when the authoring carried them).
+    #[cfg(feature = "gradients")]
     fn model_stroke(
         &self,
         stroke: &crate::eikogram::paint::Stroke,
@@ -726,6 +730,7 @@ impl<'a> Ingest<'a> {
                 let _ = reference;
                 None
             }
+            #[cfg(feature = "gradients")]
             Paint::Gradient(_) => None,
             Paint::Null => Some(DeviceBrush::Solid {
                 style: 1,

@@ -8,16 +8,23 @@ use std::collections::HashMap;
 use crate::eikogram::paint::{Paint, Stroke};
 use eikogram::Matrix;
 
-/// An element's resolved paint pair plus its clip reference and opacity
-/// attributes (`fill-opacity`, `stroke-opacity`, and the element-level
-/// `opacity`; all default to `1.0`).
+/// An element's resolved paint pair plus its clip reference. With the
+/// `gradients` feature it also carries the opacity attributes
+/// (`fill-opacity`, `stroke-opacity`, and the element-level `opacity`; all
+/// default to `1.0`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Style {
     pub fill: Paint,
     pub stroke: Option<Stroke>,
     pub clip_path: Option<String>,
+    /// The fill's opacity (`fill-opacity`, `0.0..=1.0`).
+    #[cfg(feature = "gradients")]
     pub fill_opacity: f32,
+    /// The stroke's opacity (`stroke-opacity`, `0.0..=1.0`).
+    #[cfg(feature = "gradients")]
     pub stroke_opacity: f32,
+    /// The element's overall opacity (`opacity`, `0.0..=1.0`).
+    #[cfg(feature = "gradients")]
     pub opacity: f32,
 }
 
@@ -223,11 +230,13 @@ impl Image {
 }
 
 /// The tree: resolved elements with parent-of relationships implicit in
-/// the child id lists, plus the document's parsed gradient definitions.
+/// the child id lists, plus (with the `gradients` feature) the document's
+/// parsed gradient definitions.
 pub struct Tree {
     pub elements: Vec<Element>,
     pub tags: HashMap<usize, Option<String>>,
     pub root: usize,
+    #[cfg(feature = "gradients")]
     pub gradients: crate::eikogram::gradient::GradientTable,
 }
 
@@ -290,6 +299,7 @@ pub const LEGACY_BROKEN_Y_TRANSFORM: &str = "translate(0.0000, 0.00 00)";
 /// reference raises.
 pub fn build_tree(document: &crate::Document, source: &str) -> Result<Tree, String> {
     let source_tags = collect_source_tags(source);
+    #[cfg(feature = "gradients")]
     let viewport = document
         .root
         .as_ref()
@@ -300,6 +310,7 @@ pub fn build_tree(document: &crate::Document, source: &str) -> Result<Tree, Stri
             ]
         })
         .unwrap_or([0.0, 0.0]);
+    #[cfg(feature = "gradients")]
     let gradients = crate::eikogram::gradient::parse_gradients(document, viewport)?;
     let mut tag_index = 0usize;
     let mut builder = TreeBuilder {
@@ -307,6 +318,7 @@ pub fn build_tree(document: &crate::Document, source: &str) -> Result<Tree, Stri
         tags: HashMap::new(),
         source: source_tags,
         tag_index: &mut tag_index,
+        #[cfg(feature = "gradients")]
         gradients: &gradients,
     };
     let root = match &document.root {
@@ -317,6 +329,7 @@ pub fn build_tree(document: &crate::Document, source: &str) -> Result<Tree, Stri
         elements: builder.elements,
         tags: builder.tags,
         root,
+        #[cfg(feature = "gradients")]
         gradients,
     })
 }
@@ -326,6 +339,7 @@ struct TreeBuilder<'a> {
     tags: HashMap<usize, Option<String>>,
     source: Vec<String>,
     tag_index: &'a mut usize,
+    #[cfg(feature = "gradients")]
     gradients: &'a crate::eikogram::gradient::GradientTable,
 }
 
@@ -362,6 +376,7 @@ impl TreeBuilder<'_> {
 
     fn style(&self, node: &crate::Element) -> Result<Style, String> {
         let fill = Paint::from_fill(node.attribute("fill"))?;
+        #[cfg(feature = "gradients")]
         if let Paint::Gradient(id) = &fill {
             if !self.gradients.contains_key(id) {
                 return Err(format!("unknown gradient reference #{id}"));
@@ -380,8 +395,11 @@ impl TreeBuilder<'_> {
             fill,
             stroke: Some(stroke),
             clip_path: node.attribute("clip-path").map(str::to_string),
+            #[cfg(feature = "gradients")]
             fill_opacity: opacity_attribute(node.attribute("fill-opacity")),
+            #[cfg(feature = "gradients")]
             stroke_opacity: opacity_attribute(node.attribute("stroke-opacity")),
+            #[cfg(feature = "gradients")]
             opacity: opacity_attribute(node.attribute("opacity")),
         })
     }
@@ -839,6 +857,7 @@ pub fn base64_decode(payload: &str) -> Option<Vec<u8>> {
 
 /// An opacity attribute parsed and clamped into `0.0..=1.0` (absent or
 /// unparseable reads fully opaque, the SVG default).
+#[cfg(feature = "gradients")]
 fn opacity_attribute(value: Option<&str>) -> f32 {
     let parsed = crate::eikogram::attributes::parse_float(value, 1.0);
     if parsed.is_finite() {

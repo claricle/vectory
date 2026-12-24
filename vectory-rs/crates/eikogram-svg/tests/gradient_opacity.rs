@@ -1,6 +1,9 @@
 //! Gradient fills and opacity through the SVG <-> eikogram Drawing
 //! projection: parse -> Drawing -> serialize round trips, the loss reports
 //! for what cannot be represented, and the emitted gradient definitions.
+//!
+//! The whole file is the `gradients` feature's lane (eikogram/eikogram-svg-ruby#178).
+#![cfg(feature = "gradients")]
 
 use eikogram::FromDrawing;
 use eikogram::{

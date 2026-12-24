@@ -120,6 +120,7 @@ fn svg_text_is_reported_as_a_loss() {
     assert_eq!(report.entries()[0].code, "text");
 }
 
+#[cfg(feature = "gradients")]
 #[test]
 fn svg_fill_opacity_rasterizes_translucently() {
     let source = concat!(
@@ -134,6 +135,7 @@ fn svg_fill_opacity_rasterizes_translucently() {
     assert!((a as i32 - 128).abs() <= 2, "half-opaque fill: {a}");
 }
 
+#[cfg(feature = "gradients")]
 #[test]
 fn svg_gradient_fill_is_reported_as_a_loss() {
     let source = concat!(
