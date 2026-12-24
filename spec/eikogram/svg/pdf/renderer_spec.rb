@@ -28,6 +28,22 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do
       expect { described_class.render(input) }.to raise_error(Eikogram::Svg::ParsingError, /outside the PDF range/)
     end
 
+    it "rejects a form BBox beyond the largest PDF real" do
+      input = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' \
+              '<g opacity="0.5" transform="scale(1e-39)"><rect width="1" height="1"/></g></svg>'
+
+      expect { described_class.render(input) }.to raise_error(Eikogram::Svg::ParsingError, /outside the PDF range/)
+    end
+
+    it "rejects an ExtGState real beyond the largest PDF real" do
+      document = Eikogram::Pdf::Document.new
+      page = document.pages.add(media_box: [0, 0, 10, 10])
+      canvas = described_class::Canvas.new(page.canvas.stream, document: document, page_bounds: [0, 0, 10, 10])
+
+      expect { canvas.compositing_state(ca: 1e39) }
+        .to raise_error(Eikogram::Svg::ParsingError, /outside the PDF range/)
+    end
+
     it "writes small reals as plain decimals" do
       input = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">' \
               '<rect width="0.00001" height="1"/></svg>'

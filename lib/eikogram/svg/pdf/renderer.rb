@@ -54,6 +54,8 @@ module Eikogram
           end
 
           def compositing_state(**fields)
+            # Object dictionaries bypass emit_op, so check their reals here.
+            check_range(fields.values)
             emit_op(Eikogram::Pdf::Content::Operator::ApplyExtGState, create_ext_g_state(**fields))
           end
 
@@ -64,7 +66,9 @@ module Eikogram
             return if determinant.zero?
 
             xs, ys = page_corners.map { |x, y| inverse_point(x, y, determinant) }.transpose
-            [xs.min, ys.min, xs.max, ys.max]
+            bounds = [xs.min, ys.min, xs.max, ys.max]
+            check_range(bounds) # becomes the form /BBox, which bypasses emit_op
+            bounds
           end
 
           # Empty geometry must discard even the enclosing q/Q and transform.
@@ -86,6 +90,7 @@ module Eikogram
 
                 raise ParsingError, "SVG geometry produced a number outside the PDF range"
               when Array then check_range(value)
+              when Hash then check_range(value.values)
               end
             end
           end
