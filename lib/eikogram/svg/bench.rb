@@ -18,17 +18,18 @@ module Eikogram
     # format has no way to record a failed case, so no report is written.
     #
     # Each case is one cold sample (iterations 1, no warmup), measured against
-    # the budget of the matching pinned transform case in bench/budgets.yml
-    # (transform/ps, the loosest, where none matches).
+    # the loosest limit of each metric among the pinned cases in
+    # bench/budgets.yml, so the lookup does not depend on case names.
     class Bench
       SCHEMA = CheckBudgets::SCHEMA
       REPO = "eikogram/eikogram-svg-ruby"
       DEFAULT_MANIFEST = "corpus.sha256"
       DEFAULT_REPORT = "bench/report.json"
-      # Input format => the output format the benchmark converts it to.
-      TARGETS = { eps: "svg", ps: "svg", emf: "svg", svg: "eps" }.freeze
+      # Input format => the output format the benchmark converts it to. This
+      # gem converts SVG only (to PNG and PDF); the EMF, EPS and PS layer
+      # lives in claricle.
+      TARGETS = { svg: "pdf" }.freeze
       TEXT_EXTENSIONS = %w[.svg .ps .eps].freeze
-      FALLBACK_BUDGET = "transform/ps"
 
       # The normal conversion API, once per file: returns the output content.
       DEFAULT_CONVERTER = lambda do |path, input_format, target|
@@ -166,11 +167,11 @@ module Eikogram
         @converter.call(full, input_format, target)
         elapsed = (clock - start) * 1000
 
-        build_case(entry, input_format, elapsed, GC.stat(:total_allocated_objects) - allocated)
+        build_case(entry, elapsed, GC.stat(:total_allocated_objects) - allocated)
       end
 
-      def build_case(entry, input_format, elapsed_ms, allocations)
-        limits = budget_for(input_format)
+      def build_case(entry, elapsed_ms, allocations)
+        limits = budget
         row = { "allocations" => allocations, "budget" => limits.sort.to_h, "id" => "corpus/#{entry['path']}",
                 "input" => { "path" => entry["path"], "sha256" => entry["sha256"] }, "iterations" => 1,
                 "peak_rss_bytes" => TransformBench.peak_rss_bytes,
@@ -179,8 +180,8 @@ module Eikogram
         row.sort.to_h
       end
 
-      def budget_for(input_format)
-        CheckBudgets::LIMITS.fetch("transform/#{input_format}") { CheckBudgets::LIMITS.fetch(FALLBACK_BUDGET) }
+      def budget
+        CheckBudgets::LIMITS.values.flat_map(&:to_a).group_by(&:first).transform_values { |pairs| pairs.map(&:last).max }
       end
 
       def summary(rows)

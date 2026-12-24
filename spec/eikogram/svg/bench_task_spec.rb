@@ -20,7 +20,7 @@ RSpec.describe Eikogram::Svg::Bench do
   end
 
   def ids
-    %w[corpus/emfsvg/img.emf corpus/eps2svg/img.eps corpus/ps2svg/img.ps corpus/svg/action_schemaexpg1.svg]
+    %w[corpus/svg/action_schemaexpg1.svg corpus/svg/hotspot.svg]
   end
 
   # Drives `rake bench CORPUS=... MANIFEST=...` through rakelib/bench.rake.
@@ -95,7 +95,7 @@ RSpec.describe Eikogram::Svg::Bench do
     end
 
     it "prints the summary table and where the report went" do
-      expect { bench_sample }.to output(%r{corpus/emfsvg/img\.emf.*ms.*objects.*\n.*\n.*\n.*\n\d+ pass, \d+ over budget}m).to_stdout
+      expect { bench_sample }.to output(%r{corpus/svg/hotspot\.svg.*ms.*objects.*\n\d+ pass, \d+ over budget}).to_stdout
     end
 
     it "accepts JOBS" do
@@ -109,14 +109,14 @@ RSpec.describe Eikogram::Svg::Bench do
       File.write(bad, File.read(manifest).sub(/\A\h{64}/, "0" * 64))
 
       expect { bench_sample("MANIFEST" => bad) }
-        .to raise_error(SystemExit).and output(%r{bench refused.*emfsvg/img\.emf: expected 0{64}}m).to_stderr
+        .to raise_error(SystemExit).and output(%r{bench refused.*svg/action_schemaexpg1\.svg: expected 0{64}}m).to_stderr
       expect(File.exist?(report_path)).to be(false)
     end
 
     it "fails the run, naming the files, when a conversion fails, and writes no report" do
       stub_const("#{described_class}::DEFAULT_CONVERTER", ->(*) { raise "boom" })
 
-      expect { bench_sample }.to raise_error(SystemExit).and output(/bench failed.*emfsvg\/img\.emf: RuntimeError: boom/m).to_stderr
+      expect { bench_sample }.to raise_error(SystemExit).and output(%r{bench failed.*svg/hotspot\.svg: RuntimeError: boom}m).to_stderr
       expect(File.exist?(report_path)).to be(false)
     end
   end
@@ -136,24 +136,34 @@ RSpec.describe Eikogram::Svg::Bench do
     end
 
     it "calls the normal conversion API by default" do
-      emf = double(to_svg: double(content: "<svg/>")) # rubocop:disable RSpec/VerifiedDoubles
-      stub_const("Eikogram::Svg::Emf", double(from_path: emf)) # rubocop:disable RSpec/VerifiedDoubles
+      pdf = double(content: "%PDF") # rubocop:disable RSpec/VerifiedDoubles
+      svg = double(to_pdf: pdf) # rubocop:disable RSpec/VerifiedDoubles
+      stub_const("Eikogram::Svg::Svg", double(from_path: svg)) # rubocop:disable RSpec/VerifiedDoubles
 
-      expect(described_class::DEFAULT_CONVERTER.call("x.emf", :emf, "svg")).to eq("<svg/>")
+      expect(described_class::DEFAULT_CONVERTER.call("x.svg", :svg, "pdf")).to eq("%PDF")
     end
 
     it "fails the run, not the worker thread, when detection raises" do
       allow(Eikogram::Svg::FileMagic).to receive(:detect).and_call_original
-      allow(Eikogram::Svg::FileMagic).to receive(:detect).with(%r{eps2svg/img\.eps\z}).and_raise(Errno::EACCES)
+      allow(Eikogram::Svg::FileMagic).to receive(:detect).with(%r{svg/hotspot\.svg\z}).and_raise(Errno::EACCES)
 
       expect { described_class.new(corpus: corpus, manifest: manifest, jobs: 2, converter: fake_converter).run }
-        .to raise_error(described_class::ConversionFailed, %r{\A1 of 4 conversions failed:\n  eps2svg/img\.eps: Errno::EACCES})
+        .to raise_error(described_class::ConversionFailed, %r{\A1 of 2 conversions failed:\n  svg/hotspot\.svg: Errno::EACCES})
     end
 
     it "fails the run for an input format it cannot convert" do
-      allow(Eikogram::Svg::FileMagic).to receive(:detect).and_return(nil)
+      allow(Eikogram::Svg::FileMagic).to receive(:detect).and_return(:eps)
 
-      expect { result }.to raise_error(described_class::ConversionFailed, /4 of 4.*unsupported input format/m)
+      expect { result }.to raise_error(described_class::ConversionFailed, /2 of 2.*unsupported input format/m)
+    end
+
+    it "takes its budget from the loosest pinned limits, whatever the case names" do
+      allow(CheckBudgets::LIMITS).to receive(:values).and_return(
+        [{ "median_ms" => 1, "allocations" => 9, "peak_rss_bytes" => 7 },
+         { "median_ms" => 5, "allocations" => 3, "peak_rss_bytes" => 8 }],
+      )
+
+      expect(result["cases"].first["budget"]).to eq("allocations" => 9, "median_ms" => 5, "peak_rss_bytes" => 8)
     end
 
     it "refuses when a manifest file is missing from the corpus" do
