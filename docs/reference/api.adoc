@@ -381,6 +381,40 @@ Eikogram::Svg::Runtime.pipeline(svg_xml, steps: steps)
 
 No format conversion consults that engine. The conversion methods of the four vector classes always run in Ruby through the transformers.
 
+== Eikogram::Svg::FontManifest
+
+One set of fonts that a pipeline carries along, so that every conversion renders text with the same faces. `Eikogram::Svg::Svg#to_png` accepts one through its `font_manifest:` keyword.
+
+Class methods::
+
+`load(path)` reads a YAML file with the keys `fonts` (a family name mapped to a list of font files) and `fallback_fonts` (an ordered list of font files), and resolves each path relative to the file. `from_hash(data, base_dir:)` builds the same object from a Hash. Both raise `Eikogram::Svg::FontManifestError`, a subclass of `Eikogram::Svg::Error`, when the file is missing, is not valid YAML, is not a mapping, has a blank family name, or names a font file that does not exist.
+
+Instance methods::
+
+`families` and `fallbacks` return the resolved paths. `fonts` and `fallback_fonts` return the faces in the form that the PNG renderer takes.
+
+[source,ruby]
+----
+manifest = Eikogram::Svg::FontManifest.load("fonts/manifest.yml")
+Eikogram::Svg::Svg.from_path("diagram.svg").to_png(font_manifest: manifest).write("diagram.png")
+----
+
+`to_png` raises `ArgumentError` when `font_manifest:` is given together with `fonts:` or `fallback_fonts:`. The command line accepts the manifest as `--font-manifest FILE` and reports a manifest failure as a `FontError` with exit status 4.
+
+== Eikogram::Svg::Bench
+
+The runner behind `rake bench CORPUS=dir`. `Bench.new(corpus:, manifest: nil, jobs: 1)` takes a corpus directory and an optional `sha256sum` manifest (default `corpus.sha256` in the corpus). `run` verifies every file, converts each one once, and returns a summary Hash in the `eikogram-bench-summary/1` format. `write(path = "bench/report.json")` also writes it as JSON. `Bench.summary_table(report)` renders the table that the rake task prints.
+
+`run` raises `Eikogram::Svg::Bench::ManifestMismatch` before any conversion when a file is missing, changed or listed in a malformed line, and `Eikogram::Svg::Bench::ConversionFailed`, naming every file, when a conversion fails. Both are subclasses of `Eikogram::Svg::Error`.
+
+[source,ruby]
+----
+require "eikogram/svg/bench"
+
+report = Eikogram::Svg::Bench.new(corpus: "corpus", jobs: 2).write
+puts Eikogram::Svg::Bench.summary_table(report)
+----
+
 == Eikogram::Svg::Configuration
 
 The class records a timeout, a cache lifetime, a cache switch, a temporary directory and a verbosity flag. `instance` returns the singleton, `load_from_environment` populates it from `EIKOGRAM_SVG_TIMEOUT`, `EIKOGRAM_SVG_CACHE_TTL`, `EIKOGRAM_SVG_CACHE_ENABLED`, `EIKOGRAM_SVG_TEMP_DIR` and `EIKOGRAM_SVG_VERBOSE`, and `load_from_file(path)` populates it from a YAML file through the `yeptris` reader.
@@ -404,6 +438,7 @@ Eikogram::Svg::Error
 │   ├── Eikogram::Svg::NativeRenderError
 │   └── Eikogram::Svg::PngEncodingError
 ├── Eikogram::Svg::ParsingError
+├── Eikogram::Svg::FontManifestError
 ├── Eikogram::Svg::NotWrittenToDiskError
 ├── Eikogram::Svg::NotImplementedError
 └── Eikogram::Svg::InvalidFormatError

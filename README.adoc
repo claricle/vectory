@@ -163,6 +163,47 @@ is rejected before XML parsing; a plain DOCTYPE, as SVG editors write it, is
 accepted and its external DTD is never loaded. External resources cannot be
 enabled through a CLI option.
 
+==== Font manifest
+
+`--font-manifest FILE` reads the PNG fonts from one YAML file instead of
+repeating `--font` and `--fallback-font`. Paths are relative to the manifest,
+and every font file must exist:
+
+[source,yaml]
+----
+fonts:
+  Example Sans:
+    - ExampleSans-Regular.ttf
+    - ExampleSans-Bold.ttf
+fallback_fonts:
+  - ExampleSymbols.ttf
+----
+
+[source,sh]
+----
+eikogram-svg -f png --font-manifest fonts/manifest.yml diagram.svg
+----
+
+It is valid only with `-f png` and cannot be combined with `--font` or
+`--fallback-font`. In Ruby, pass
+`font_manifest: Eikogram::Svg::FontManifest.load("fonts/manifest.yml")` to
+`Svg#to_png`. See link:docs/guides/pipeline.adoc[Pipeline examples] for a
+directory-to-PNG workflow.
+
+=== Benchmarks
+
+`rake bench CORPUS=dir` checks every corpus file against its SHA-256 manifest
+(`corpus.sha256` in the corpus, or `MANIFEST=file`), converts each file once,
+writes `bench/report.json` (format `eikogram-bench-summary/1`), and prints a
+summary table. `JOBS=n` converts files in parallel. A hash mismatch or a failed
+conversion stops the run and no report is written. Without `CORPUS`, `rake
+bench` runs the budget benchmark as before.
+
+[source,sh]
+----
+bundle exec rake bench CORPUS=corpus JOBS=2
+----
+
 === Using the Ruby library
 
 Some examples:

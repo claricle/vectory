@@ -18,6 +18,10 @@ link:error-handling/[Error handling] takes a conversion that failed and resolves
 
 The page lists every error class of the gem with the condition that raises it, and it lists every exit status of the command line with the message that produces that status. The page also covers the two failures that belong to PNG output alone, which are a missing font family and a platform without a renderer.
 
+== Pipeline examples
+
+link:pipeline/[Pipeline examples] shows how to render a directory of SVG files to PNG with one font manifest, and how to measure the conversion time of a pinned corpus with `rake bench`.
+
 == The situations that a caller meets
 
 The following table names the situations that the guides cover and the page that resolves each of them. The table is complete, because the gem reports one of these situations for every failure that a conversion can produce.
