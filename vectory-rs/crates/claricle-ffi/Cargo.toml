@@ -3,12 +3,13 @@ name = "claricle-ffi"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "The one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols) and the EMF -> drawing conversion (eikogram_v1_* symbols) for the Ruby gems' native engines"
+description = "The one C ABI over the claricle hub models: the eikogram-svg SVG model (vectory_v1_* symbols), the EMF -> drawing conversion (eikogram_v1_* symbols) and the claricle hub convert (claricle_v1_* symbols) for the Ruby gems' native engines"
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
+claricle = { path = "../claricle" }
 eikogram-emf = "0.1.0"
 eikogram-svg = { path = "../eikogram-svg" }
 serde = { version = "1", features = ["derive"] }

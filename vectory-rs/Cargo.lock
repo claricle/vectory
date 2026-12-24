@@ -152,6 +152,7 @@ dependencies = [
 name = "claricle-ffi"
 version = "0.1.0"
 dependencies = [
+ "claricle",
  "eikogram-emf",
  "eikogram-svg",
  "libloading",

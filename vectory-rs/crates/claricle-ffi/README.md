@@ -4,7 +4,8 @@ The single Fiddle-loadable cdylib behind the Ruby gems' native engines
 (eikogram/eikogram-svg-ruby#143): the two former FFI crates, `vectory-ffi` and
 `eikogram-ffi`, collapsed into one crate. Both C ABI symbol families are
 kept intact — the SVG model family (`vectory_v1_*`) and the EMF → drawing
-family (`eikogram_v1_*`).
+family (`eikogram_v1_*`) — alongside the hub conversion family
+(`claricle_v1_*`).
 
 ## Binding decision
 
@@ -128,3 +129,64 @@ Evolution follows the snapshot v1→v3 pattern: new capability means a NEW
 suffixed entry point (old ones keep their bytes), never an in-place change.
 Planned on that pattern: options transport (the renderer's
 width/height/namespace) and the reverse SVG→EMF direction (claricle/emf#90).
+
+## The hub family — `claricle_v1_*`
+
+The native conversion lane behind the claricle gem (claricle/claricle#146):
+`claricle::convert` over the hub's 8x8 format matrix, carrying the loss
+report across the boundary.
+
+```c
+typedef struct ClaricleBuf { uint8_t *ptr; size_t len; } ClaricleBuf;
+
+int32_t claricle_v1_abi_version(void);
+int32_t claricle_v1_convert(const uint8_t *input, size_t input_len,
+                            int32_t from, int32_t to,
+                            ClaricleBuf *out_bytes, ClaricleBuf *out_meta);
+int32_t claricle_v1_formats(ClaricleBuf *out);
+int32_t claricle_v1_matrix(ClaricleBuf *out);
+void    claricle_v1_free(ClaricleBuf *out);
+```
+
+### Format codes
+
+The wire codes follow the source format names in this order, which is also
+what `claricle_v1_formats` lists as a JSON array:
+
+| code | format |
+| ---- | ------ |
+| 0    | `svg`  |
+| 1    | `emf`  |
+| 2    | `cgm`  |
+| 3    | `pdf`  |
+| 4    | `ps`   |
+| 5    | `png`  |
+| 6    | `dib`  |
+| 7    | `qr`   |
+
+`claricle_v1_formats` answers the names as a JSON array in code order, so
+the Ruby loader derives its code table from the library instead of
+transcribing this table. `claricle_v1_matrix` answers a JSON object mapping
+each source format name to the array of target names it converts to, derived
+from `claricle::supports`.
+
+### Statuses
+
+| code | meaning          | error-body `class`      |
+| ---- | ---------------- | ----------------------- |
+| 0    | success          | —                       |
+| 1    | invalid argument | `ArgumentError`         |
+| 2    | unsupported pair | `UnsupportedConversion` |
+| 3    | decode failure   | `DecodeError`           |
+| 4    | projection loss  | `ProjectionError`       |
+| 5    | serialize fail   | `SerializeError`        |
+
+* status `0` — `out_bytes` holds the converted bytes; `out_meta` holds JSON
+  `{"loss": [{"code": ..., "detail": ...}]}` (an empty array when the
+  conversion was faithful).
+* status nonzero — `out_bytes` is the zeroed buffer; `out_meta` holds JSON
+  `{"class": ..., "message": ...}`. A `ProjectionError` body additionally
+  carries the refused projection's `"loss"` array; decode and serialize
+  bodies carry `"format"` and `"detail"`.
+* The native side owns both buffers until `claricle_v1_free`; Ruby copies
+  them out first and always frees (the svgpng ownership discipline).
