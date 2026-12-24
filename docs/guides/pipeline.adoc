@@ -6,7 +6,7 @@ nav_order: 2
 ---
 = Pipeline examples
 
-This page shows two workflows that run against the released gem: rendering a directory of SVG files to PNG with one font manifest, and measuring the conversion time of a pinned corpus.
+This page shows two workflows: rendering a directory of SVG files to PNG with one font manifest, which runs against the released gem, and measuring the conversion time of a pinned corpus, which runs from the root of a source checkout of the repository because it uses the repository's Rake tasks and Git history.
 
 == Purpose
 
@@ -33,6 +33,7 @@ Pass the manifest to every conversion with `--font-manifest`. The loop names the
 
 [source,sh]
 ----
+mkdir -p out
 for file in figures/*.svg; do
   eikogram-svg -f png --width 1200 --font-manifest fonts/manifest.yml \
     -o "out/$(basename "$file" .svg).png" "$file" ||
@@ -40,14 +41,16 @@ for file in figures/*.svg; do
 done
 ----
 
-`--font-manifest` is valid only with `-f png`, and it cannot be combined with `--font` or `--fallback-font`. A manifest that is missing, is not valid YAML, or names a file that does not exist makes the command exit with status 4, and the message names the manifest.
+`--font-manifest` is valid only with `-f png`, and it cannot be combined with `--font` or `--fallback-font`. A manifest that is missing, is not valid YAML, or names a font file that does not exist makes the command exit with status 4. The message names the manifest path when the manifest itself is missing or invalid, and names only the font path when a font file is missing.
 
 The same pipeline in Ruby loads the manifest once and passes it to `to_png`:
 
 [source,ruby]
 ----
 require "eikogram/svg"
+require "fileutils"
 
+FileUtils.mkdir_p("out")
 manifest = Eikogram::Svg::FontManifest.load("fonts/manifest.yml")
 
 Dir["figures/*.svg"].each do |file|
@@ -63,6 +66,8 @@ end
 == Measure a pinned corpus
 
 `rake bench CORPUS=dir` converts every file of a corpus once and writes a report. The corpus is pinned by a `sha256sum` manifest, so the numbers of two runs describe the same input.
+
+Run the commands from the repository root:
 
 [source,sh]
 ----
@@ -83,6 +88,6 @@ The report uses the `eikogram-bench-summary/1` format that `bench/summary.schema
 
 == See also
 
-* link:../reference/cli/[Command-line reference] lists every option and exit status.
-* link:../reference/api/[Ruby API reference] documents `FontManifest` and `Svg#to_png`.
-* link:../reference/png/[PNG output] states the font contract.
+* link:../../reference/cli/[Command-line reference] lists every option and exit status.
+* link:../../reference/api/[Ruby API reference] documents `FontManifest` and `Svg#to_png`.
+* link:../../reference/png/[PNG output] states the font contract.
