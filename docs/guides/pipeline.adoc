@@ -1,0 +1,93 @@
+---
+layout: default
+title: Pipeline examples
+parent: Guides
+nav_order: 2
+---
+= Pipeline examples
+
+This page shows two workflows: rendering a directory of SVG files to PNG with one font manifest, which runs against the released gem, and measuring the conversion time of a pinned corpus, which runs from the root of a source checkout of the repository because it uses the repository's Rake tasks and Git history.
+
+== Purpose
+
+A pipeline converts many files with the same settings. The font manifest keeps the faces identical for every file, and the benchmark runner proves that a change did not slow the conversion down.
+
+NOTE: Strict mode, JSON diagnostics, `batch`, the lossiness ledger and PNG input are not part of this gem. The conversion routing and the roadmap features that depend on it live in the `claricle` gem. Follow https://github.com/claricle/claricle/issues/125[claricle/claricle#125] for them.
+
+== Render a directory to PNG with a font manifest
+
+Write the fonts of the pipeline once in a YAML file. A path is relative to the manifest file, and every font file must exist when the manifest is loaded.
+
+[source,yaml]
+----
+# fonts/manifest.yml
+fonts:
+  Example Sans:
+    - ExampleSans-Regular.ttf
+    - ExampleSans-Bold.ttf
+fallback_fonts:
+  - ExampleSymbols.ttf
+----
+
+Pass the manifest to every conversion with `--font-manifest`. The loop names the file in the message, so a failure does not hide which file needs attention.
+
+[source,sh]
+----
+mkdir -p out
+for file in figures/*.svg; do
+  eikogram-svg -f png --width 1200 --font-manifest fonts/manifest.yml \
+    -o "out/$(basename "$file" .svg).png" "$file" ||
+    echo "conversion failed: $file"
+done
+----
+
+`--font-manifest` is valid only with `-f png`, and it cannot be combined with `--font` or `--fallback-font`. A manifest that is missing, is not valid YAML, or names a font file that does not exist makes the command exit with status 4. The message names the manifest path when the manifest itself is missing or invalid, and names only the font path when a font file is missing.
+
+The same pipeline in Ruby loads the manifest once and passes it to `to_png`:
+
+[source,ruby]
+----
+require "eikogram/svg"
+require "fileutils"
+
+FileUtils.mkdir_p("out")
+manifest = Eikogram::Svg::FontManifest.load("fonts/manifest.yml")
+
+Dir["figures/*.svg"].each do |file|
+  target = "out/#{File.basename(file, '.svg')}.png"
+  Eikogram::Svg::Svg.from_path(file)
+    .to_png(font_manifest: manifest, profile: { width: 1200 })
+    .write(target)
+rescue Eikogram::Svg::Error => e
+  warn "could not convert #{file}: #{e.message}"
+end
+----
+
+== Measure a pinned corpus
+
+`rake bench CORPUS=dir` converts every file of a corpus once and writes a report. The corpus is pinned by a `sha256sum` manifest, so the numbers of two runs describe the same input.
+
+Run the commands from the repository root:
+
+[source,sh]
+----
+cd corpus && sha256sum *.svg > corpus.sha256 && cd ..
+bundle exec rake bench CORPUS=corpus
+----
+
+The command first checks every file against `corpus/corpus.sha256`. A missing file, a changed file or a malformed line stops the run before any conversion, with a message that names the file. Then it converts each file once, writes `bench/report.json`, and prints one line per file followed by the count of files that passed or went over budget.
+
+[source,text]
+----
+corpus/figure-1.svg     12.431 ms      48210 objects  pass
+1 pass, 0 over budget
+Report written to bench/report.json
+----
+
+The report uses the `eikogram-bench-summary/1` format that `bench/summary.schema.json` defines. If one file cannot be converted the run fails and names every such file, and no report is written.
+
+== See also
+
+* link:../../reference/cli/[Command-line reference] lists every option and exit status.
+* link:../../reference/api/[Ruby API reference] documents `FontManifest` and `Svg#to_png`.
+* link:../../reference/png/[PNG output] states the font contract.
