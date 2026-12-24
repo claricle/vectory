@@ -4,6 +4,7 @@ require "digest"
 require "leptris"
 require "eikogram-pdf"
 require "stringio"
+require_relative "loss_report"
 require_relative "geometry"
 require_relative "paint"
 require_relative "compositing"
@@ -19,6 +20,8 @@ module Eikogram
           "in" => 72.0, "cm" => 72.0 / 2.54, "mm" => 72.0 / 25.4,
           "q" => 72.0 / 101.6
         }.freeze
+        # The elements draw handles; LossReport declares every other one.
+        DRAWN = (%w[g text] + Geometry::SHAPES.to_a).freeze
         NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
         LENGTH = /\A(#{NUMBER})([a-z]*)\z/i
 
@@ -167,10 +170,18 @@ module Eikogram
           canvas = page_canvas(document, width, height)
           canvas.concat(1, 0, 0, -1, 0, height)
           draw_svg(canvas, width, height) if svg_namespace?(svg_root)
-          Pdf.from_content(write(document))
+          pdf = Pdf.from_content(write(document))
+          pdf.losses = losses
+          pdf
         end
 
         private
+
+        def losses
+          return LossReport.new unless svg_namespace?(svg_root)
+
+          LossReport.scan(svg_root, ->(element) { svg_namespace?(element) })
+        end
 
         def page_canvas(document, width, height)
           bounds = [0, 0, width, height]
@@ -210,7 +221,7 @@ module Eikogram
         end
 
         def draw(element, canvas, inherited)
-          return unless %w[g text].include?(element.name) || Geometry::SHAPES.include?(element.name)
+          return unless DRAWN.include?(element.name)
           return unless svg_namespace?(element)
 
           canvas.draw_element do
