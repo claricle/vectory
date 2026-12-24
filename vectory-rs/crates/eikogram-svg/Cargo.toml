@@ -1,6 +1,6 @@
 [package]
 name = "eikogram-svg"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 license = "BSD-2-Clause"
 repository = "https://github.com/eikogram/eikogram-svg-ruby"
@@ -8,6 +8,13 @@ description = "The claricle SVG model: byte-faithful decode and serialize + the 
 
 [lib]
 name = "eikogram_svg"
+
+[features]
+# The gradient/alpha paint lane of the projection (eikogram/eikogram-svg-ruby#178):
+# gradient ingest/emission and the opacity attributes. Off by default with
+# the `eikogram` super-model's own `gradients` feature; flipping the default
+# needs the coordinated format-crate wave and an owner version decision.
+gradients = ["eikogram/gradients"]
 
 [dependencies]
 eikogram = { path = "../eikogram", version = "0.1.0" }

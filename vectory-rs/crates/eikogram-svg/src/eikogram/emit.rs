@@ -46,6 +46,12 @@ struct Emitter<'a> {
     /// Open group elements, innermost last; the next node lands in the
     /// innermost open group, or the root when empty.
     containers: Vec<Element>,
+    /// Emitted gradient definitions: the gradient value and its assigned
+    /// id, deduplicated by value in first-use order.
+    #[cfg(feature = "gradients")]
+    gradients: Vec<(eikogram::Gradient, String)>,
+    #[cfg(feature = "gradients")]
+    next_gradient_id: u32,
 }
 
 impl<'a> Emitter<'a> {
@@ -74,6 +80,10 @@ impl<'a> Emitter<'a> {
             canvas,
             root: svg,
             containers: Vec::new(),
+            #[cfg(feature = "gradients")]
+            gradients: Vec::new(),
+            #[cfg(feature = "gradients")]
+            next_gradient_id: 1,
         }
     }
 
@@ -328,7 +338,8 @@ impl<'a> Emitter<'a> {
         // fragment's trailing space doubles the cap/join extras; the clip
         // fragment carries its own leading space.
         if let Some(fill) = &paint.fill {
-            apply_raw_fill(&mut element, fill);
+            let value = self.raw_fill_value(fill);
+            element.set_attribute("fill", &value);
             set_lead(&mut element, "fill", painted_fill_lead(Some(fill)));
         }
         if let Some(stroke) = &paint.stroke {
@@ -342,6 +353,8 @@ impl<'a> Emitter<'a> {
         if paint.stroke.is_none() {
             element.set_attribute("stroke", "none");
         }
+        #[cfg(feature = "gradients")]
+        apply_opacity_attributes(&mut element, paint);
         self.push_element(element);
         self.push_text("\n");
     }
@@ -362,7 +375,8 @@ impl<'a> Emitter<'a> {
                 // Paint lands at the closing action: fill first when both
                 // paints are present.
                 if let Some(fill) = &paint.fill {
-                    apply_raw_fill(&mut element, fill);
+                    let value = self.raw_fill_value(fill);
+                    element.set_attribute("fill", &value);
                     set_lead(&mut element, "fill", painted_fill_lead(Some(fill)));
                 }
                 if let Some(stroke) = &paint.stroke {
@@ -374,6 +388,8 @@ impl<'a> Emitter<'a> {
                 if paint.stroke.is_none() {
                     element.set_attribute("stroke", "none");
                 }
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 self.push_element(element);
                 self.push_text("\n");
             }
@@ -387,7 +403,8 @@ impl<'a> Emitter<'a> {
                     apply_raw_stroke(&mut element, stroke, true);
                 }
                 if let Some(fill) = &paint.fill {
-                    apply_raw_fill(&mut element, fill);
+                    let value = self.raw_fill_value(fill);
+                    element.set_attribute("fill", &value);
                     set_lead(&mut element, "fill", painted_fill_lead(Some(fill)));
                 }
                 if paint.fill.is_none() {
@@ -397,6 +414,8 @@ impl<'a> Emitter<'a> {
                     element.set_attribute("stroke", "none");
                 }
                 set_lead(&mut element, "clip-path", 2);
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 self.push_element(element);
                 self.push_text("\n");
             }
@@ -412,7 +431,8 @@ impl<'a> Emitter<'a> {
                     apply_raw_stroke(&mut element, stroke, true);
                 }
                 if let Some(fill) = &paint.fill {
-                    apply_raw_fill(&mut element, fill);
+                    let value = self.raw_fill_value(fill);
+                    element.set_attribute("fill", &value);
                     set_lead(&mut element, "fill", painted_fill_lead(Some(fill)));
                 }
                 if paint.fill.is_none() {
@@ -422,6 +442,8 @@ impl<'a> Emitter<'a> {
                     element.set_attribute("stroke", "none");
                 }
                 set_lead(&mut element, "clip-path", 2);
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 self.push_element(element);
                 self.push_text("\n");
             }
@@ -430,7 +452,8 @@ impl<'a> Emitter<'a> {
                 apply_clip_raw(&mut element, paint.clip);
                 element.set_attribute("d", &path_d(geometry));
                 if let Some(fill) = &paint.fill {
-                    apply_raw_fill(&mut element, fill);
+                    let value = self.raw_fill_value(fill);
+                    element.set_attribute("fill", &value);
                     set_lead(&mut element, "fill", painted_fill_lead(Some(fill)));
                 }
                 if let Some(stroke) = &paint.stroke {
@@ -443,6 +466,8 @@ impl<'a> Emitter<'a> {
                     element.set_attribute("stroke", "none");
                 }
                 set_lead(&mut element, "clip-path", 2);
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 self.push_element(element);
                 self.push_text("\n");
             }
@@ -462,6 +487,8 @@ impl<'a> Emitter<'a> {
                     element.set_attribute("stroke", "none");
                 }
                 set_lead(&mut element, "clip-path", 2);
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 self.push_element(element);
                 self.push_text("\n");
             }
@@ -469,27 +496,13 @@ impl<'a> Emitter<'a> {
                 let mut element = Element::new("path");
                 // Attribute-map order: fill, clip, stroke, width, extras, d last.
                 match &paint.fill {
-                    Some(eikogram::Fill {
-                        style: eikogram::FillStyle::None,
-                    }) => {
+                    Some(fill) => {
+                        let value = self.attrmap_fill_value(fill);
+                        element.set_attribute("fill", &value);
+                    }
+                    None => {
                         element.set_attribute("fill", "none");
                     }
-                    Some(eikogram::Fill {
-                        style: eikogram::FillStyle::HatchRef { id },
-                    }) => {
-                        element.set_attribute("fill", &format!("url(#{id})"));
-                    }
-                    Some(eikogram::Fill {
-                        style: eikogram::FillStyle::Solid { color },
-                    }) => {
-                        element.set_attribute("fill", &rgb_hex(*color));
-                    }
-                    Some(eikogram::Fill {
-                        style: eikogram::FillStyle::PatternRef { id },
-                    }) => {
-                        element.set_attribute("fill", &format!("url(#{id})"));
-                    }
-                    None => element.set_attribute("fill", "none"),
                 }
                 apply_clip(&mut element, paint.clip);
                 match &paint.stroke {
@@ -506,6 +519,8 @@ impl<'a> Emitter<'a> {
                     }
                     None => {}
                 }
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 element.set_attribute("d", &path_d(geometry));
                 self.push_element(element);
                 // No newline: the attribute-map family continues in-stream.
@@ -515,10 +530,24 @@ impl<'a> Emitter<'a> {
                 let style = match &paint.fill {
                     Some(eikogram::Fill {
                         style: eikogram::FillStyle::Solid { color },
+                        ..
                     }) => format!("fill:{}", rgb_hex_lower(*color)),
                     _ => String::new(),
                 };
                 element.set_attribute("style", &style);
+                // A gradient is not expressible in the style fragment, so the
+                // paint rides the fill attribute instead.
+                #[cfg(feature = "gradients")]
+                if let Some(eikogram::Fill {
+                    style: eikogram::FillStyle::Gradient(gradient),
+                    ..
+                }) = &paint.fill
+                {
+                    let id = self.ensure_gradient(gradient);
+                    element.set_attribute("fill", &format!("url(#{id})"));
+                }
+                #[cfg(feature = "gradients")]
+                apply_opacity_attributes(&mut element, paint);
                 // The reference's d closes with a bare `Z` (no trailing
                 // space), so the close rides the arrangement.
                 let mut d = path_d(geometry);
@@ -664,6 +693,130 @@ impl<'a> Emitter<'a> {
         self.push_element(element);
         // No newline.
     }
+
+    /// Returns the id of a gradient definition, emitting its `<defs>` block
+    /// into the current container on first use — ahead of the element that
+    /// references it (identical gradients share one definition).
+    #[cfg(feature = "gradients")]
+    fn ensure_gradient(&mut self, gradient: &eikogram::Gradient) -> String {
+        if let Some((_, id)) = self.gradients.iter().find(|(value, _)| value == gradient) {
+            return id.clone();
+        }
+        let id = format!("grad-{}", self.next_gradient_id);
+        self.next_gradient_id += 1;
+        let mut defs = Element::new("defs");
+        defs.children
+            .push(Node::Element(gradient_element(&id, gradient)));
+        self.push_element(defs);
+        self.push_text("\n");
+        self.gradients.push((gradient.clone(), id.clone()));
+        id
+    }
+
+    /// The `fill` attribute value of the raw paint families (fill_draw). The
+    /// solid fill's leading space is the reference fill-rule quirk; a
+    /// gradient's definition is ensured here, ahead of the element that
+    /// references it.
+    fn raw_fill_value(&mut self, fill: &eikogram::Fill) -> String {
+        match &fill.style {
+            eikogram::FillStyle::None => "none".to_string(),
+            eikogram::FillStyle::Solid { color } => rgb_hex(*color),
+            eikogram::FillStyle::PatternRef { id } => format!("#{id}"),
+            eikogram::FillStyle::HatchRef { id } => format!("url(#{id})"),
+            #[cfg(feature = "gradients")]
+            eikogram::FillStyle::Gradient(gradient) => {
+                let id = self.ensure_gradient(gradient);
+                format!("url(#{id})")
+            }
+        }
+    }
+
+    /// The `fill` attribute value of the attribute-map family (both pattern
+    /// reference forms spell `url(#…)`).
+    fn attrmap_fill_value(&mut self, fill: &eikogram::Fill) -> String {
+        match &fill.style {
+            eikogram::FillStyle::None => "none".to_string(),
+            eikogram::FillStyle::Solid { color } => rgb_hex(*color),
+            eikogram::FillStyle::PatternRef { id } | eikogram::FillStyle::HatchRef { id } => {
+                format!("url(#{id})")
+            }
+            #[cfg(feature = "gradients")]
+            eikogram::FillStyle::Gradient(gradient) => {
+                let id = self.ensure_gradient(gradient);
+                format!("url(#{id})")
+            }
+        }
+    }
+}
+
+/// Builds one gradient definition element (`linearGradient` /
+/// `radialGradient`) with its stops.
+#[cfg(feature = "gradients")]
+fn gradient_element(id: &str, gradient: &eikogram::Gradient) -> Element {
+    let mut element = Element::new(match gradient.kind {
+        eikogram::GradientKind::Linear { .. } => "linearGradient",
+        eikogram::GradientKind::Radial { .. } => "radialGradient",
+    });
+    element.set_attribute("id", id);
+    match &gradient.kind {
+        eikogram::GradientKind::Linear { start, end } => {
+            element.set_attribute("x1", &fmt4(start.x));
+            element.set_attribute("y1", &fmt4(start.y));
+            element.set_attribute("x2", &fmt4(end.x));
+            element.set_attribute("y2", &fmt4(end.y));
+        }
+        eikogram::GradientKind::Radial {
+            center,
+            radius,
+            focal,
+            focal_radius,
+        } => {
+            element.set_attribute("cx", &fmt4(center.x));
+            element.set_attribute("cy", &fmt4(center.y));
+            element.set_attribute("r", &fmt4(*radius));
+            if let Some(focal) = focal {
+                element.set_attribute("fx", &fmt4(focal.x));
+                element.set_attribute("fy", &fmt4(focal.y));
+            }
+            if let Some(focal_radius) = focal_radius {
+                element.set_attribute("fr", &fmt4(*focal_radius));
+            }
+        }
+    }
+    if gradient.units == eikogram::GradientUnits::UserSpaceOnUse {
+        element.set_attribute("gradientUnits", "userSpaceOnUse");
+    }
+    match gradient.spread {
+        eikogram::GradientSpread::Pad => {}
+        eikogram::GradientSpread::Reflect => element.set_attribute("spreadMethod", "reflect"),
+        eikogram::GradientSpread::Repeat => element.set_attribute("spreadMethod", "repeat"),
+    }
+    if let Some(transform) = &gradient.transform {
+        let mut value = String::from("matrix(");
+        append_fmt4(&mut value, transform.m11);
+        value.push(' ');
+        append_fmt4(&mut value, transform.m12);
+        value.push(' ');
+        append_fmt4(&mut value, transform.m21);
+        value.push(' ');
+        append_fmt4(&mut value, transform.m22);
+        value.push(' ');
+        append_fmt4(&mut value, transform.dx);
+        value.push(' ');
+        append_fmt4(&mut value, transform.dy);
+        value.push(')');
+        element.set_attribute("gradientTransform", &value);
+    }
+    for stop in &gradient.stops {
+        let mut stop_element = Element::new("stop");
+        stop_element.set_attribute("offset", &fmt4(stop.offset));
+        stop_element.set_attribute("stop-color", &rgb_hex(stop.color));
+        if stop.alpha != 1.0 {
+            stop_element.set_attribute("stop-opacity", &fmt4(f64::from(stop.alpha)));
+        }
+        element.children.push(Node::Element(stop_element));
+    }
+    element
 }
 
 /// The linear form of path geometry: `M x,y L x,y C ... Z ` with the
@@ -735,33 +888,33 @@ fn set_lead(element: &mut Element, name: &str, lead: u8) {
     }
 }
 
-/// The raw-stream fill attachment (fill_draw): the solid fill's leading
-/// space is the reference fill-rule quirk.
-fn apply_raw_fill(element: &mut Element, fill: &eikogram::Fill) {
-    match &fill.style {
-        eikogram::FillStyle::None => element.set_attribute("fill", "none"),
-        eikogram::FillStyle::Solid { color } => {
-            // The leading space is emitted by appending the fill attribute
-            // after a spacing-only pseudo-entry; in the DOM model it lands
-            // as a single separator space, which the quirk normalization
-            // produces on the reference side too.
-            element.set_attribute("fill", &rgb_hex(*color));
-        }
-        eikogram::FillStyle::PatternRef { id } => {
-            element.set_attribute("fill", &format!("#{id}"));
-        }
-        eikogram::FillStyle::HatchRef { id } => {
-            element.set_attribute("fill", &format!("url(#{id})"));
-        }
-    }
-}
-
 /// The painted-fill lead: the SOLID branch's fill-rule pseudo-entry makes
 /// two spaces; the NULL branch's bare `fill="none"` makes one.
 fn painted_fill_lead(fill: Option<&eikogram::Fill>) -> u8 {
     match fill.map(|f| &f.style) {
         Some(eikogram::FillStyle::Solid { .. } | eikogram::FillStyle::PatternRef { .. }) => 2,
+        #[cfg(feature = "gradients")]
+        Some(eikogram::FillStyle::Gradient(_)) => 2,
         _ => 1,
+    }
+}
+
+/// Applies the paint's opacity attributes: `fill-opacity`, `stroke-opacity`,
+/// and the run-level `opacity` (only those below the opaque default).
+#[cfg(feature = "gradients")]
+fn apply_opacity_attributes(element: &mut Element, paint: &PathPaint) {
+    if let Some(fill) = &paint.fill {
+        if fill.opacity != 1.0 {
+            element.set_attribute("fill-opacity", &fmt4(f64::from(fill.opacity)));
+        }
+    }
+    if let Some(Stroke::Solid { opacity, .. }) = &paint.stroke {
+        if *opacity != 1.0 {
+            element.set_attribute("stroke-opacity", &fmt4(f64::from(*opacity)));
+        }
+    }
+    if paint.opacity != 1.0 {
+        element.set_attribute("opacity", &fmt4(f64::from(paint.opacity)));
     }
 }
 
@@ -784,6 +937,7 @@ fn apply_raw_stroke(element: &mut Element, stroke: &Stroke, quirk_leads: bool) {
             dash,
             cap,
             join,
+            ..
         } => {
             element.set_attribute("stroke", &rgb_hex(*color));
             apply_width(element, width);
@@ -835,6 +989,7 @@ fn apply_attrmap_stroke(element: &mut Element, stroke: &Stroke) {
         dash,
         cap,
         join,
+        ..
     } = stroke
     else {
         return;

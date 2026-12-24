@@ -26,6 +26,15 @@
 //!     arcs (with the mapped-origin recoveries), direct blits;
 //!   * the canonical text facts — the recovered escapement, alignment, and
 //!     native grid values, with the finer device mapping.
+//!   * gradient fills and opacity (the `gradients` feature) —
+//!     `<linearGradient>` / `<radialGradient>`
+//!     definitions resolve (stops with colour and alpha, `gradientUnits`,
+//!     `spreadMethod`, `gradientTransform`, and `href` inheritance) into the
+//!     drawing's gradient fills, and `fill-opacity` / `stroke-opacity` /
+//!     `opacity` into the paint's opacity fields. A run whose paint the
+//!     device paint cannot carry — a gradient fill, or any opacity below
+//!     1.0 — also carries the normalized `PathPaint`; the ordinary opaque
+//!     solid runs keep the ingest's device-paint-only shape.
 //!
 //! * **from drawing** — [`FromDrawing`] for the SVG model document (and
 //!   [`drawing_to_document`] / [`drawing_to_svg`] /
@@ -45,7 +54,10 @@
 //!   attribute-map families;
 //! * element families — calibrated/placed images, region and contour paths,
 //!   deferred paths, text runs with their attribute sequence, clip and
-//!   pattern definitions, transform groups;
+//!   pattern definitions, transform groups; with the `gradients` feature,
+//!   gradient definitions (a `<defs>` block emitted ahead of the first
+//!   referencing element, deduplicated by value) and the paint's opacity
+//!   fields as `fill-opacity` / `stroke-opacity` / `opacity` when below 1.0;
 //! * the documented quirk set — the wide tag close of form-closed paths, the
 //!   whitespace-collapsed quirk sites (the SVG model declares those
 //!   non-representable and its fidelity tests normalize them on both
@@ -71,6 +83,8 @@ mod color;
 mod elements;
 mod emit;
 mod flattener;
+#[cfg(feature = "gradients")]
+mod gradient;
 mod hints;
 mod ingest;
 mod number;

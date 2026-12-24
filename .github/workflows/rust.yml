@@ -36,11 +36,23 @@ jobs:
       - name: Check lints (eikogram raster feature)
         run: cargo clippy -p eikogram --features raster --all-targets --locked -- -D warnings
 
+      - name: Check lints (eikogram gradient/alpha vocabulary)
+        run: cargo clippy -p eikogram --features gradients,raster --all-targets --locked -- -D warnings
+
+      - name: Check lints (eikogram-svg gradients feature)
+        run: cargo clippy -p eikogram-svg --features gradients --all-targets --locked -- -D warnings
+
       - name: Run tests
         run: cargo test --workspace --locked
 
       - name: Run tests (eikogram raster feature)
         run: cargo test -p eikogram --features raster --locked
+
+      - name: Run tests (eikogram gradient/alpha vocabulary)
+        run: cargo test -p eikogram --features gradients,raster --locked
+
+      - name: Run tests (eikogram-svg gradients feature)
+        run: cargo test -p eikogram-svg --features gradients --locked
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

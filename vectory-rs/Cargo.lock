@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "eikogram"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "eikopixel",
  "tiny-skia",
@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "eikogram-svg"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "eikogram",
  "eikopixel",

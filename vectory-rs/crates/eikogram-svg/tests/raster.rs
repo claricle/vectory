@@ -119,3 +119,33 @@ fn svg_text_is_reported_as_a_loss() {
     let report = rasterize(&drawing, &RasterOptions::new(1.0)).expect_err("text is a loss");
     assert_eq!(report.entries()[0].code, "text");
 }
+
+#[cfg(feature = "gradients")]
+#[test]
+fn svg_fill_opacity_rasterizes_translucently() {
+    let source = concat!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">",
+        "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"#ff0000\" fill-opacity=\"0.5\"/>",
+        "</svg>"
+    );
+    let drawing = SvgSource::new(source).to_drawing().expect("projects");
+    let surface = rasterize(&drawing, &RasterOptions::new(1.0)).expect("faithful raster");
+    let [r, g, b, a] = pixel(&surface, 5, 5);
+    assert_eq!((r, g, b), (255, 0, 0));
+    assert!((a as i32 - 128).abs() <= 2, "half-opaque fill: {a}");
+}
+
+#[cfg(feature = "gradients")]
+#[test]
+fn svg_gradient_fill_is_reported_as_a_loss() {
+    let source = concat!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\">",
+        "<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#ff0000\"/>",
+        "<stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient></defs>",
+        "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"url(#g)\"/>",
+        "</svg>"
+    );
+    let drawing = SvgSource::new(source).to_drawing().expect("projects");
+    let report = rasterize(&drawing, &RasterOptions::new(1.0)).expect_err("gradients are loud");
+    assert_eq!(report.entries()[0].code, "gradient-fill");
+}

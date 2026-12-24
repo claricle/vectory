@@ -22,7 +22,10 @@
 //! * **geometry** — paths (move/line/cubic arc segments over f64 points,
 //!   y-down document pixels), rects, rounded rects, ellipses;
 //! * **painting** — fills (solid/none/pattern/hatch references), strokes
-//!   (resolved width, dash, caps, joins, miter limit), clip references;
+//!   (resolved width, dash, caps, joins, miter limit), clip references. The
+//!   `gradients` feature adds linear and radial gradient fills with
+//!   colour+alpha stops and the opacity fields on the fill, stroke, and run
+//!   paint (eikogram/eikogram-svg-ruby#178);
 //! * **text runs** — resolved placement, font identity, anchors, content;
 //! * **raster references** — embedded images as opaque payload handles (the
 //!   pixel data itself belongs to the raster side, claricle/emf#89).
@@ -57,6 +60,13 @@
 //! `eikopixel::Surface`. The feature is off by default so model-only
 //! consumers keep the crate's zero-dependency footprint.
 //!
+//! The optional `gradients` feature carries the gradient/alpha paint
+//! vocabulary: the `Gradient*` types, `FillStyle::Gradient`, and the
+//! opacity fields on [`Fill`], [`Stroke`], and [`PathPaint`]. It is
+//! off by default because the published format crates match the 0.1.x
+//! vocabulary exhaustively; with the feature off the public types, variants,
+//! fields, and behaviour are exactly those of `eikogram` 0.1.x.
+//!
 //! ## Boundaries
 //!
 //! Pure data; deterministic construction; zero format concepts. EMF mapping
@@ -79,6 +89,10 @@ pub use geometry::{CoordJoin, Matrix, PathGeometry, Segment};
 pub use paint::{
     Arrangement, Color, Dash, DeviceBrush, DevicePaint, DevicePen, Fill, FillStyle, HatchStyle,
     LineCap, LineJoin, PathPaint, Stroke, Width,
+};
+#[cfg(feature = "gradients")]
+pub use paint::{
+    Gradient, GradientKind, GradientPoint, GradientSpread, GradientStop, GradientUnits,
 };
 pub use projection::{FromDrawing, LossEntry, LossReport, ToDrawing};
 #[cfg(feature = "raster")]
