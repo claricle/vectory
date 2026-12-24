@@ -14,21 +14,23 @@ module Eikogram
       STATUS_SAME_FORMAT_ERROR = 7
 
       # Printed by --help, so every status the CLI can exit with is explained.
-      STATUS_MEANINGS = {
-        STATUS_SUCCESS => "success",
-        STATUS_UNKNOWN_ERROR => "usage error (unknown option, wrong number of " \
-                                "arguments), or an unclassified failure",
-        STATUS_UNSUPPORTED_INPUT_FORMAT_ERROR => "the input format is not supported, " \
-                                                 "or cannot be detected",
-        STATUS_UNSUPPORTED_OUTPUT_FORMAT_ERROR => "the output format is not supported",
-        STATUS_CONVERSION_ERROR => "the input could not be converted, including " \
-                                   "PNG-only options with a non-PNG output format, " \
-                                   "or a published file failed conformance",
-        STATUS_SYSTEM_CALL_ERROR => "the input or a font file cannot be read, the " \
-                                    "output cannot be written, or the platform has " \
-                                    "no PNG renderer",
-        STATUS_SAME_FORMAT_ERROR => "the input and output formats are the same",
-      }.freeze
+      STATUS_MEANINGS = Ractor.make_shareable(
+        {
+          STATUS_SUCCESS => "success",
+          STATUS_UNKNOWN_ERROR => "usage error (unknown option, wrong number of " \
+                                  "arguments), or an unclassified failure",
+          STATUS_UNSUPPORTED_INPUT_FORMAT_ERROR => "the input format is not supported, " \
+                                                   "or cannot be detected",
+          STATUS_UNSUPPORTED_OUTPUT_FORMAT_ERROR => "the output format is not supported",
+          STATUS_CONVERSION_ERROR => "the input could not be converted, including " \
+                                     "PNG-only options with a non-PNG output format, " \
+                                     "or a published file failed conformance",
+          STATUS_SYSTEM_CALL_ERROR => "the input or a font file cannot be read, the " \
+                                      "output cannot be written, or the platform has " \
+                                      "no PNG renderer",
+          STATUS_SAME_FORMAT_ERROR => "the input and output formats are the same",
+        },
+      )
 
       MAP_ERROR_TO_STATUS = {
         Eikogram::Svg::ConversionError => STATUS_CONVERSION_ERROR,
@@ -36,9 +38,9 @@ module Eikogram
         Eikogram::Svg::SystemCallError => STATUS_SYSTEM_CALL_ERROR,
       }.freeze
 
-      VERSION_ARGUMENTS = %w[-v --version].freeze
-      HELP_FLAGS = %w[-h --help].freeze
-      HELP_ARGUMENTS = [*HELP_FLAGS, "help"].freeze
+      VERSION_ARGUMENTS = Ractor.make_shareable(%w[-v --version])
+      HELP_FLAGS = Ractor.make_shareable(%w[-h --help])
+      HELP_ARGUMENTS = Ractor.make_shareable([*HELP_FLAGS, "help"])
 
       DESCRIPTION = "Convert SVG images to PNG and PDF output".freeze
 
@@ -69,9 +71,11 @@ module Eikogram
       # PNG and PDF are output-only and no format converts to itself, so both the input
       # and the output format of a pair are always different. The specs check
       # this table against the conversion methods of the format classes.
-      SUPPORTED_CONVERSIONS = {
-        SupportedInputFormats::SVG => %w[png pdf].freeze,
-      }.freeze
+      SUPPORTED_CONVERSIONS = Ractor.make_shareable(
+        {
+          SupportedInputFormats::SVG => %w[png pdf].freeze,
+        },
+      )
 
       def self.exit_on_failure?
         false

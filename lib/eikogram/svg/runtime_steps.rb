@@ -17,26 +17,31 @@ module Eikogram
     # step means one entry in STEPS (and its FFI counterpart) — no dispatch
     # edit.
     module RuntimeSteps
-      STEPS = {
-        "graft_into" => ->(spec) {
-          SvgTransform.graft_into(host_content: require_field(spec, "host_content"))
+      # GLOBAL READ-ONLY: the step builders, built once and made shareable,
+      # so every Ractor builds from the same table (a worker Ractor reading
+      # an unshareable constant raises Ractor::IsolationError).
+      STEPS = Ractor.make_shareable(
+        {
+          "graft_into" => ->(spec) {
+            SvgTransform.graft_into(host_content: require_field(spec, "host_content"))
+          },
+          "disambiguate" => ->(spec) {
+            SvgTransform.disambiguate(index: require_field(spec, "index"),
+                                      duplicate_ids: spec.fetch("duplicate_ids", {}))
+          },
+          "suffix_classes" => ->(spec) {
+            SvgTransform.suffix_classes(index: require_field(spec, "index"))
+          },
+          "bind_namespaces" => ->(spec) {
+            namespaces = spec.fetch("namespaces", {})
+            SvgTransform.bind_namespaces(
+              bind: namespaces.fetch("bind", {}),
+              unbind: namespaces.fetch("unbind", []),
+              remap: namespaces.fetch("remap", {}),
+            )
+          },
         },
-        "disambiguate" => ->(spec) {
-          SvgTransform.disambiguate(index: require_field(spec, "index"),
-                                    duplicate_ids: spec.fetch("duplicate_ids", {}))
-        },
-        "suffix_classes" => ->(spec) {
-          SvgTransform.suffix_classes(index: require_field(spec, "index"))
-        },
-        "bind_namespaces" => ->(spec) {
-          namespaces = spec.fetch("namespaces", {})
-          SvgTransform.bind_namespaces(
-            bind: namespaces.fetch("bind", {}),
-            unbind: namespaces.fetch("unbind", []),
-            remap: namespaces.fetch("remap", {}),
-          )
-        },
-      }.freeze
+      )
 
       private_constant :STEPS
 

@@ -10,7 +10,7 @@ module Eikogram
         SHAPES = %w[rect circle ellipse line polyline polygon path].freeze
         NUMBER = /[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/
         KAPPA = 4 * (Math.sqrt(2) - 1) / 3
-        AXES = [[1, 0], [0, 1], [-1, 0], [0, -1]].freeze
+        AXES = Ractor.make_shareable([[1, 0], [0, 1], [-1, 0], [0, -1]])
         UNITS = { "" => 1, "px" => 1, "pt" => 4.0 / 3, "pc" => 16,
                   "in" => 96, "cm" => 96 / 2.54, "mm" => 96 / 25.4,
                   "q" => 96 / 101.6 }.freeze
@@ -153,12 +153,14 @@ module Eikogram
 
         # Unit-circle cubics avoid trigonometric noise at quarter-turn endpoints.
         class EllipseCurve
-          QUARTERS = [
-            [[1, 0], [1, KAPPA], [KAPPA, 1], [0, 1]],
-            [[0, 1], [-KAPPA, 1], [-1, KAPPA], [-1, 0]],
-            [[-1, 0], [-1, -KAPPA], [-KAPPA, -1], [0, -1]],
-            [[0, -1], [KAPPA, -1], [1, -KAPPA], [1, 0]],
-          ].freeze
+          QUARTERS = Ractor.make_shareable(
+            [
+              [[1, 0], [1, KAPPA], [KAPPA, 1], [0, 1]],
+              [[0, 1], [-KAPPA, 1], [-1, KAPPA], [-1, 0]],
+              [[-1, 0], [-1, -KAPPA], [-KAPPA, -1], [0, -1]],
+              [[0, -1], [KAPPA, -1], [1, -KAPPA], [1, 0]],
+            ],
+          )
 
           def initialize(canvas, center, radii)
             @canvas = canvas
@@ -443,8 +445,10 @@ module Eikogram
         end
 
         class Transform
-          ARITIES = { "matrix" => [6], "translate" => [1, 2], "scale" => [1, 2],
-                      "rotate" => [1, 3], "skewX" => [1], "skewY" => [1] }.freeze
+          ARITIES = Ractor.make_shareable(
+            { "matrix" => [6], "translate" => [1, 2], "scale" => [1, 2],
+              "rotate" => [1, 3], "skewX" => [1], "skewY" => [1] },
+          )
 
           OPERATIONS = { "matrix" => :matrix, "translate" => :translate,
                          "scale" => :scale, "rotate" => :rotate,

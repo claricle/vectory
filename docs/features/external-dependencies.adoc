@@ -89,6 +89,8 @@ No format conversion consults that engine. The conversion methods of the four ve
 
 The library is looked up in three places, which are the exact path that `EIKOGRAM_SVG_NATIVE_LIB` names, the `lib/eikogram/svg/native` directory of an installed platform gem, and the build directory of a working checkout. A library that is absent is the designed fallback in `auto` mode, and a library that is present but fails to load raises an error rather than selecting Ruby silently.
 
+The compiled engine opens in the main Ractor only, because the Fiddle library that binds it refuses to run in a worker Ractor. A worker Ractor therefore has no compiled engine of its own: `auto` dispatches it to Ruby, and `native`, or a profile that exists in the compiled engine only, raises `Eikogram::Svg::Runtime::EngineUnavailableError` with a message that names the Ractor as the reason. The engine a Ractor selected is recorded in the context of that Ractor (`Eikogram::Svg.context`), together with the configuration and the logger.
+
 == What the gem reads from the environment
 
 Eikogram::Svg reads three environment variables, and the following table states the effect of each.

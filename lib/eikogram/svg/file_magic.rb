@@ -1,18 +1,20 @@
 module Eikogram
   module Svg
     class FileMagic
+      # GLOBAL READ-ONLY: the magic bytes every Ractor reads (frozen, so
+      # shareable).
       EPS_30_MAGIC = "\x25\x21\x50\x53\x2d\x41\x64\x6f\x62\x65\x2d\x33\x2e\x30" \
                      "\x20\x45\x50\x53\x46\x2d\x33\x2e\x30"
-        .force_encoding("BINARY") # "%!PS-Adobe-3.0 EPSF-3.0"
+        .force_encoding("BINARY").freeze # "%!PS-Adobe-3.0 EPSF-3.0"
 
       EPS_31_MAGIC = "\x25\x21\x50\x53\x2d\x41\x64\x6f\x62\x65\x2d\x33\x2e\x31" \
                      "\x20\x45\x50\x53\x46\x2d\x33\x2e\x30"
-        .force_encoding("BINARY") # "%!PS-Adobe-3.1 EPSF-3.0"
+        .force_encoding("BINARY").freeze # "%!PS-Adobe-3.1 EPSF-3.0"
 
       PS_MAGIC = "\x25\x21\x50\x53\x2d\x41\x64\x6f\x62\x65\x2d\x33\x2e\x30"
-        .force_encoding("BINARY") # "%!PS-Adobe-3.0"
+        .force_encoding("BINARY").freeze # "%!PS-Adobe-3.0"
 
-      EMF_MAGIC = "\x01\x00\x00\x00".force_encoding("BINARY")
+      EMF_MAGIC = "\x01\x00\x00\x00".force_encoding("BINARY").freeze
 
       PNG_MAGIC = "\x89PNG\r\n\x1a\n".b.freeze
 
