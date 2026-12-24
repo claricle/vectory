@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "pdfrb"
+require "eikogram-pdf"
 require "eikogram/svg/pdf/renderer"
 
 RSpec.describe Eikogram::Svg::Pdf::LossReport do
