@@ -39,7 +39,11 @@ RSpec.describe Eikogram::Svg::Pdf::Renderer do # rubocop:disable RSpec/SpecFileP
       def paint_path(**)
         @painted = (@painted || 0) + 1
       end
-    end.new
+    end.new(resources: page.resources, document: page.document)
+    # The renderer emits `/GS1 gs` (group opacity) and `/Group1 Do` (the
+    # group form); eikogram-pdf >= 0.8.15 records ExtGStateUnavailable /
+    # XObjectUnavailable for a `gs`/`Do` the processor cannot resolve, so
+    # the walk hands it the page's resources and the owning document.
     processor.process(page.decoded_content, page: page)
     processor
   end
