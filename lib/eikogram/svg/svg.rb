@@ -78,16 +78,24 @@ module Eikogram
         SvgInputPolicy.validate!(content)
         # non-root node inserts the xml tag which breaks markup when placed in
         # another xml document
-        document = begin
-          Leptris::XML.parse(content).root
-        rescue Leptris::XML::ParseError
-          nil
-        end
+        document = parse_root(content)
         unless document
           raise ParsingError, "Could not parse '#{content&.slice(0, 30)}'"
         end
 
         @content = document.to_xml
+      end
+
+      # Recent Leptris versions recover malformed XML by default; a document
+      # the parser had to repair is not a readable SVG (the same guard as
+      # SvgClassSuffixer#parse). Returns nil when the content is not readable.
+      def parse_root(content)
+        doc = Leptris::XML.parse(content)
+        return nil if doc.respond_to?(:errors) && !doc.errors.empty?
+
+        doc.root
+      rescue Leptris::XML::ParseError
+        nil
       end
     end
   end
