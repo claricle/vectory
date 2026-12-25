@@ -70,13 +70,22 @@ jobs:
       # upstream oxidize-rb/rb-sys#816 is rc1 only, so the action swaps in
       # rake-compiler-dock 1.13.0.rc2 and rebuilds the rb-sys image on the
       # rc2 base (Ruby 4.1 support).
+      #
+      # ruby-versions feeds RUBY_CC_VERSION inside the dock (rb-sys-dock
+      # --ruby-versions); the vendored claricle-ffi cdylib is
+      # Ruby-ABI-independent (Fiddle-loaded) and native.rake reads no
+      # RUBY_CC_VERSION, so the platform gem is the same for every Ruby.
+      # 4.1 is listed so the lane declares the same Ruby set as the fleet
+      # (3.4 + 4.1) and its rake build runs under the rc2 image's default
+      # Ruby 4.1. The gem's Ruby code on 4.1 is gated by rake.yml's shared
+      # metanorma/ci matrix (also 4.1).
       - uses: ./.github/actions/cross-gem-rc2
         id: cross-gem
         env:
           EIKOGRAM_SVG_VENDOR_CDYLIB: "1"
         with:
           platform: ${{ matrix.platform }}
-          ruby-versions: "3.4"
+          ruby-versions: "3.4,4.1"
 
       - uses: actions/upload-artifact@v4
         with:
