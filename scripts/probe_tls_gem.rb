@@ -29,7 +29,7 @@ def current_teb
   )
   thread = Fiddle::Function.new(K32["GetCurrentThread"], [], Fiddle::TYPE_VOIDP).call
   buf = Fiddle::Pointer.malloc(0x30, Fiddle::RUBY_FREE)
-  status = query.call(thread, 0, buf.to_ptr, 0x30, 0)
+  status = query.call(thread, 0, buf, 0x30, 0)
   raise "NtQueryInformationThread => #{status}" unless status.zero?
   buf[8, 8].unpack1("Q")
 end
