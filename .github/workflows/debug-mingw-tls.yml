@@ -51,7 +51,7 @@ jobs:
           echo "dylib=$dylib"
           ruby scripts/probe_tls.rb "$dylib"
 
-      - name: Probe TLS state (gem sequence: roundtrip then pipeline)
+      - name: "Probe TLS state (gem sequence: roundtrip then pipeline)"
         shell: bash
         run: |
           set -euo pipefail
