@@ -4,6 +4,8 @@
 # pipeline).
 require "fiddle"
 
+$stdout.sync = true
+
 def rd(addr, n)
   Fiddle::Pointer.new(addr)[0, n]
 end

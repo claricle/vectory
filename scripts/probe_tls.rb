@@ -7,6 +7,8 @@
 # Usage: ruby probe_tls.rb <claricle_ffi.dll> [<tls_index_rva>]
 require "fiddle"
 
+$stdout.sync = true
+
 dll = ARGV.fetch(0)
 tls_index_rva = Integer(ARGV[1] || "0x9550fc", 16)
 
