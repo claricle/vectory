@@ -1,0 +1,69 @@
+# Scratch diagnostic for eikogram/eikogram-svg-ruby#207 (branch-only, deleted
+# after the investigation): drop the failing x64-mingw-ucrt artifact on a
+# Windows runner and dump the thread's static-TLS state around the Fiddle
+# load, then reproduce the segfault.
+name: debug-mingw-tls
+
+on:
+  push:
+    branches:
+      - debug/mingw-tls-probe
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+
+      - name: Fetch the failing x64-mingw-ucrt gem artifact (run 51958765730)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 51958765730 -R "${{ github.repository }}" \
+            -n cross-gem-x64-mingw-ucrt -D pkg
+          ls -la pkg
+
+      - name: Install the platform gem and the smoke's extra gems
+        shell: bash
+        run: |
+          set -euo pipefail
+          gem install --no-document pkg/eikogram-svg-*-x64-mingw-ucrt.gem
+          gem install --no-document -v "~> 0.1.7" canon
+          gem install --no-document rainbow
+
+      - name: Probe TLS state (bare Fiddle load)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dylib=$(ruby -r eikogram-svg -e 'puts Eikogram::Svg::Native.library_path')
+          echo "dylib=$dylib"
+          ruby scripts/probe_tls.rb "$dylib"
+
+      - name: Probe TLS state (gem sequence: roundtrip then pipeline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export EIKOGRAM_SVG_NATIVE_LIB=$(ruby -r eikogram-svg -e 'puts Eikogram::Svg::Native.library_path')
+          ruby scripts/probe_tls_gem.rb || echo "probe_tls_gem exited $?"
+
+      - name: Smoke (expect segfault)
+        shell: bash
+        run: |
+          set -uo pipefail
+          dylib=$(ruby -r eikogram-svg -e 'puts Eikogram::Svg::Native.library_path')
+          ruby scripts/smoke_native.rb "$dylib" \
+            spec/fixtures/svg_transform/pipeline_inputs/selected.svg \
+            spec/fixtures/svg_transform/pipeline_inputs/selected.svg
+          echo "smoke exit=$?"
