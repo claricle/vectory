@@ -67,3 +67,18 @@ jobs:
             spec/fixtures/svg_transform/pipeline_inputs/selected.svg \
             spec/fixtures/svg_transform/pipeline_inputs/selected.svg
           echo "smoke exit=$?"
+
+      - name: Swap in the binutils 2.46-built DLL (rustc 1.101.0) and probe/smoke
+        shell: bash
+        run: |
+          set -uo pipefail
+          dylib=$(ruby -r eikogram-svg -e 'puts Eikogram::Svg::Native.library_path')
+          cp tmp-debug/claricle_ffi-ld246.dll "$dylib"
+          sha256sum "$dylib" || true
+          export EIKOGRAM_SVG_NATIVE_LIB="$dylib"
+          export TLS_INDEX_RVA="0x9560fc"
+          ruby scripts/probe_tls_gem.rb || echo "probe_tls_gem(ld246) exited $?"
+          ruby scripts/smoke_native.rb "$dylib" \
+            spec/fixtures/svg_transform/pipeline_inputs/selected.svg \
+            spec/fixtures/svg_transform/pipeline_inputs/selected.svg
+          echo "smoke(ld246) exit=$?"

@@ -77,7 +77,7 @@ def install_veh
       teb = current_teb
       vec = u64(teb + 0x58)
       base = GMH.call("#{ENV.fetch("EIKOGRAM_SVG_NATIVE_LIB")}\0".encode("UTF-16LE")).to_i
-      idx = u32(base + 0x9550fc)
+      idx = u32(base + tls_index_rva)
       $stderr.puts "VEH: teb=0x#{teb.to_s(16)} tls_vector=0x#{vec.to_s(16)} " \
                    "base=0x#{base.to_s(16)} tls_index=#{idx}"
       if vec != 0
@@ -103,7 +103,7 @@ end
 VEH_KEEPALIVE = install_veh
 
 dylib = ENV.fetch("EIKOGRAM_SVG_NATIVE_LIB")
-tls_index_rva = 0x9550fc
+tls_index_rva = Integer(ENV.fetch("TLS_INDEX_RVA", "0x9550fc"), 16)
 tls_state("before require", dylib, tls_index_rva)
 
 require "eikogram/svg"
