@@ -76,10 +76,19 @@ def install_veh
       $stderr.puts "VEH: #{regs.join(' ')}"
       teb = current_teb
       vec = u64(teb + 0x58)
-      $stderr.puts "VEH: teb=0x#{teb.to_s(16)} tls_vector=0x#{vec.to_s(16)}"
+      base = GMH.call("#{ENV.fetch("EIKOGRAM_SVG_NATIVE_LIB")}\0".encode("UTF-16LE")).to_i
+      idx = u32(base + 0x9550fc)
+      $stderr.puts "VEH: teb=0x#{teb.to_s(16)} tls_vector=0x#{vec.to_s(16)} " \
+                   "base=0x#{base.to_s(16)} tls_index=#{idx}"
       if vec != 0
-        (0..12).each { |i| $stderr.puts "VEH:   slot[#{i}]=0x#{u64(vec + i * 8).to_s(16)}" }
+        (0..12).each do |i|
+          val = u64(vec + i * 8)
+          $stderr.puts "VEH:   slot[#{i}]=0x#{val.to_s(16)}#{i == idx ? "  <-- this module" : ""}"
+        end
       end
+      rsp = u64(ctx + 0x98)
+      st = (0...24).map { |i| "0x#{u64(rsp + i * 8).to_s(16)}" }
+      $stderr.puts "VEH: stack: #{st.join(' ')}"
     rescue => e
       $stderr.puts "VEH error: #{e.class}: #{e.message}"
     end
