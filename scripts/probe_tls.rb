@@ -23,7 +23,25 @@ def u32(addr)
 end
 
 ntdll = Fiddle::Handle.new("ntdll.dll")
-teb = Fiddle::Function.new(ntdll["NtCurrentTeb"], [], Fiddle::TYPE_VOIDP).call
+k32 = Fiddle::Handle.new("kernel32.dll")
+
+# x64 ntdll does not export NtCurrentTeb; ask the kernel for the current
+# thread's TEB via NtQueryInformationThread(ThreadBasicInformation).
+def current_teb(ntdll, k32)
+  query = Fiddle::Function.new(
+    ntdll["NtQueryInformationThread"],
+    [Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP,
+     Fiddle::TYPE_ULONG, Fiddle::TYPE_VOIDP],
+    Fiddle::TYPE_INT,
+  )
+  thread = Fiddle::Function.new(k32["GetCurrentThread"], [], Fiddle::TYPE_VOIDP).call
+  buf = Fiddle::Pointer.malloc(0x30, Fiddle::RUBY_FREE)
+  status = query.call(thread, 0, buf.to_ptr, 0x30, 0)
+  raise "NtQueryInformationThread => #{status}" unless status.zero?
+  buf[8, 8].unpack1("Q")
+end
+
+teb = current_teb(ntdll, k32)
 
 puts "teb               = 0x#{teb.to_s(16)}"
 puts "TLS vector before = 0x#{u64(teb + 0x58).to_s(16)}"

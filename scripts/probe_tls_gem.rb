@@ -18,8 +18,23 @@ end
 
 NTDLL = Fiddle::Handle.new("ntdll.dll")
 K32 = Fiddle::Handle.new("kernel32.dll")
-TEB = Fiddle::Function.new(NTDLL["NtCurrentTeb"], [], Fiddle::TYPE_VOIDP).call
 GMH = Fiddle::Function.new(K32["GetModuleHandleW"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
+
+def current_teb
+  query = Fiddle::Function.new(
+    NTDLL["NtQueryInformationThread"],
+    [Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP,
+     Fiddle::TYPE_ULONG, Fiddle::TYPE_VOIDP],
+    Fiddle::TYPE_INT,
+  )
+  thread = Fiddle::Function.new(K32["GetCurrentThread"], [], Fiddle::TYPE_VOIDP).call
+  buf = Fiddle::Pointer.malloc(0x30, Fiddle::RUBY_FREE)
+  status = query.call(thread, 0, buf.to_ptr, 0x30, 0)
+  raise "NtQueryInformationThread => #{status}" unless status.zero?
+  buf[8, 8].unpack1("Q")
+end
+
+TEB = current_teb
 
 def tls_state(label, dll, tls_index_rva)
   base = GMH.call(dll.encode("UTF-16LE") + "\x00\x00")
