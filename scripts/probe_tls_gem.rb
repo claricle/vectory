@@ -87,7 +87,7 @@ def install_veh
   end
   add = Fiddle::Function.new(K32["AddVectoredExceptionHandler"],
                              [Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
-  add.call(1, dump.to_ptr)
+  add.call(1, dump)
   dump
 end
 
