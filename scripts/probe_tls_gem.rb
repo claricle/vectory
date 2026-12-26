@@ -50,6 +50,49 @@ def tls_state(label, dll, tls_index_rva)
   end
 end
 
+
+# Install a vectored exception handler so the faulting RIP/registers and the
+# thread's TLS vector at fault time are printed before Ruby's crash report.
+def install_veh
+  dump = Fiddle::Closure::BlockCaller.new(Fiddle::TYPE_LONG, [Fiddle::TYPE_VOIDP]) do |eptr|
+    begin
+      rec = u64(eptr)
+      ctx = u64(eptr + 8)
+      code = u32(rec)
+      addr = u64(rec + 0x10)
+      nparams = u32(rec + 0x18)
+      info0 = u64(rec + 0x20)
+      info1 = u64(rec + 0x28)
+      $stderr.puts "VEH: code=0x#{code.to_s(16)} addr=0x#{addr.to_s(16)} " \
+                   "nparams=#{nparams} info0=#{info0} info1=0x#{info1.to_s(16)}"
+      regs = []
+      { "Rax" => 0x78, "Rcx" => 0x80, "Rdx" => 0x88, "Rbx" => 0x90,
+        "Rsp" => 0x98, "Rbp" => 0xa0, "Rsi" => 0xa8, "Rdi" => 0xb0,
+        "R8" => 0xb8, "R9" => 0xc0, "R10" => 0xc8, "R11" => 0xd0,
+        "R12" => 0xd8, "R13" => 0xe0, "R14" => 0xe8, "R15" => 0xf0,
+        "Rip" => 0xf8 }.each do |nm, off|
+        regs << "#{nm}=0x#{u64(ctx + off).to_s(16)}"
+      end
+      $stderr.puts "VEH: #{regs.join(' ')}"
+      teb = current_teb
+      vec = u64(teb + 0x58)
+      $stderr.puts "VEH: teb=0x#{teb.to_s(16)} tls_vector=0x#{vec.to_s(16)}"
+      if vec != 0
+        (0..12).each { |i| $stderr.puts "VEH:   slot[#{i}]=0x#{u64(vec + i * 8).to_s(16)}" }
+      end
+    rescue => e
+      $stderr.puts "VEH error: #{e.class}: #{e.message}"
+    end
+    0 # EXCEPTION_CONTINUE_SEARCH
+  end
+  add = Fiddle::Function.new(K32["AddVectoredExceptionHandler"],
+                             [Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
+  add.call(1, dump.to_ptr)
+  dump
+end
+
+VEH_KEEPALIVE = install_veh
+
 dylib = ENV.fetch("EIKOGRAM_SVG_NATIVE_LIB")
 tls_index_rva = 0x9550fc
 tls_state("before require", dylib, tls_index_rva)
