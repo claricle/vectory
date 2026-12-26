@@ -201,6 +201,36 @@ runs:
           sed -i 's|PATH="/usr/local/cargo/bin:$PATH"|PATH="/usr/local/cargo/bin:/xpack-mingw/bin:$PATH"|' "$dockerfile"
           sed -i 's|/usr/x86_64-w64-mingw32|/xpack-mingw/x86_64-w64-mingw32|g' "$dockerfile"
           sed -i 's|/xpack-mingw/x86_64-w64-mingw32/pkgconfig|/xpack-mingw/x86_64-w64-mingw32/lib/pkgconfig|' "$dockerfile"
+          # The image's xpack-mingw-w64-gcc 12.4.0-1 carries binutils 2.42:
+          # its ld emits base relocations for the TLS-offset relocations
+          # (SECTION/SECREL) that rustc >= 1.101's native-TLS windows-gnu
+          # accessors use, so the loader adds the image's ASLR delta to every
+          # `lea <offset>(%rax),%rax` displacement and the first thread_local
+          # access faults (eikogram/eikogram-svg-ruby#207). ld/PE stopped
+          # emitting them in binutils 2.44 (commit 72cd2c70); swap the
+          # toolchain for the 12.5.0-1 xpack release (GCC 12.5.0, binutils
+          # 2.45).
+          cat >> "$dockerfile" <<'DOCKER'
+
+        # eikogram-svg: xpack-mingw-w64-gcc 12.5.0-1 (binutils 2.45) replaces the
+        # base image's 12.4.0-1 (binutils 2.42). rustc 1.101's native TLS on
+        # windows-gnu needs ld/PE >= 2.44: older ld emits base relocations for the
+        # TLS-offset relocations of the thread_local accessors, and with ASLR the
+        # loader corrupts every offset (eikogram/eikogram-svg-ruby#207).
+        ARG TARGETPLATFORM
+        RUN bash -c 'set -e; \
+            case "${TARGETPLATFORM}" in \
+              ""|linux/amd64) DOWNLOAD_PLATFORM=x64 ;; \
+              linux/arm64) DOWNLOAD_PLATFORM=arm64 ;; \
+              *) echo "Unsupported platform ${TARGETPLATFORM}"; exit 1 ;; \
+            esac; \
+            wget -q "https://github.com/xpack-dev-tools/mingw-w64-gcc-xpack/releases/download/v12.5.0-1/xpack-mingw-w64-gcc-12.5.0-1-linux-${DOWNLOAD_PLATFORM}.tar.gz"; \
+            tar xf "xpack-mingw-w64-gcc-12.5.0-1-linux-${DOWNLOAD_PLATFORM}.tar.gz"; \
+            rm "xpack-mingw-w64-gcc-12.5.0-1-linux-${DOWNLOAD_PLATFORM}.tar.gz"; \
+            rm -rf /xpack-mingw; \
+            mv xpack-mingw-w64-gcc-12.5.0-1* /xpack-mingw; \
+            rm -rf /xpack-mingw/bin/i686-w64* /xpack-mingw/i686-w64* /xpack-mingw/lib/gcc/i686-w64*'
+        DOCKER
         fi
         # The image's default Ruby is 4.1: use the RubyGems/Bundler 4.1.1
         # the rb-sys branch pairs with it.
