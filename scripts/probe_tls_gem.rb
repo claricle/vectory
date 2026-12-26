@@ -77,7 +77,7 @@ def install_veh
       teb = current_teb
       vec = u64(teb + 0x58)
       base = GMH.call("#{ENV.fetch("EIKOGRAM_SVG_NATIVE_LIB")}\0".encode("UTF-16LE")).to_i
-      idx = u32(base + tls_index_rva)
+      idx = u32(base + Integer(ENV.fetch("TLS_INDEX_RVA", "0x9550fc"), 16))
       $stderr.puts "VEH: teb=0x#{teb.to_s(16)} tls_vector=0x#{vec.to_s(16)} " \
                    "base=0x#{base.to_s(16)} tls_index=#{idx}"
       if vec != 0
