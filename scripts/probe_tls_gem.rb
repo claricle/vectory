@@ -37,7 +37,7 @@ end
 TEB = current_teb
 
 def tls_state(label, dll, tls_index_rva)
-  base = GMH.call(dll.encode("UTF-16LE") + "\x00\x00")
+  base = GMH.call("#{dll}\0".encode("UTF-16LE"))
   idx = base.zero? ? -1 : u32(base + tls_index_rva)
   vec = u64(TEB + 0x58)
   slot = (vec.zero? || idx.negative?) ? 0 : u64(vec + idx * 8)

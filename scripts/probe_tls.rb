@@ -50,7 +50,7 @@ Fiddle::Handle.new(dll, Fiddle::RTLD_NOW)
 
 k32 = Fiddle::Handle.new("kernel32.dll")
 gmh = Fiddle::Function.new(k32["GetModuleHandleW"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_VOIDP)
-base = gmh.call(dll.encode("UTF-16LE") + "\x00\x00")
+base = gmh.call("#{dll}\0".encode("UTF-16LE"))
 puts "module base       = 0x#{base.to_s(16)}"
 
 tls_index = u32(base + tls_index_rva)
