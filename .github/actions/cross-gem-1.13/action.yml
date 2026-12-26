@@ -8,9 +8,9 @@ description: >-
 
   The dock version is resolved ONCE per run, from the rubygems.org
   versions API: the newest STABLE rake-compiler-dock release that is
-  >= 1.13.0 (used automatically the moment 1.13.0 final is published),
-  otherwise the newest prerelease >= 1.13.0.rc2 (1.13.0.rc2 today).
-  The job fails if neither resolves.
+  >= 1.13.0 (1.13.0 today), falling back to the newest prerelease
+  >= 1.13.0.rc2 only if no stable release is listed. The job fails if
+  neither resolves.
 
   WHY THIS EXISTS: rb_sys 0.9.130's gemspec pins rake-compiler-dock to
   exactly 1.12.0, and the published rbsys/* images are built from the
@@ -78,9 +78,10 @@ runs:
 
         # Resolve the rake-compiler-dock version ONCE for the whole run. The
         # rubygems.org versions API lists newest first: prefer the newest
-        # STABLE release >= 1.13.0 (the 1.13 line carries Ruby 4.1.0 final,
-        # rake-compiler/rake-compiler-dock#224 / #222), and until 1.13.0 is
-        # published fall back to the newest prerelease >= 1.13.0.rc2.
+        # STABLE release >= 1.13.0 (1.13.0 today; the 1.13 line carries
+        # Ruby 4.1.0 final, rake-compiler/rake-compiler-dock#224 / #222),
+        # and if no stable release is listed fall back to the newest
+        # prerelease >= 1.13.0.rc2.
         if ! rcd_version="$(curl -sSfL https://rubygems.org/api/v1/versions/rake-compiler-dock.json \
           | ruby -rjson -e '
             numbers = JSON.parse(STDIN.read).map { |version| version["number"] }
@@ -150,8 +151,8 @@ runs:
         File.write(spec_path, spec.to_ruby)
         RUBY
 
-        # --pre keeps the prerelease fallback installable while no stable
-        # 1.13.0 exists; a stable release matches it too.
+        # --pre lets the prerelease fallback install too; the stable
+        # 1.13.0 release installs with or without it.
         gem install rake-compiler-dock -v "$RCD_VERSION" --pre --no-document
         gem uninstall rake-compiler-dock -v 1.12.0 -x
 
