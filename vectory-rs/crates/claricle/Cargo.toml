@@ -1,6 +1,6 @@
 [package]
 name = "claricle"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2021"
 license = "BSD-2-Clause"
 repository = "https://github.com/eikogram/eikogram-svg-ruby"
@@ -8,8 +8,8 @@ description = "The claricle hub: one conversion entry point over the format mode
 readme = "README.md"
 
 [dependencies]
-eikogram = { path = "../eikogram", version = "0.1.1", features = ["raster"] }
-eikogram-svg = { path = "../eikogram-svg", version = "0.2.1" }
+eikogram = { path = "../eikogram", version = "0.1.2", features = ["raster"] }
+eikogram-svg = { path = "../eikogram-svg", version = "0.2.2" }
 # Vector format models with an eikogram drawing projection (crates.io).
 eikogram-emf = "0.1.0"
 eikogram-cgm = "0.1.0"

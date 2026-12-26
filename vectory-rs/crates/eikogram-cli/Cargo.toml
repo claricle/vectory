@@ -12,7 +12,7 @@ name = "eikogram"
 path = "src/main.rs"
 
 [dependencies]
-eikogram-svg = { path = "../eikogram-svg", version = "0.2.1" }
+eikogram-svg = { path = "../eikogram-svg", version = "0.2.2" }
 eikogram-pdf = "0.1.0"
 eikogram-cgm = "0.1.0"
 eikogram-emf = "0.1.0"

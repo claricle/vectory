@@ -17,11 +17,11 @@ name = "eikogram_svg"
 gradients = ["eikogram/gradients"]
 
 [dependencies]
-eikogram = { path = "../eikogram", version = "0.1.0" }
+eikogram = { path = "../eikogram", version = "0.1.2" }
 quick-xml = "0.42"
 
 [dev-dependencies]
 # The rasterization lane (the eikogram -> eikopixel projection) is exercised
 # by the SVG -> Drawing -> Surface acceptance test.
-eikogram = { path = "../eikogram", version = "0.1.0", features = ["raster"] }
+eikogram = { path = "../eikogram", version = "0.1.2", features = ["raster"] }
 eikopixel = "0.1.0"
