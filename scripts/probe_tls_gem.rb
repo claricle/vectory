@@ -37,12 +37,15 @@ end
 TEB = current_teb
 
 def tls_state(label, dll, tls_index_rva)
-  base = GMH.call("#{dll}\0".encode("UTF-16LE"))
+  base = GMH.call("#{dll}\0".encode("UTF-16LE")).to_i
   idx = base.zero? ? -1 : u32(base + tls_index_rva)
   vec = u64(TEB + 0x58)
   slot = (vec.zero? || idx.negative?) ? 0 : u64(vec + idx * 8)
   puts "[#{label}] base=0x#{base.to_s(16)} tls_index=#{idx} tls_vector=0x#{vec.to_s(16)} " \
        "slot=0x#{slot.to_s(16)}"
+  if slot != 0
+    puts "           block=#{rd(slot, 0xb8).unpack1("H*")}"
+  end
 end
 
 dylib = ENV.fetch("EIKOGRAM_SVG_NATIVE_LIB")
