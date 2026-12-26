@@ -65,21 +65,21 @@ jobs:
       # Drives `rake native:$RUBY_TARGET gem` inside the rb-sys-dock
       # container (the vendored-cdylib tasks set EIKOGRAM_SVG_VENDOR_CDYLIB
       # themselves); EIKOGRAM_SVG_VENDOR_CDYLIB here documents the intent on
-      # the host side, as the etassia-rs workflow does. Local cross-gem-rc2
-      # action: rb_sys 0.9.130 pins rake-compiler-dock = 1.12.0 and
-      # upstream oxidize-rb/rb-sys#816 is rc1 only, so the action swaps in
-      # rake-compiler-dock 1.13.0.rc2 and rebuilds the rb-sys image on the
-      # rc2 base (Ruby 4.1 support).
+      # the host side, as the etassia-rs workflow does. Local
+      # cross-gem-1.13 action: rb_sys 0.9.130 pins rake-compiler-dock =
+      # 1.12.0, so the action swaps in rake-compiler-dock 1.13.0 (stable,
+      # Ruby 4.1.0 final) and rebuilds the rb-sys image on the 1.13.0
+      # base.
       #
       # ruby-versions feeds RUBY_CC_VERSION inside the dock (rb-sys-dock
       # --ruby-versions); the vendored claricle-ffi cdylib is
       # Ruby-ABI-independent (Fiddle-loaded) and native.rake reads no
       # RUBY_CC_VERSION, so the platform gem is the same for every Ruby.
       # 4.1 is listed so the lane declares the same Ruby set as the fleet
-      # (3.4 + 4.1) and its rake build runs under the rc2 image's default
-      # Ruby 4.1. The gem's Ruby code on 4.1 is gated by rake.yml's shared
-      # metanorma/ci matrix (also 4.1).
-      - uses: ./.github/actions/cross-gem-rc2
+      # (3.4 + 4.1) and its rake build runs under the 1.13.0 image's
+      # default Ruby 4.1. The gem's Ruby code on 4.1 is gated by rake.yml's
+      # shared metanorma/ci matrix (also 4.1).
+      - uses: ./.github/actions/cross-gem-1.13
         id: cross-gem
         env:
           EIKOGRAM_SVG_VENDOR_CDYLIB: "1"
