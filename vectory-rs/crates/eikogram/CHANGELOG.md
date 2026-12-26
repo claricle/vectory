@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Gradient/alpha paint vocabulary behind the gradients feature ([#199](https://github.com/eikogram/eikogram-svg-ruby/pull/199))
+
+### Other
+
 - Release
 - Claricle-svg + claricle hub + eikogram traits (eikogram/eikogram-svg-ruby#143)
 - Publish the vectory-rs crates: versions 0.1.0, release-plz wiring

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Other
 
+- Gradient/alpha paint vocabulary behind the gradients feature ([#199](https://github.com/eikogram/eikogram-svg-ruby/pull/199))
+
+### Other
+
 - Add the rasterization lane to eikogram: Drawing -> eikopixel Surface (raster feature) ([#165](https://github.com/eikogram/eikogram-svg-ruby/pull/165))
 
 ### Other

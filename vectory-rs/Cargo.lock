@@ -107,9 +107,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.15.0"
+version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
+checksum = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "claricle"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "eikogram",
  "eikogram-cgm",
@@ -208,9 +208,9 @@ dependencies = [
 
 [[package]]
 name = "eikogram-cgm"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e54f5c5ad25399a8a83dafe12492040b6b0b1a00c3742486331ae6cfae3ee94"
+checksum = "55e119f0efb7db7916a6cc7f653936531f52c3caa396af49b03d70e2bcb78114"
 dependencies = [
  "eikogram",
 ]
@@ -239,9 +239,9 @@ dependencies = [
 
 [[package]]
 name = "eikogram-pdf"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b80d5f4cb87f282cdb368f7026c4562a614f2a61a81c86d7cb670dc966c8eb8e"
+checksum = "c3e096039962718edc56a0fed2ff8727069090be9fa10b18b9a3d65f0f5f1e28"
 dependencies = [
  "aes",
  "eikogram",
@@ -283,15 +283,15 @@ dependencies = [
 
 [[package]]
 name = "eikomatrix"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d27ab9806b7ca8459a10c6b97bfc9589351b16fa729492e9df5052b1f5199bbe"
+checksum = "581bb090a3d3f696d4b1774985cd7f45a8782572762e33fb7fb9769a91f8100c"
 
 [[package]]
 name = "eikomatrix-qr"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b724053ba1c3e19ff2a24b07e5618e3219db1f59852a29c79c23549fc181f170"
+checksum = "7bce7f386817f9d845aa7c0839fe0ba68fd454ffa5045d46b2b77bb0555f812d"
 dependencies = [
  "eikogram",
  "eikomatrix",
@@ -301,24 +301,24 @@ dependencies = [
 
 [[package]]
 name = "eikopixel"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a397d69f9a1d6b4216b8915bacd493c8c61134c7c2111839b2f4ed525963666"
+checksum = "b7166883fea258cdf3476ede0d6ebaa67107f12637b35e16e70abcbecda1c72c"
 
 [[package]]
 name = "eikopixel-dib"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8387cba6b711cba4d923453a989daca9dc3468eb74968e855396c5db7076a773"
+checksum = "5b78d4009d2a7ced8d8f65487a4a2293df15f7cb53ef97151dac334424d8e004"
 dependencies = [
  "eikopixel",
 ]
 
 [[package]]
 name = "eikopixel-png"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4752562ac39afef1fdd9899da736c86651cd5b84ba2633b8397ad8e06bd3b18"
+checksum = "3dfcf1f67da70f3851d729f5ca2708fb21fcb39a798d391e5633aec5cd2eb293"
 dependencies = [
  "eikopixel",
  "libz-sys",
@@ -507,9 +507,9 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "34611df00ec4384840ce3db3961b9140195898b223594a99760834a95c39a2b0"
 dependencies = [
  "unicode-ident",
 ]
